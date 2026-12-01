@@ -18,6 +18,10 @@ import recurring_ical_events
 # filters by local date exactly.
 ALL_DAY_PADDING = timedelta(hours=14)
 
+# FR-12: how far back and ahead a sync stores events.
+WINDOW_BACK = timedelta(days=90)
+WINDOW_AHEAD = timedelta(days=400)
+
 
 class CalendarParseError(Exception):
     pass
@@ -38,6 +42,11 @@ class Occurrence:
 
 def utc_iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def expansion_window(now: datetime) -> tuple[datetime, datetime]:
+    """The span a sync expands: 90 days back to 400 days ahead of `now`."""
+    return now - WINDOW_BACK, now + WINDOW_AHEAD
 
 
 def _aware(dt: datetime, local: tzinfo) -> datetime:
