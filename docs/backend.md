@@ -19,7 +19,7 @@ One Python process (FastAPI on Uvicorn) does three jobs: it serves the built fro
 | `api.py` | HTTP routes. See [api.md](api.md). |
 | `main.py` | Builds the app and starts the sync loop. |
 
-The prototype in `backend/` has the earlier single-table calendar model. It needs `person`, `account` and `sync_run` from [database.md](database.md) before it matches these docs.
+The database matches [database.md](database.md). The prototype's calendar routes and sync storage were removed with the old single-table model, and come back on the new tables in build plan steps 5 to 7.
 
 ## Sync
 
@@ -35,7 +35,6 @@ Error messages must never contain the URL or a token (see [security.md](security
 
 ```
 make dev                       # uvicorn with --reload on 127.0.0.1:8000
-python -m opencal.demo         # adds a demo calendar for UI work
 python -m opencal              # production entry point
 ```
 

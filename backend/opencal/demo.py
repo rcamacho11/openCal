@@ -1,7 +1,4 @@
-"""A built-in demo calendar so the UI can be developed without a Proton link.
-
-`python -m opencal.demo` adds it to the database.
-"""
+"""A built-in demo calendar so the UI can be developed without a Proton link."""
 
 from __future__ import annotations
 
@@ -69,23 +66,3 @@ def demo_ics(today: date | None = None) -> bytes:
     lines.append("END:VCALENDAR")
     return ("\r\n".join(lines) + "\r\n").encode()
 
-
-def main() -> None:
-    from . import db
-    from .config import load_config
-
-    config = load_config()
-    db.init_db(config.db_path)
-    with db.connect(config.db_path) as conn:
-        if conn.execute("SELECT 1 FROM calendars WHERE source_url = ?", (DEMO_URL,)).fetchone():
-            print("Demo calendar already present.")
-            return
-        conn.execute(
-            "INSERT INTO calendars(name, color, source_url) VALUES (?, ?, ?)",
-            ("Family (demo)", "#3b82f6", DEMO_URL),
-        )
-    print(f"Added demo calendar to {config.db_path}")
-
-
-if __name__ == "__main__":
-    main()

@@ -27,7 +27,7 @@ opencal = "opencal.__main__:main"
 include = ["opencal*"]
 
 [tool.setuptools.package-data]
-opencal = ["static/**/*"]
+opencal = ["static/**/*", "migrations/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
