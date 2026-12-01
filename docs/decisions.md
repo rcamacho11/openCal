@@ -49,3 +49,6 @@ Proton asks openCal for a CAPTCHA on most sign-ins, and signing in through a bro
 
 ### 2026-12-01: Log unexpected sync errors without their message
 Sync used `log.exception`, which printed the error's message, and an error from a library can quote the share link. Unexpected errors are now logged with their type and stack frames only. That is enough to find the bug without risking a secret in the journal.
+
+### 2026-12-01: Theme button in the header, full switch in settings
+The header has one round theme button. The Auto, Light and Dark switch would crowd the header next to the view switch, so it lives in display settings. The people bar shows initials in each person's color, as the person bubble symbol does.
