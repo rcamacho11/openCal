@@ -109,3 +109,63 @@ def test_fr11_unchanged_instances_keep_the_series_details() -> None:
     ]
     assert {o.location for o in regular} == {"Field 3"}
     assert {o.ends_at[11:] for o in regular} == {"22:30:00Z"}
+
+
+# All-day ranges, floating times and time zones across DST
+
+
+def test_all_day_end_is_exclusive() -> None:
+    (holiday,) = titled(parse("all_day"), "School holiday")
+    assert holiday.all_day
+    assert (holiday.starts_at, holiday.ends_at) == ("2026-06-10", "2026-06-11")
+
+
+def test_all_day_multi_day_keeps_its_exclusive_end() -> None:
+    (trip,) = titled(parse("all_day"), "Camping trip")
+    assert (trip.starts_at, trip.ends_at) == ("2026-06-12", "2026-06-15")
+
+
+def test_all_day_without_an_end_lasts_one_day() -> None:
+    (books,) = titled(parse("all_day"), "Library books due")
+    assert (books.starts_at, books.ends_at) == ("2026-06-20", "2026-06-21")
+
+
+def test_all_day_range_is_padded_by_14_hours() -> None:
+    (trip,) = titled(parse("all_day"), "Camping trip")
+    assert trip.range_start == "2026-06-11T10:00:00Z"
+    assert trip.range_end == "2026-06-15T14:00:00Z"
+
+
+def test_floating_time_uses_the_local_time_zone() -> None:
+    (new_york,) = titled(parse("floating", NEW_YORK), "Take vitamins")
+    (london,) = titled(parse("floating", ZoneInfo("Europe/London")), "Take vitamins")
+    assert not new_york.all_day
+    assert new_york.starts_at == "2026-06-10T12:00:00Z"
+    assert london.starts_at == "2026-06-10T07:00:00Z"
+
+
+def test_utc_time_ignores_the_local_time_zone() -> None:
+    (call,) = titled(parse("floating", ZoneInfo("Europe/London")), "Video call")
+    assert (call.starts_at, call.ends_at) == ("2026-06-10T15:00:00Z", "2026-06-10T16:00:00Z")
+
+
+def test_repeat_keeps_wall_clock_time_across_spring_dst() -> None:
+    start = datetime(2026, 2, 1, tzinfo=timezone.utc)
+    end = datetime(2026, 4, 1, tzinfo=timezone.utc)
+    lessons = titled(parse_occurrences(fixture("dst"), start, end, NEW_YORK), "Piano lesson")
+    # 9:00 in New York: EST (UTC-5) on 1 March, EDT (UTC-4) from 8 March.
+    assert [o.starts_at for o in lessons] == [
+        "2026-03-01T14:00:00Z",
+        "2026-03-08T13:00:00Z",
+        "2026-03-15T13:00:00Z",
+    ]
+
+
+def test_repeat_keeps_wall_clock_time_across_autumn_dst() -> None:
+    calls = titled(parse("dst"), "Call with grandma")
+    # 18:00 in London: BST (UTC+1) until 25 October, then GMT.
+    assert [o.starts_at for o in calls] == [
+        "2026-10-18T17:00:00Z",
+        "2026-10-25T18:00:00Z",
+        "2026-11-01T18:00:00Z",
+    ]
