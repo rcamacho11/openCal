@@ -46,3 +46,6 @@ The prototype's `/api/calendars`, `/api/events`, sync storage and `python -m ope
 
 ### 2026-12-01: Complete Proton's human check on Proton's page
 Proton asks openCal for a CAPTCHA on most sign-ins, and signing in through a browser first didn't clear it. openCal shows Proton's link, the person solves it there, and openCal retries with Proton's token. openCal never solves or bypasses the check. The password stays in memory for the same 5 minute limit as 2FA, counted from the first attempt.
+
+### 2026-12-01: Log unexpected sync errors without their message
+Sync used `log.exception`, which printed the error's message, and an error from a library can quote the share link. Unexpected errors are now logged with their type and stack frames only. That is enough to find the bug without risking a secret in the journal.
