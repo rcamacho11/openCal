@@ -6,7 +6,6 @@ build-backend = "setuptools.build_meta"
 name = "opencal"
 version = "0.1.0"
 description = "Open-source wall calendar for Raspberry Pi, Proton Calendar first"
-readme = "../README.md"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",

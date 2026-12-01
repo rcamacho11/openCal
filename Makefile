@@ -1,0 +1,36 @@
+PYTHON ?= python3
+VENV   := .venv
+PY     := $(VENV)/bin/python
+HOST   ?= 127.0.0.1
+PORT   ?= 8000
+
+.PHONY: help setup dev test clean
+
+help:
+	@echo "make setup   create .venv and install the backend with dev tools"
+	@echo "make dev     run the backend on $(HOST):$(PORT) with reload"
+	@echo "make test    run the test suite"
+	@echo "make clean   remove .venv and caches"
+
+$(PY):
+	@$(PYTHON) -c 'import sys; sys.exit(sys.version_info < (3, 11))' || \
+		{ echo "openCal needs Python 3.11 or newer. Set PYTHON=python3.12 or similar."; exit 1; }
+	$(PYTHON) -m venv $(VENV)
+
+setup: $(PY)
+	$(PY) -m pip install --quiet --upgrade pip
+	$(PY) -m pip install --quiet -e "backend[dev]"
+	@if [ -f frontend/package.json ]; then cd frontend && npm install; fi
+	@echo "Ready. Run: make test"
+
+dev: $(PY)
+	OPENCAL_DATA_DIR=$${OPENCAL_DATA_DIR:-$(CURDIR)/.data} \
+		$(PY) -m uvicorn opencal.main:create_app --factory --reload \
+		--reload-dir backend/opencal --host $(HOST) --port $(PORT)
+
+test: $(PY)
+	cd backend && ../$(PY) -m pytest -q
+
+clean:
+	rm -rf $(VENV) backend/.pytest_cache backend/*.egg-info
+	find backend -name __pycache__ -type d -prune -exec rm -rf {} +
