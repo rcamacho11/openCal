@@ -4,13 +4,13 @@ How we build version 1, in order. It turns the roadmap in [plan.md](plan.md) int
 
 ## How it works
 
-- **A step is a branch.** Each step is cut from `main`, does one thing, and merges back into `main` only when its checkpoint passes.
-- **A sub-step is a commit.** Each commit is small and leaves `make test` green. Commit messages start with the area, for example `db: add person and account tables`.
-- **Every step ends with a checkpoint.** The checkpoint says exactly how to see that the step works: which tests pass and what to try by hand. We run it, you check it, then we merge.
+- **A step is an issue and a branch.** Each step starts with an issue, then a branch named `<issue>_<area>_<words>`, cut from `main`. It merges back through a pull request only when its checkpoint passes. The names below, such as `backend/database`, give the area and words; the issue number is added when the issue is opened.
+- **A sub-step is a commit**, written `<type>: <short description>`. Each commit is small and leaves `make test` green.
+- **Every step ends with a checkpoint.** The checkpoint says exactly how to see that the step works: which tests pass and what to try by hand. It becomes the Test checklist in the pull request.
 - **Design gates.** A frontend step starts only after its Figma screen is approved (see [ui-ux.md](ui-ux.md#how-we-build)).
-- **Bugs** found along the way get their own `fix/<name>` branch with a failing test first (see [testing.md](testing.md#bugs-test-first)).
+- **Bugs** found along the way get their own issue and branch, with a failing test first (see [testing.md](testing.md#bugs-test-first)).
 
-Branch names are `<area>/<name>`. The areas are `setup`, `backend`, `design`, `frontend`, `deploy` and `release`.
+The formats for issues, branches, commits and pull requests are in [repository.md](repository.md).
 
 ## Phase A: foundation
 

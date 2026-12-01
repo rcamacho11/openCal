@@ -30,7 +30,8 @@ Always write the name as **openCal** in anything people read: UI, docs, Figma, d
    - The Figma plan allows one variable mode, so dark values live in the `openCal dark` collection.
    - Figma is for screens and UI only.
 6. **Diagrams** are draw.io XML (`mxfile`), never Figma or PlantUML. After editing, validate with `xmllint --noout`, then export with `drawio -x -f png -s 2 -p <page> -o docs/diagrams/export/page-<n>.png docs/diagrams/opencal.drawio`.
-7. **Docs** are short paragraphs in plain language, with no em dashes. Update the matching doc when behavior changes, and log real decisions in `docs/decisions.md`.
+7. **Git.** Every change goes issue, branch, commits, pull request, in the formats in `docs/repository.md`. Agents never commit: Claude and any subagent must not run `git commit`, `push`, `merge`, `rebase`, `reset` or anything that writes git history, and must not create issues or pull requests. Edit files, run tests, show the diff, and suggest the message; the user commits.
+8. **Docs** are short paragraphs in plain language, with no em dashes. Update the matching doc when behavior changes, and log real decisions in `docs/decisions.md`.
 
 ## Stack (details in `docs/tech-stack.md`)
 
