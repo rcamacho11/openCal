@@ -4,8 +4,8 @@ For exact hex codes, type sizes, icon rules, component states and interaction, s
 
 ## Source of truth
 
-- **Figma file:** `openCal`, page `openCal / Foundations`.
-- **Built by:** `design/figma/foundations.js`, run through the Claude Script Runner (see `CLAUDE.md`). Re-running it rebuilds the page. Edit the script rather than editing by hand, so the two stay in sync.
+- **Figma file:** `openCal`. Page `openCal / Foundations` holds the foundations and page `openCal / Screens` holds the screens.
+- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js` for the week view), run through the Claude Script Runner (see `CLAUDE.md`). Re-running a script rebuilds what it made. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
 - **Exports:** `design/figma/out/*.png`.
 
 ## Foundations
@@ -36,7 +36,7 @@ Friendly and rounded, readable from across the room, with one color per person. 
 
 ## Screens to design (V1)
 
-- [ ] Week view
+- [x] Week view, with the header in every sync state
 - [ ] Day by person
 - [ ] Month view
 - [ ] Event details, with Edit and Delete for writable calendars
