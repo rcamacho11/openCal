@@ -42,7 +42,13 @@ So Proton sign-in is opt-in and labeled experimental, writing is off for each ca
 openCal uses `bcrypt` and `pysequoia` for this (see [decisions.md](decisions.md)). The whole flow is tested against a fake Proton with real SRP maths and real keys, but Proton's private API is undocumented, so `make check-proton` against a real account is the check that counts. Known gaps:
 - Proton signs the SRP modulus. openCal reads it without checking that signature yet, and relies on TLS.
 - 2FA works with authenticator app codes, not security keys.
-- Proton's human check can't be completed inside openCal. Signing in once in a browser on the same network usually clears it.
+- Proton's human check is completed on Proton's own page (below).
+
+**Human check.** Proton often asks unofficial apps to prove a person is signing in. It answers with code 9001, a verification token and the methods it accepts. openCal keeps the sign-in pending, with the password in memory for at most 5 minutes as for 2FA, and shows a link to `verify.proton.me` with that token. The person solves the CAPTCHA there in a browser, then taps "Done" in openCal. openCal runs the sign-in again and sends the token in the `x-pm-human-verification-token` and `x-pm-human-verification-token-type` headers. openCal never solves or bypasses the CAPTCHA itself, and never logs the token. `make check-proton` does the same: it prints the link and waits for Enter.
+
+Checked against a real account on 2026-12-01: Proton accepts its original token once the CAPTCHA is solved, so "Done" is enough. openCal still accepts a pasted token in case Proton's page ever hands back a new one.
+
+**Reading events.** openCal asks for events the way Proton's web client does: about 6 weeks per request, in four kinds (timed and all-day, inside the window and starting before it). A single request for the whole sync window was refused with code 2000. When Proton refuses a request, `make check-proton` prints which one and Proton's reason, with IDs masked.
 
 Check this again before step 7b starts. Proton may ship CalDAV or a public API, which would replace the private API plan.
 

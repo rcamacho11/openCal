@@ -1,8 +1,9 @@
 """Proton sign-in: SRP, 2FA, then unlocking the user's keys.
 
 The password is used for the SRP proof and to derive the key passphrases,
-and is then dropped. A sign-in waiting for its 2FA code holds the password
-in memory for at most five minutes. See diagrams/opencal.drawio, page 7.
+and is then dropped. A sign-in waiting for its 2FA code, or for a person to
+solve Proton's human check, holds the password in memory for at most five
+minutes. See diagrams/opencal.drawio, page 7.
 """
 
 from __future__ import annotations
@@ -12,7 +13,15 @@ import secrets
 import time
 from dataclasses import dataclass, field
 
-from .api import HumanVerificationRequired, ProtonApi, ProtonApiError, Session, WrongCredentials
+from .api import (
+    HumanVerification,
+    HumanVerificationRequired,
+    ProtonApi,
+    ProtonApiError,
+    Session,
+    WrongCredentials,
+    verify_url,
+)
 from .crypto import CryptoError, Key
 from .srp import SrpError, hash_password, key_passphrase, make_proofs, read_modulus
 
@@ -39,7 +48,9 @@ class Pending:
     username: str = field(repr=False)
     password: str = field(repr=False)
     mailbox_password: str | None = field(repr=False)
-    session: Session = field(repr=False)
+    session: Session | None = field(default=None, repr=False)  # set while waiting for 2FA
+    hv_token: str | None = field(default=None, repr=False)  # set while waiting for the human check
+    hv_methods: list[str] = field(default_factory=list)
     expires: float = 0.0
 
 
@@ -49,10 +60,11 @@ class Result:
     attempt_id: str | None = None
     session: Session | None = field(default=None, repr=False)
     label: str | None = None
+    verify_url: str | None = field(default=None, repr=False)
 
 
 class SignIns:
-    """Runs sign-ins and keeps the ones waiting for a 2FA code."""
+    """Runs sign-ins and keeps the ones waiting for a 2FA code or a human check."""
 
     def __init__(self, api: ProtonApi, clock=time.monotonic) -> None:
         self.api = api
@@ -69,8 +81,28 @@ class SignIns:
         username = username.strip()
         if not username or not password:
             raise SignInError("Enter your Proton username and password.")
+        return await self._sign_in(username, password, mailbox_password, None)
+
+    async def submit_verification(self, attempt_id: str, token: str | None = None) -> Result:
+        """Retry a sign-in after the person solved Proton's human check.
+
+        Proton may accept its original token once the check is solved, or its
+        page may hand back a new one, which the person pastes as `token`.
+        """
+        self._expire()
+        pending = self._pending.get(attempt_id)
+        if pending is None or pending.hv_token is None:
+            raise SignInError("This sign-in has expired. Start again.")
+        token = (token or "").strip() or pending.hv_token
+        token_type = "captcha" if "captcha" in pending.hv_methods or not pending.hv_methods else pending.hv_methods[0]
+        del self._pending[attempt_id]
+        return await self._sign_in(pending.username, pending.password, pending.mailbox_password,
+                                   HumanVerification(token, token_type), pending.expires)
+
+    async def _sign_in(self, username: str, password: str, mailbox_password: str | None,
+                       human: HumanVerification | None, expires: float | None = None) -> Result:
         try:
-            info = await self.api.call("POST", "core/v4/auth/info", json_body={"Username": username})
+            info = await self.api.call("POST", "core/v4/auth/info", json_body={"Username": username}, human=human)
             modulus = read_modulus(info["Modulus"])
             hashed = hash_password(password, info["Salt"], modulus, int(info.get("Version", 4)))
             proofs = make_proofs(hashed, modulus, base64.b64decode(info["ServerEphemeral"]))
@@ -83,11 +115,24 @@ class SignIns:
                     "ClientProof": base64.b64encode(proofs.client_proof).decode(),
                     "SRPSession": info["SRPSession"],
                 },
+                human=human,
             )
         except WrongCredentials:
             raise SignInError("Proton did not accept that username and password.", 401) from None
-        except HumanVerificationRequired:
-            return Result(VERIFICATION_REQUIRED)
+        except HumanVerificationRequired as exc:
+            if not exc.token:
+                raise SignInError("Proton wants a human check but didn't say how. Try again later.") from None
+            pending = Pending(
+                id=secrets.token_urlsafe(16),
+                username=username,
+                password=password,
+                mailbox_password=mailbox_password,
+                hv_token=exc.token,
+                hv_methods=exc.methods,
+                expires=expires if expires is not None else self.clock() + PENDING_SECONDS,
+            )
+            self._pending[pending.id] = pending
+            return Result(VERIFICATION_REQUIRED, attempt_id=pending.id, verify_url=verify_url(exc.token, exc.methods))
         except SrpError as exc:
             raise SignInError(str(exc)) from None
         except (KeyError, ValueError, TypeError):
@@ -112,7 +157,7 @@ class SignIns:
                 password=password,
                 mailbox_password=mailbox_password,
                 session=session,
-                expires=self.clock() + PENDING_SECONDS,
+                expires=expires if expires is not None else self.clock() + PENDING_SECONDS,
             )
             self._pending[pending.id] = pending
             return Result(TWO_FA_REQUIRED, attempt_id=pending.id)
@@ -122,7 +167,7 @@ class SignIns:
     async def submit_2fa(self, attempt_id: str, code: str) -> Result:
         self._expire()
         pending = self._pending.get(attempt_id)
-        if pending is None:
+        if pending is None or pending.session is None:
             raise SignInError("This sign-in has expired. Start again.")
         code = code.strip().replace(" ", "")
         if not code.isdigit():

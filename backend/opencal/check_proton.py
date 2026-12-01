@@ -1,6 +1,7 @@
 """One-off check of a real Proton sign-in: `make check-proton`.
 
-Signs in (asking for the 2FA code if needed), lists your calendars, prints
+Signs in (showing Proton's CAPTCHA link and asking for the 2FA code if
+needed), lists your calendars, prints
 the next 10 events of the one you pick, and can add then delete a test
 event. Nothing is saved: the session is signed out at the end. The
 password, tokens and keys are never printed or logged.
@@ -22,6 +23,8 @@ from .proton.signin import CONNECTED, TWO_FA_REQUIRED, VERIFICATION_REQUIRED, Si
 from .providers.base import EventFields, EventRef, ProviderError, Source
 from .providers.proton import ProtonAccountProvider
 
+HUMAN_CHECK_TRIES = 3
+
 
 async def run() -> int:
     username = input("Proton username or email: ").strip()
@@ -34,13 +37,21 @@ async def run() -> int:
         try:
             result = await signins.start(username, password, mailbox)
             del password, mailbox
+            for _ in range(HUMAN_CHECK_TRIES):
+                if result.state != VERIFICATION_REQUIRED:
+                    break
+                print("Proton wants to check that a person is signing in. Open this link in a browser and solve the CAPTCHA:")
+                print(f"  {result.verify_url}")
+                token = input("Then press Enter here (or paste a token, if the page showed one): ").strip()
+                result = await signins.submit_verification(result.attempt_id, token or None)
             if result.state == TWO_FA_REQUIRED:
                 result = await signins.submit_2fa(result.attempt_id, input("2FA code: "))
         except ProtonApiError as exc:
             print(f"Sign-in failed: {exc}")
+            _print_details(exc)
             return 1
         if result.state == VERIFICATION_REQUIRED:
-            print("Proton wants to check that a person is signing in. Sign in once at proton.me in a browser, then try again.")
+            print("Proton still wants the human check. Run this again to get a fresh link.")
             return 1
         assert result.state == CONNECTED and result.session is not None
         print("Signed in. Keys unlocked.")
@@ -70,6 +81,7 @@ async def run() -> int:
                 await _write_check(provider, source, now)
         except (ProviderError, CalendarParseError, ValueError, IndexError) as exc:
             print(f"Failed: {exc}")
+            _print_details(exc)
             return 1
         finally:
             await signins.logout(result.session)
@@ -93,6 +105,14 @@ async def _write_check(provider: ProtonAccountProvider, source: Source, now: dat
     ref = EventRef(created.uid, created.remote_id, None, created.starts_at, created.ends_at, False)
     await provider.delete_event(source, ref, "series")
     print("Deleted the test event.")
+
+
+def _print_details(exc: Exception) -> None:
+    """For debugging only, in this terminal: which request Proton refused and why."""
+    if getattr(exc, "request", None):
+        print(f"  Request: {exc.request}")
+    if getattr(exc, "proton_message", None):
+        print(f"  Proton said: {exc.proton_message}")
 
 
 def main() -> int:

@@ -141,6 +141,10 @@ class TwoFactorIn(BaseModel):
     code: str = Field(min_length=6, max_length=10)
 
 
+class VerifyIn(BaseModel):
+    token: SecretStr | None = None  # only when Proton's page hands back a new token
+
+
 def _parse_instant(value: str) -> datetime:
     try:
         if len(value) == 10:
@@ -375,7 +379,8 @@ def build_router(
 
     def _signin_result(result) -> dict:
         if result.state != CONNECTED:
-            return {"state": result.state, "attempt_id": result.attempt_id, "account_id": None}
+            return {"state": result.state, "attempt_id": result.attempt_id, "account_id": None,
+                    "verify_url": result.verify_url}
         secret = secret_box.encrypt(result.session.to_secret())
         with connect() as conn:
             existing = next((a for a in repo.list_accounts(conn)
@@ -387,7 +392,7 @@ def build_router(
             else:
                 account_id = repo.add_proton_account(conn, result.label, secret)
         syncer.request_sync()
-        return {"state": CONNECTED, "attempt_id": None, "account_id": account_id}
+        return {"state": CONNECTED, "attempt_id": None, "account_id": account_id, "verify_url": None}
 
     def _signin_error(exc: ProtonApiError) -> HTTPException:
         return HTTPException(exc.http_status if isinstance(exc, SignInError) else 502, str(exc))
@@ -408,6 +413,15 @@ def build_router(
     async def proton_2fa(attempt_id: str, body: TwoFactorIn):
         try:
             result = await signins.submit_2fa(attempt_id, body.code)
+        except ProtonApiError as exc:
+            raise _signin_error(exc) from None
+        return _signin_result(result)
+
+    @router.post("/accounts/proton/connect/{attempt_id}/verify")
+    async def proton_verify(attempt_id: str, body: VerifyIn | None = None):
+        token = body.token.get_secret_value() if body and body.token else None
+        try:
+            result = await signins.submit_verification(attempt_id, token)
         except ProtonApiError as exc:
             raise _signin_error(exc) from None
         return _signin_result(result)

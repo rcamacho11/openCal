@@ -43,3 +43,6 @@ Patterns like sparkle icons, cream backgrounds, eyebrows and fade-in sections ar
 
 ### 2026-12-01: Remove the prototype calendar routes with the old schema
 The prototype's `/api/calendars`, `/api/events`, sync storage and `python -m opencal.demo` used the single `calendars` table. Porting them would mean storing share links before encryption exists (step 2), so they were removed in step 1 and come back on the new tables in steps 5 to 7.
+
+### 2026-12-01: Complete Proton's human check on Proton's page
+Proton asks openCal for a CAPTCHA on most sign-ins, and signing in through a browser first didn't clear it. openCal shows Proton's link, the person solves it there, and openCal retries with Proton's token. openCal never solves or bypasses the check. The password stays in memory for the same 5 minute limit as 2FA, counted from the first attempt.

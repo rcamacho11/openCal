@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -74,10 +75,86 @@ def test_wrong_password_is_refused(proton_client: TestClient) -> None:
     assert proton_client.get("/api/accounts").json() == []
 
 
-def test_human_check_is_reported_not_bypassed(proton_client: TestClient, fake_proton) -> None:
+def verify(client: TestClient, attempt_id: str, token: str | None = None):
+    body = {"token": token} if token is not None else {}
+    return client.post(f"/api/accounts/proton/connect/{attempt_id}/verify", json=body)
+
+
+def test_human_check_returns_protons_captcha_link(proton_client: TestClient, fake_proton) -> None:
     fake_proton.verification = True
-    assert sign_in(proton_client).json()["state"] == "verification_required"
-    assert not any(r.url.path.endswith("/core/v4/auth") for r in fake_proton.requests)
+    first = sign_in(proton_client).json()
+    assert first["state"] == "verification_required" and first["attempt_id"] and first["account_id"] is None
+    url = urlsplit(first["verify_url"])
+    assert (url.scheme, url.netloc) == ("https", "verify.proton.me")
+    assert parse_qs(url.query) == {"methods": ["captcha"], "token": [fake_proton.hv_token]}
+    assert proton_client.get("/api/accounts").json() == []
+
+
+@pytest.mark.parametrize("asked_at", ["core/v4/auth/info", "core/v4/auth"])
+def test_human_check_then_sign_in_with_protons_token(proton_client: TestClient, fake_proton, asked_at: str) -> None:
+    fake_proton.verification, fake_proton.verification_at = True, asked_at
+    first = sign_in(proton_client).json()
+    fake_proton.solve_captcha()
+
+    done = verify(proton_client, first["attempt_id"])
+    assert done.status_code == 200 and done.json()["state"] == "connected"
+    retried = [r for r in fake_proton.requests if r.headers.get("x-pm-human-verification-token")]
+    assert retried and all(r.headers["x-pm-human-verification-token-type"] == "captcha" for r in retried)
+    assert [a["status"] for a in proton_client.get("/api/accounts").json()] == ["ok"]
+
+
+def test_human_check_with_a_pasted_token(proton_client: TestClient, fake_proton) -> None:
+    fake_proton.verification = True
+    first = sign_in(proton_client).json()
+    new_token = fake_proton.solve_captcha(new_token=True)
+    assert verify(proton_client, first["attempt_id"], new_token).json()["state"] == "connected"
+
+
+def test_human_check_not_solved_asks_again(proton_client: TestClient, fake_proton) -> None:
+    fake_proton.verification = True
+    first = sign_in(proton_client).json()
+    again = verify(proton_client, first["attempt_id"]).json()
+    assert again["state"] == "verification_required" and again["verify_url"]
+    fake_proton.solve_captcha()
+    assert verify(proton_client, again["attempt_id"]).json()["state"] == "connected"
+
+
+def test_human_check_then_2fa(proton_client: TestClient, fake_proton) -> None:
+    fake_proton.verification, fake_proton.two_fa = True, True
+    first = sign_in(proton_client).json()
+    fake_proton.solve_captcha()
+    second = verify(proton_client, first["attempt_id"]).json()
+    assert second["state"] == "2fa_required"
+    done = proton_client.post(f"/api/accounts/proton/connect/{second['attempt_id']}/2fa", json={"code": "123456"})
+    assert done.json()["state"] == "connected"
+
+
+def test_verify_with_an_unknown_or_2fa_attempt_is_refused(proton_client: TestClient, fake_proton) -> None:
+    assert verify(proton_client, "nope").status_code == 400
+    fake_proton.two_fa = True
+    attempt = sign_in(proton_client).json()["attempt_id"]
+    assert verify(proton_client, attempt).status_code == 400
+
+
+def test_2fa_with_a_human_check_attempt_is_refused(proton_client: TestClient, fake_proton) -> None:
+    fake_proton.verification = True
+    attempt = sign_in(proton_client).json()["attempt_id"]
+    response = proton_client.post(f"/api/accounts/proton/connect/{attempt}/2fa", json={"code": "123456"})
+    assert response.status_code == 400
+
+
+def test_human_check_tokens_are_never_logged_or_echoed(
+    proton_client: TestClient, fake_proton, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    fake_proton.verification = True
+    first = sign_in(proton_client).json()
+    wrong = verify(proton_client, first["attempt_id"], "pasted-secret-token")
+    assert "pasted-secret-token" not in wrong.text
+    fake_proton.solve_captcha()
+    verify(proton_client, first["attempt_id"])
+    assert fake_proton.hv_token not in caplog.text and "pasted-secret-token" not in caplog.text
+    assert PASSWORD not in caplog.text
 
 
 def test_two_password_accounts_need_the_mailbox_password(proton_client: TestClient, fake_proton) -> None:
@@ -322,3 +399,107 @@ def test_check_proton_command(fake_proton, monkeypatch: pytest.MonkeyPatch, caps
     assert PASSWORD not in out
     assert all("openCal test event" not in str(e) for e in fake_proton.events.values())
     assert fake_proton.access is None
+
+
+def test_check_proton_command_with_human_check(
+    fake_proton, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    import asyncio
+
+    from fake_proton import BASE
+
+    from opencal import check_proton
+    from opencal.proton.api import ProtonApi
+
+    fake_proton.verification = True
+
+    def answer(prompt: str = "") -> str:
+        if "press Enter here" in prompt:
+            fake_proton.solve_captcha()
+            return ""
+        return next(answers)
+
+    answers = iter(["family@proton.me", "1", "n"])
+    secrets_ = iter([PASSWORD, ""])
+    monkeypatch.setattr("builtins.input", answer)
+    monkeypatch.setattr(check_proton.getpass, "getpass", lambda prompt="": next(secrets_))
+    monkeypatch.setattr(check_proton, "ProtonApi", lambda client: ProtonApi(fake_proton.client(), base=BASE))
+
+    assert asyncio.run(check_proton.run()) == 0
+    out = capsys.readouterr().out
+    assert "https://verify.proton.me/" in out and "Signed in. Keys unlocked." in out
+    assert PASSWORD not in out
+
+
+def test_check_proton_says_which_request_proton_refused(
+    fake_proton, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    import asyncio
+
+    import httpx
+    from fake_proton import BASE
+
+    from opencal import check_proton
+    from opencal.proton.api import ProtonApi
+
+    calendar_id = "Zk3p9QmA7vT2LxR8nB4cW1yH6sD0eF5gJ-uKoPq_Iz=="
+    handle = fake_proton.handle
+
+    def refuse_events(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/events") and request.method == "GET":
+            return httpx.Response(422, json={"Code": 2000, "Error": "Invalid PageSize"})
+        if request.url.path.endswith("/calendar/v1"):
+            response = handle(request)
+            data = response.json()
+            data["Calendars"][0]["ID"] = calendar_id
+            return httpx.Response(200, json=data)
+        request.url = request.url.copy_with(path=request.url.path.replace(calendar_id, "cal1"))
+        return handle(request)
+
+    answers = iter(["family@proton.me", "1"])
+    secrets_ = iter([PASSWORD, ""])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    monkeypatch.setattr(check_proton.getpass, "getpass", lambda prompt="": next(secrets_))
+    monkeypatch.setattr(
+        check_proton, "ProtonApi",
+        lambda client: ProtonApi(httpx.AsyncClient(transport=httpx.MockTransport(refuse_events)), base=BASE),
+    )
+
+    assert asyncio.run(check_proton.run()) == 1
+    out = capsys.readouterr().out
+    assert "code 2000" in out
+    assert "GET calendar/v1/{id}/events" in out and "Invalid PageSize" in out
+    assert calendar_id not in out
+
+
+def test_protons_error_text_stays_out_of_the_message() -> None:
+    from opencal.proton.api import _message_for
+
+    error = _message_for(2000, 422, {"Code": 2000, "Error": "Invalid PageSize"})
+    assert "Invalid PageSize" not in str(error)
+    assert error.proton_message == "Invalid PageSize"
+
+
+def test_event_queries_ask_for_one_view_at_a_time(fake_proton) -> None:
+    import asyncio
+
+    from fake_proton import BASE
+
+    from opencal.ics import expansion_window
+    from opencal.proton.api import ProtonApi, Session
+    from opencal.proton.calendar import QUERY_WINDOW, query_events
+
+    fake_proton.add_event("Dentist", _ics_time(1, 15), _ics_time(1, 16))
+    fake_proton.access, fake_proton.uid = "token", "uid-1"
+    start, end = expansion_window(datetime.now(timezone.utc))
+    api = ProtonApi(fake_proton.client(), base=BASE)
+    found = asyncio.run(query_events(api, Session("uid-1", "token", "r"), "cal1", start, end))
+    assert len(found) == 1
+
+    queries = [r.url.params for r in fake_proton.requests if r.url.path.endswith("/events")]
+    ranges = sorted({(int(q["Start"]), int(q["End"])) for q in queries})
+    assert ranges[0][0] == int(start.timestamp()) and ranges[-1][1] == int(end.timestamp())
+    assert all(b - a <= QUERY_WINDOW.total_seconds() for a, b in ranges)
+    assert all(ranges[i][1] == ranges[i + 1][0] for i in range(len(ranges) - 1))
+    before = {(int(q["Start"]), int(q["End"])) for q in queries if q["Type"] in ("1", "3")}
+    assert before == {ranges[0]}

@@ -39,7 +39,8 @@ Each returns 403 if the source isn't writable, and 502 with a plain message if t
 | PATCH | `/api/sources/{id}` | `name, person_id, color_override, enabled, writable`, or a new `url`. `writable` can only be turned on when `can_write` is true. |
 | DELETE | `/api/sources/{id}` | Remove a source and its events |
 | GET | `/api/accounts` | Accounts with `id, provider, label, status`. Never the secret. |
-| POST | `/api/accounts/proton/connect` | Start a Proton sign-in: `{username, password, mailbox_password?}`. Returns `{state, attempt_id}`, where `state` is `connected`, `2fa_required` or `verification_required`. |
+| POST | `/api/accounts/proton/connect` | Start a Proton sign-in: `{username, password, mailbox_password?}`. Returns `{state, attempt_id}`, where `state` is `connected`, `2fa_required` or `verification_required`. With `verification_required` it also returns `verify_url`, Proton's CAPTCHA page. |
+| POST | `/api/accounts/proton/connect/{attempt_id}/verify` | Say the CAPTCHA is solved. openCal signs in again with Proton's verification token. Returns the same shape. |
 | POST | `/api/accounts/proton/connect/{attempt_id}/2fa` | Send the 2FA code: `{code}`. Returns the same shape. |
 | GET | `/api/accounts/{id}/calendars` | The Proton calendars this account can see, with decrypted names |
 | DELETE | `/api/accounts/{id}` | Sign out, delete the session and remove the account's sources |

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import icalendar
 
@@ -25,6 +25,9 @@ PAGE_SIZE = 100
 # Proton's event queries: timed and all-day events inside the window, and
 # those that start before it (needed for repeating events).
 EVENT_QUERY_TYPES = (0, 1, 2, 3)
+INSIDE_WINDOW_TYPES = (0, 2)  # part-day and full-day events that start inside the window
+# How much one events query asks for: about Proton's month view (6 weeks).
+QUERY_WINDOW = timedelta(days=42)
 PRODID = "-//openCal//openCal//EN"
 
 # Which properties go in which card. This follows Proton's web client.
@@ -121,29 +124,40 @@ async def calendar_access(api: ProtonApi, session: Session, calendar_id: str) ->
 
 
 async def query_events(api: ProtonApi, session: Session, calendar_id: str, start: datetime, end: datetime) -> list[dict]:
+    """Every event in [start, end), asked for one view at a time like Proton's web client.
+
+    Proton refuses (code 2000) a range much longer than its month view. Events
+    that start before a window only need asking for on the first one: anything
+    starting later is found by an earlier window's "inside" query.
+    """
     seen: dict[str, dict] = {}
-    for query_type in EVENT_QUERY_TYPES:
-        page = 0
-        while True:
-            body = await api.call(
-                "GET",
-                f"calendar/v1/{calendar_id}/events",
-                params={
-                    "Start": int(start.timestamp()),
-                    "End": int(end.timestamp()),
-                    "Timezone": "UTC",
-                    "Type": query_type,
-                    "PageSize": PAGE_SIZE,
-                    "Page": page,
-                },
-                session=session,
-            )
-            events = body.get("Events", [])
-            for event in events:
-                seen[event["ID"]] = event
-            if not body.get("More") and len(events) < PAGE_SIZE:
-                break
-            page += 1
+    window_start, first = start, True
+    while window_start < end:
+        window_end = min(window_start + QUERY_WINDOW, end)
+        for query_type in EVENT_QUERY_TYPES if first else INSIDE_WINDOW_TYPES:
+            page = 0
+            while True:
+                body = await api.call(
+                    "GET",
+                    f"calendar/v1/{calendar_id}/events",
+                    params={
+                        "Start": max(0, int(window_start.timestamp())),
+                        "End": max(0, int(window_end.timestamp())),
+                        "Timezone": "UTC",
+                        "Type": query_type,
+                        "PageSize": PAGE_SIZE,
+                        "Page": page,
+                        "MetaDataOnly": 0,
+                    },
+                    session=session,
+                )
+                events = body.get("Events", [])
+                for event in events:
+                    seen[event["ID"]] = event
+                if body.get("More") != 1:
+                    break
+                page += 1
+        window_start, first = window_end, False
     return list(seen.values())
 
 

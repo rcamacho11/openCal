@@ -21,6 +21,7 @@ from opencal.proton.crypto import encrypt_card
 from opencal.proton.srp import WIDTH, expand_hash, hash_password
 
 BASE = "https://proton.test/api"
+MAX_QUERY_SECONDS = 62 * 86400
 
 
 def _lint(data: bytes) -> int:
@@ -52,7 +53,12 @@ class FakeProton:
         self.username = username
         self.password = password
         self.two_fa = two_fa
+        # The human check: Proton answers 9001 on `verification_at` until the
+        # request carries a token the person has solved on Proton's page.
         self.verification = verification
+        self.verification_at = "core/v4/auth/info"
+        self.hv_token = "hv-" + secrets.token_hex(8)
+        self.solved_token: str | None = None
         self.password_mode = password_mode
         self.salt = base64.b64encode(os.urandom(10)).decode()
         x = _lint(hash_password(password, self.salt, self.modulus))
@@ -88,6 +94,22 @@ class FakeProton:
 
     def _error(self, status: int, code: int) -> httpx.Response:
         return httpx.Response(status, json={"Code": code, "Error": "nope"})
+
+    def solve_captcha(self, new_token: bool = False) -> str:
+        """What the person does on verify.proton.me. Returns the token that now works."""
+        self.solved_token = "solved-" + secrets.token_hex(8) if new_token else self.hv_token
+        return self.solved_token
+
+    def _needs_human_check(self, request: httpx.Request, path: str) -> httpx.Response | None:
+        if not self.verification or path != self.verification_at:
+            return None
+        token = request.headers.get("x-pm-human-verification-token")
+        if token and token == self.solved_token and request.headers.get("x-pm-human-verification-token-type") == "captcha":
+            return None
+        return httpx.Response(422, json={
+            "Code": 9001, "Error": "Human verification required",
+            "Details": {"HumanVerificationToken": self.hv_token, "HumanVerificationMethods": ["captcha"]},
+        })
 
     def _authed(self, request: httpx.Request) -> bool:
         return (
@@ -166,9 +188,10 @@ class FakeProton:
         body = json.loads(request.content) if request.content else {}
         method = request.method
 
+        if (check := self._needs_human_check(request, path)) is not None:
+            return check
+
         if (method, path) == ("POST", "core/v4/auth/info"):
-            if self.verification:
-                return self._error(422, 9001)
             b = secrets.randbelow(self.prime - 2) + 2
             k = _lint(expand_hash(_lbytes(2) + self.modulus)) % self.prime
             server_ephemeral = (k * self.verifier + pow(2, b, self.prime)) % self.prime
@@ -238,6 +261,10 @@ class FakeProton:
             params = request.url.params
             if "UID" in params:
                 return self._ok(Events=[e for e in self.events.values() if e["UID"] == params["UID"]])
+            # Assumed from Proton's web client, which only asks for one view
+            # (at most about 6 weeks) at a time: longer ranges get code 2000.
+            if int(params["End"]) - int(params["Start"]) > MAX_QUERY_SECONDS:
+                return self._error(422, 2000)
             if params.get("Type") != "0":
                 return self._ok(Events=[], More=0)
             return self._ok(Events=list(self.events.values()), More=0)
