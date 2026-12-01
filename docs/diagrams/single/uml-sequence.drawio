@@ -14,10 +14,10 @@
         <mxCell id="l2" value="Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
           <mxGeometry x="280" y="80" width="140" height="720" as="geometry" />
         </mxCell>
-        <mxCell id="l3" value="ShareLinkProvider" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+        <mxCell id="l3" value="Provider&lt;br&gt;(link, file or Proton)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
           <mxGeometry x="500" y="80" width="140" height="720" as="geometry" />
         </mxCell>
-        <mxCell id="l4" value="Proton (share link)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+        <mxCell id="l4" value="Service or saved file" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
           <mxGeometry x="720" y="80" width="140" height="720" as="geometry" />
         </mxCell>
         <mxCell id="l5" value="IcsParser" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
@@ -43,10 +43,10 @@
         <mxCell id="m3" value="2. fetch(source)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="260" as="sourcePoint" /><mxPoint x="570" y="260" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m4" value="3. GET share link (HTTPS)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+        <mxCell id="m4" value="3. GET link, read file, or Proton API" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="290" as="sourcePoint" /><mxPoint x="790" y="290" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m5" value=".ics calendar file" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+        <mxCell id="m5" value=".ics data (Proton: decrypted)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="790" y="320" as="sourcePoint" /><mxPoint x="570" y="320" as="targetPoint" /></mxGeometry>
         </mxCell>
         <mxCell id="m6" value="bytes" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">

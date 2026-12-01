@@ -27,7 +27,7 @@ From a laptop on the same network:
 ssh -L 8000:127.0.0.1:8000 user@opencal.local
 ```
 
-Then open `http://localhost:8000` and use Settings to paste share links. Nothing is exposed to the LAN.
+Then open `http://localhost:8000` and use Settings to paste share links, import calendar files or sign in to Proton. Nothing is exposed to the LAN. All of these can also be done on the wall itself with the on-screen keyboard.
 
 ## Updating
 

@@ -2,22 +2,27 @@
 
 What each service offers, what openCal uses, and when. "Share link" means a secret .ics URL that anyone holding it can read.
 
-| Service | V1: read | Later: read and write | Notes |
+| Service | V1: read | Read and write | Notes |
 |---|---|---|---|
-| Proton Calendar | Share link | V2: private API with SRP sign-in | No public API and no CalDAV. |
+| Proton Calendar | Share link (paid plans), exported .ics file, or sign-in | V1: private API with SRP sign-in, any plan | No public API and no CalDAV. Share links need a paid plan. |
 | Google Calendar | Secret iCal address | V4: Google Calendar API with OAuth | Workspace admins can turn off secret addresses. |
 | Microsoft Outlook / 365 | Published calendar ICS link | V4: Microsoft Graph with OAuth device code flow | Publishing may be off in work tenants. |
 | Apple iCloud | Public calendar webcal link | V4: CalDAV with an app-specific password | A public link is readable by anyone who has it. |
 | Notion | Not available | V4: Notion API, a database with a date property shown as events | Read first. Writes are possible. |
 | CalDAV (Nextcloud, Fastmail, others) | Their .ics export link | V4: CalDAV via the `caldav` Python library | |
 | Any .ics URL (school, sports, holidays) | Share link | Read-only | |
+| Any exported .ics file | File import | Read-only | A snapshot. Changes show only after importing a newer file. |
 | LinkedIn | Not supported | Not planned | LinkedIn has no calendar API for personal events. |
 
 ## Proton
 
-**V1.** In Proton Calendar, open Settings, then Calendars, choose a calendar, then Share, then "Share with anyone". Choose full view and copy the link. The link contains the key that decrypts the calendar, so Proton serves decrypted events to whoever holds it. Treat it as a password. If it leaks, delete the link in Proton and make a new one.
+V1 offers three ways in. Sign-in is the only one that is live on the free plan.
 
-**V2.** Proton's web apps use a private API. Writing needs:
+**Share link (paid plans).** In Proton Calendar, open Settings, then Calendars, then the gear next to a calendar under My calendars. Under "Share with anyone", create a link with full view and copy it. On the free plan this screen asks you to upgrade. The link contains the key that decrypts the calendar, so Proton serves decrypted events to whoever holds it. Treat it as a password. If it leaks, delete the link in Proton and make a new one.
+
+**Exported file (any plan).** Settings, then Import/export, then export a calendar. openCal imports the `.ics` file. It is a snapshot, and a newer export has to be imported to see changes.
+
+**Sign-in (any plan, read and write).** Proton's web apps use a private API. openCal uses it to list calendars, read events and, for sources marked writable, write them back. This needs:
 - SRP sign-in, plus 2FA when enabled
 - unlocking the user's and the calendar's keys
 - encrypting and signing each event the way Proton's clients do
@@ -32,9 +37,14 @@ Risks:
 - Sign-in may trigger a CAPTCHA.
 - Unofficial clients may go against Proton's terms.
 
-So Proton writing is opt-in, labeled experimental, and must fail safe: if it breaks, the share link keeps the calendar visible.
+So Proton sign-in is opt-in and labeled experimental, writing is off for each calendar until the admin turns it on, and everything must fail safe: if sign-in breaks, its calendars keep their last events and share links and imported files keep working.
 
-Check this again before V2 starts. Proton may ship CalDAV or a public API, which would replace the private API plan.
+openCal uses `bcrypt` and `pysequoia` for this (see [decisions.md](decisions.md)). The whole flow is tested against a fake Proton with real SRP maths and real keys, but Proton's private API is undocumented, so `make check-proton` against a real account is the check that counts. Known gaps:
+- Proton signs the SRP modulus. openCal reads it without checking that signature yet, and relies on TLS.
+- 2FA works with authenticator app codes, not security keys.
+- Proton's human check can't be completed inside openCal. Signing in once in a browser on the same network usually clears it.
+
+Check this again before step 7b starts. Proton may ship CalDAV or a public API, which would replace the private API plan.
 
 ## Google
 

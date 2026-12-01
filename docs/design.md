@@ -39,8 +39,11 @@ Friendly and rounded, readable from across the room, with one color per person. 
 - [ ] Week view
 - [ ] Day by person
 - [ ] Month view
-- [ ] Event details
+- [ ] Event details, with Edit and Delete for writable calendars
+- [ ] Event editor and on-screen keyboard
+- [ ] Proton sign-in: password, 2FA code, human check, pick calendars
+- [ ] Import a calendar file
 - [ ] People and calendars (settings)
 - [ ] Display settings (theme, location, week start)
 - [ ] Empty state: first run, with no calendars yet
-- [ ] Offline and sync error states
+- [ ] Offline, sync error, save failed and reconnect needed states

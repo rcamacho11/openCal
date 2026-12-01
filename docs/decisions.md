@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the date, the decision and the reason. Add an entry when a choice would surprise a new contributor.
 
+### 2026-12-01: bcrypt and pysequoia for Proton sign-in
+SRP needs bcrypt, and Proton's keys and events need OpenPGP. `bcrypt` and `pysequoia` (Sequoia PGP) are both Apache-2.0, have wheels for macOS and 64-bit Linux on ARM, and handle Proton's Curve25519 keys. pysequoia has no session-key API, so a Proton edit creates the new event and then deletes the old one instead of updating it in place. openCal sends `x-pm-appversion: Other` rather than pretending to be one of Proton's apps; `OPENCAL_PROTON_APPVERSION` changes it if Proton refuses.
+
+### 2026-12-01: Proton sign-in and .ics file import move into version 1
+Proton only lets paid plans share a calendar by link, so a free Proton user would see nothing in version 1. Version 1 now also takes an exported `.ics` file, which is free but a snapshot, and signs in to Proton through its private API for live reading and writing. Sign-in stays opt-in and fails safe: if Proton changes its API, share links and imported files keep working. This replaces "Version 1 is read-only through share links" below.
+
 ### 2026-12-01: The name is written openCal
 Paths and packages stay lowercase (`opencal`).
 
@@ -14,7 +20,7 @@ The Figma plan allows one variable mode, so dark values live in `openCal dark` u
 ### 2026-12-01: People own colors; calendars belong to people
 This lets several accounts per person, and shared family calendars, show as one color. It follows how family wall calendars work.
 
-### 2026-12-01: Version 1 is read-only through share links
+### 2026-12-01: Version 1 is read-only through share links (replaced)
 Proton has no public API or CalDAV. Share links are supported and safe. Writing comes in V2 through Proton's private API, as an opt-in that fails safe.
 
 ### 2026-12-01: Python + FastAPI, Svelte, SQLite

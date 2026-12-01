@@ -32,7 +32,7 @@ Commercial wall calendars solve this, but they charge a subscription, lock you i
 
 ## Success looks like
 
-- A family can set it up in under 15 minutes with a Pi, a screen and a Proton share link.
+- A family can set it up in under 15 minutes with a Pi, a screen and a Proton account.
 - It runs for months without anyone touching it.
 - Events show up on the wall within a few minutes of being added anywhere.
 - Other people can build on it, add calendar services and run it on their own hardware.
