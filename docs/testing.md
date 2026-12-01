@@ -17,6 +17,7 @@ A visual bug that a test can't catch is checked against the Figma frame. If the 
 |---|---|
 | `ics.py` | Weekly repeats with EXDATE, moved instances, all-day ranges with an exclusive end, floating times, time zones across DST, cancelled events skipped, a missing title becomes "Busy", garbage input raises a parse error |
 | `sync.py` | Unchanged data is skipped, changed data replaces events in one transaction, a failure keeps the old events, error text never contains the URL |
+| `providers/share_link.py` | With HTTP mocked by respx: success, webcal links, 404, timeouts, the 10 MB limit, and that no error message, chained exception or log line contains the link |
 | `theme.py` | Before sunrise, daytime and after sunset, the fallback hours with no location, and polar day and night |
 | `api.py` | Range limits, validation errors, secrets never returned, people and source CRUD |
 | `secrets.py` | Encrypt and decrypt round trip, key file permissions |

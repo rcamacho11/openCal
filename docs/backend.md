@@ -29,14 +29,17 @@ The database matches [database.md](database.md). The prototype's calendar routes
 4. Otherwise the data is parsed and expanded for 90 days back to 400 days ahead, the source's events are replaced in one transaction, and `sync_version` goes up.
 5. Every pass writes a `sync_run` row. Failures keep the old events and record a safe message.
 
-Error messages must never contain the URL or a token (see [security.md](security.md)).
+Error messages must never contain the URL or a token (see [security.md](security.md)). Providers raise `ProviderError`, whose message is picked from a fixed set and built only from a status code or an exception class name. httpx errors never escape a provider, because httpx puts the URL in its error text.
 
 ## Running
 
 ```
 make dev                       # uvicorn with --reload on 127.0.0.1:8000
 python -m opencal              # production entry point
+make check-link                # fetch a real share link, print its event count and next 10 events
 ```
+
+`make check-link` asks for the link without echoing it and never prints or logs it.
 
 Environment variables: `OPENCAL_DATA_DIR`, `OPENCAL_DB`, `OPENCAL_HOST` (default `127.0.0.1`), `OPENCAL_PORT` (default `8000`), `OPENCAL_STATIC_DIR`.
 

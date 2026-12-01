@@ -15,7 +15,7 @@ openCal holds the keys to a family's calendars. The main job is to keep those ke
 
 | Threat | Response |
 |---|---|
-| A link leaks through logs, errors or the UI | Links are write-only in the API, masked as "host (link hidden)", and never put in log lines or error text. httpx errors are re-raised without the URL. |
+| A link leaks through logs, errors or the UI | Links are write-only in the API, masked as "host (link hidden)", and never put in log lines or error text. httpx errors are re-raised without the URL, and httpx's own request logging, which prints full URLs, is limited to warnings. |
 | Someone on the Wi-Fi changes settings or reads links | The server listens on `127.0.0.1` by default. LAN admin needs pairing (see [auth.md](auth.md)). |
 | A stolen SD card | Secrets are encrypted at rest with a key file kept apart from the database. Full-disk encryption is documented as an option. |
 | Malicious event text (XSS) | Event fields are rendered as text, never HTML. A strict Content Security Policy allows no inline scripts in the built app. |
