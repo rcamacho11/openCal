@@ -1,0 +1,112 @@
+<mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
+  <diagram id="gfd" name="6 General flow">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="General flow: from power on to the wall" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="700" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="start" value="Device powers on" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="90" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="load" value="Load people, calendars&lt;br&gt;and settings (SQLite)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="190" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="show" value="Show saved events right away&lt;br&gt;(works offline)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="290" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wait" value="Every few minutes,&lt;br&gt;for each calendar" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5ECDB;strokeColor=#B87600;" vertex="1" parent="1">
+          <mxGeometry x="100" y="390" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="fetch" value="Fetch the share link" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="490" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="reach" value="Reached it?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="120" y="590" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="fail" value="Mark sync late or failed.&lt;br&gt;Keep the old events." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="400" y="605" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="changed" value="Anything new?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="120" y="730" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="same" value="Note the sync time" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
+          <mxGeometry x="400" y="745" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="parse" value="Read events and expand repeats" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="870" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="save" value="Save events, tagged by person" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="970" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="refresh" value="Screen refreshes with&lt;br&gt;each person's color" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="970" width="220" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="themeQ" value="Theme set to Auto?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="800" y="180" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="pick" value="Use the theme the&lt;br&gt;family picked" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="195" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sun" value="Between sunrise&lt;br&gt;and sunset?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="800" y="320" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lightT" value="Light" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B87600;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="460" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="darkT" value="Dark" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#171B22;strokeColor=#171B22;fontColor=#ECEEF2;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="920" y="460" width="120" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tap" value="Someone taps the screen" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F7E4EA;strokeColor=#C93D66;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="620" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="tapView" value="Switch day, week or month" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="700" y="740" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="tapPerson" value="Show or hide a person" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="920" y="740" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="tapIdle" value="No taps for 2 minutes:&lt;br&gt;go back to today" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="810" y="850" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g1" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="start" target="load"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="load" target="show"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g3" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="show" target="wait"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g4" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="wait" target="fetch"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g5" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="fetch" target="reach"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g6" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="reach" target="fail"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g7" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="reach" target="changed"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g8" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="changed" target="same"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g9" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="changed" target="parse"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g10" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="parse" target="save"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g11" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="save" target="refresh"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g12" value="wait, then repeat" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="fail" target="wait">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="680" y="635" /><mxPoint x="680" y="420" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="g13" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="same" target="wait">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="680" y="775" /><mxPoint x="680" y="420" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="g14" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="refresh" target="wait">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="680" y="1000" /><mxPoint x="680" y="420" /></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="g15" value="every minute" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="show" target="themeQ">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="400" y="320" /><mxPoint x="400" y="225" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="g16" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="themeQ" target="pick"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g17" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="themeQ" target="sun"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g18" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sun" target="lightT"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g19" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sun" target="darkT"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g20" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="tap" target="tapView"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g21" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="tap" target="tapPerson"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g22" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="tapView" target="tapIdle"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g23" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="tapPerson" target="tapIdle"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

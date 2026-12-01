@@ -1,0 +1,58 @@
+<mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
+  <diagram id="erd" name="1 ERD">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="openCal data model (SQLite)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="household" value="&lt;b&gt;household&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;name : TEXT&lt;br&gt;created_at : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#F5ECDB;strokeColor=#B87600;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="230" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="person" value="&lt;b&gt;person&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;household_id : INTEGER FK&lt;br&gt;name : TEXT&lt;br&gt;color : TEXT (hex)&lt;br&gt;avatar : TEXT (initial or image)&lt;br&gt;sort_order : INTEGER&lt;br&gt;visible : BOOLEAN" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="380" y="100" width="260" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="account" value="&lt;b&gt;account&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;household_id : INTEGER FK&lt;br&gt;provider : TEXT (proton, google, icloud, outlook, ics)&lt;br&gt;label : TEXT&lt;br&gt;auth_type : TEXT (share_link, login)&lt;br&gt;secret : TEXT (encrypted, never sent to UI)&lt;br&gt;created_at : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="40" y="380" width="330" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="source" value="&lt;b&gt;calendar_source&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;account_id : INTEGER FK&lt;br&gt;person_id : INTEGER FK (nullable)&lt;br&gt;name : TEXT&lt;br&gt;remote_ref : TEXT (share link or remote id)&lt;br&gt;color_override : TEXT (nullable)&lt;br&gt;enabled : BOOLEAN&lt;br&gt;writable : BOOLEAN&lt;br&gt;sync_key : TEXT&lt;br&gt;last_synced_at : TEXT&lt;br&gt;last_error : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
+          <mxGeometry x="480" y="380" width="320" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="event" value="&lt;b&gt;event&lt;/b&gt; (expanded occurrences)&lt;hr&gt;id : INTEGER PK&lt;br&gt;source_id : INTEGER FK&lt;br&gt;uid : TEXT&lt;br&gt;title : TEXT&lt;br&gt;location : TEXT&lt;br&gt;description : TEXT&lt;br&gt;all_day : BOOLEAN&lt;br&gt;starts_at : TEXT (UTC or date)&lt;br&gt;ends_at : TEXT (exclusive)&lt;br&gt;range_start : TEXT (UTC, indexed)&lt;br&gt;range_end : TEXT (UTC, indexed)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
+          <mxGeometry x="920" y="380" width="300" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="syncrun" value="&lt;b&gt;sync_run&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;source_id : INTEGER FK&lt;br&gt;started_at : TEXT&lt;br&gt;finished_at : TEXT&lt;br&gt;status : TEXT (ok, unchanged, failed)&lt;br&gt;message : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#F9E7E1;strokeColor=#D2572A;" vertex="1" parent="1">
+          <mxGeometry x="480" y="700" width="320" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="setting" value="&lt;b&gt;setting&lt;/b&gt;&lt;hr&gt;key : TEXT PK&lt;br&gt;value : TEXT (JSON)&lt;br&gt;&lt;i&gt;theme_mode, latitude, longitude,&lt;br&gt;timezone, refresh_minutes, week_start&lt;/i&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="920" y="100" width="300" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="r1" value="has" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="household" target="person">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" value="owns" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="household" target="account">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" value="provides" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="account" target="source">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r4" value="shown as" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERzeroToOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="person" target="source">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r5" value="contains" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="source" target="event">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r6" value="logs" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="source" target="syncrun">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="note" value="A household holds people and accounts. Each account (Proton, Google, a plain share link) provides one or more calendar sources. A source is assigned to a person, so their events show in that person's color. Shared calendars go to a person called Family." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=10;spacingRight=10;fillColor=#FFFFFF;strokeColor=#E3E6EB;" vertex="1" parent="1">
+          <mxGeometry x="40" y="640" width="380" height="120" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

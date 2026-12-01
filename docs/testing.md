@@ -1,0 +1,45 @@
+# Testing
+
+## Bugs: test first
+
+When a bug turns up, write a test that shows it before touching the fix.
+
+1. Put the test where the bug lives, in the test file for the module that broke. A parsing bug in `ics.py` goes in `backend/tests/test_ics.py`. A date bug in `lib/dates.js` goes in its Vitest file.
+2. Run it and watch it fail. If it passes, the test doesn't show the bug yet.
+3. Fix the code until the test passes, then run the whole suite.
+4. Keep the test, so the bug can't come back unnoticed. Name it after the requirement it breaks, for example `test_fr11_exdate_skipped`.
+
+A visual bug that a test can't catch is checked against the Figma frame. If the design was wrong, fix it in Figma first and get approval, then fix the code.
+
+## Backend (pytest)
+
+| Area | What we check |
+|---|---|
+| `ics.py` | Weekly repeats with EXDATE, moved instances, all-day ranges with an exclusive end, floating times, time zones across DST, cancelled events skipped, a missing title becomes "Busy", garbage input raises a parse error |
+| `sync.py` | Unchanged data is skipped, changed data replaces events in one transaction, a failure keeps the old events, error text never contains the URL |
+| `theme.py` | Before sunrise, daytime and after sunset, the fallback hours with no location, and polar day and night |
+| `api.py` | Range limits, validation errors, secrets never returned, people and source CRUD |
+| `secrets.py` | Encrypt and decrypt round trip, key file permissions |
+
+Fixtures are real .ics files with personal data removed, stored in `backend/tests/fixtures/`. A Proton share link sample is added once one can be scrubbed safely.
+
+Run with `make test`.
+
+## Frontend
+
+- Unit tests (Vitest) for `lib/dates.js`: week start, month grid, which events land on which day, and all-day edges.
+- Visual check against the Figma exports at 1280 × 800, in both themes, before merging a UI change.
+
+## On the device
+
+Before each release, run on a real Pi:
+
+- [ ] Cold boot to the calendar in under 60 seconds
+- [ ] Pull the network: the screen keeps events and shows "Offline"
+- [ ] Pull the power during a sync: no corruption after reboot
+- [ ] Runs for 24 hours with memory below the NFR-1 limit
+- [ ] Theme flips at the right sunset time for the set location
+
+## Requirement coverage
+
+Tests name the requirement they cover, for example `test_fr11_exdate_skipped`. Each V1 requirement in [requirements.md](requirements.md) needs at least one test or a device check.

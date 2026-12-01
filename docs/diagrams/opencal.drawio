@@ -1,0 +1,484 @@
+<mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
+  <diagram id="erd" name="1 ERD">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="openCal data model (SQLite)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="household" value="&lt;b&gt;household&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;name : TEXT&lt;br&gt;created_at : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#F5ECDB;strokeColor=#B87600;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="230" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="person" value="&lt;b&gt;person&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;household_id : INTEGER FK&lt;br&gt;name : TEXT&lt;br&gt;color : TEXT (hex)&lt;br&gt;avatar : TEXT (initial or image)&lt;br&gt;sort_order : INTEGER&lt;br&gt;visible : BOOLEAN" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="380" y="100" width="260" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="account" value="&lt;b&gt;account&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;household_id : INTEGER FK&lt;br&gt;provider : TEXT (proton, google, icloud, outlook, ics)&lt;br&gt;label : TEXT&lt;br&gt;auth_type : TEXT (share_link, login)&lt;br&gt;secret : TEXT (encrypted, never sent to UI)&lt;br&gt;created_at : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="40" y="380" width="330" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="source" value="&lt;b&gt;calendar_source&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;account_id : INTEGER FK&lt;br&gt;person_id : INTEGER FK (nullable)&lt;br&gt;name : TEXT&lt;br&gt;remote_ref : TEXT (share link or remote id)&lt;br&gt;color_override : TEXT (nullable)&lt;br&gt;enabled : BOOLEAN&lt;br&gt;writable : BOOLEAN&lt;br&gt;sync_key : TEXT&lt;br&gt;last_synced_at : TEXT&lt;br&gt;last_error : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
+          <mxGeometry x="480" y="380" width="320" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="event" value="&lt;b&gt;event&lt;/b&gt; (expanded occurrences)&lt;hr&gt;id : INTEGER PK&lt;br&gt;source_id : INTEGER FK&lt;br&gt;uid : TEXT&lt;br&gt;title : TEXT&lt;br&gt;location : TEXT&lt;br&gt;description : TEXT&lt;br&gt;all_day : BOOLEAN&lt;br&gt;starts_at : TEXT (UTC or date)&lt;br&gt;ends_at : TEXT (exclusive)&lt;br&gt;range_start : TEXT (UTC, indexed)&lt;br&gt;range_end : TEXT (UTC, indexed)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
+          <mxGeometry x="920" y="380" width="300" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="syncrun" value="&lt;b&gt;sync_run&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;source_id : INTEGER FK&lt;br&gt;started_at : TEXT&lt;br&gt;finished_at : TEXT&lt;br&gt;status : TEXT (ok, unchanged, failed)&lt;br&gt;message : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#F9E7E1;strokeColor=#D2572A;" vertex="1" parent="1">
+          <mxGeometry x="480" y="700" width="320" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="setting" value="&lt;b&gt;setting&lt;/b&gt;&lt;hr&gt;key : TEXT PK&lt;br&gt;value : TEXT (JSON)&lt;br&gt;&lt;i&gt;theme_mode, latitude, longitude,&lt;br&gt;timezone, refresh_minutes, week_start&lt;/i&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="920" y="100" width="300" height="130" as="geometry" />
+        </mxCell>
+
+        <mxCell id="r1" value="has" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="household" target="person">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" value="owns" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="household" target="account">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" value="provides" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="account" target="source">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r4" value="shown as" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERzeroToOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="person" target="source">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r5" value="contains" style="edgeStyle=entityRelationEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="source" target="event">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r6" value="logs" style="edgeStyle=orthogonalEdgeStyle;endArrow=ERmany;startArrow=ERmandOne;endFill=0;startFill=0;html=1;rounded=0;" edge="1" parent="1" source="source" target="syncrun">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="note" value="A household holds people and accounts. Each account (Proton, Google, a plain share link) provides one or more calendar sources. A source is assigned to a person, so their events show in that person's color. Shared calendars go to a person called Family." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=10;spacingRight=10;fillColor=#FFFFFF;strokeColor=#E3E6EB;" vertex="1" parent="1">
+          <mxGeometry x="40" y="640" width="380" height="120" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="uml-class" name="2 UML classes">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="openCal components (UML class diagram)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="700" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="provider" value="&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt;&lt;br&gt;&lt;b&gt;CalendarProvider&lt;/b&gt;&lt;hr&gt;+ kind : str&lt;br&gt;+ can_write : bool&lt;hr&gt;+ fetch(source) : bytes&lt;br&gt;+ create_event(source, event)&lt;br&gt;+ update_event(source, event)&lt;br&gt;+ delete_event(source, uid)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="560" y="90" width="260" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="sharelink" value="&lt;b&gt;ShareLinkProvider&lt;/b&gt;&lt;hr&gt;+ can_write = False&lt;hr&gt;+ fetch(source) : bytes&lt;br&gt;&lt;i&gt;Proton, Google, iCloud, Outlook, any .ics&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="380" y="340" width="280" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="protonapi" value="&lt;b&gt;ProtonAccountProvider&lt;/b&gt; (version 2)&lt;hr&gt;- session : ProtonSession&lt;br&gt;+ can_write = True&lt;hr&gt;+ login(user, password, code)&lt;br&gt;+ fetch(source) : bytes&lt;br&gt;+ create_event / update_event / delete_event" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2F6FEB;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="720" y="340" width="300" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sync" value="&lt;b&gt;SyncService&lt;/b&gt;&lt;hr&gt;- version : int&lt;br&gt;- running : bool&lt;hr&gt;+ run_forever()&lt;br&gt;+ request_sync()&lt;br&gt;+ sync_source(source) : bool" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
+          <mxGeometry x="160" y="90" width="240" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="parser" value="&lt;b&gt;IcsParser&lt;/b&gt;&lt;hr&gt;+ parse(data, window, timezone) : list[Occurrence]&lt;br&gt;&lt;i&gt;icalendar + recurring-ical-events&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
+          <mxGeometry x="40" y="340" width="300" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="occ" value="&lt;b&gt;Occurrence&lt;/b&gt;&lt;hr&gt;+ uid, title, location, description&lt;br&gt;+ all_day : bool&lt;br&gt;+ starts_at, ends_at : str&lt;br&gt;+ range_start, range_end : str" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
+          <mxGeometry x="40" y="530" width="300" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="repo" value="&lt;b&gt;Repository&lt;/b&gt; (SQLite)&lt;hr&gt;+ people() / sources() / settings()&lt;br&gt;+ replace_events(source, occurrences)&lt;br&gt;+ events_between(start, end)&lt;br&gt;+ save_person(), save_source()" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="400" y="560" width="300" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="theme" value="&lt;b&gt;ThemeService&lt;/b&gt;&lt;hr&gt;+ current(settings, now) : light | dark&lt;br&gt;&lt;i&gt;sunrise and sunset from location&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F5ECDB;strokeColor=#B87600;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="340" width="280" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;ApiServer&lt;/b&gt; (FastAPI)&lt;hr&gt;GET /api/events&lt;br&gt;GET, POST, PATCH /api/people&lt;br&gt;GET, POST, PATCH /api/sources&lt;br&gt;GET, PUT /api/settings&lt;br&gt;GET /api/theme · GET /api/status&lt;br&gt;POST /api/sync" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="800" y="560" width="280" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" value="&lt;b&gt;Svelte UI&lt;/b&gt;&lt;hr&gt;DayView · WeekView · MonthView&lt;br&gt;PeopleBar · EventDetails&lt;br&gt;PeopleAndCalendars · DisplaySettings" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="560" width="280" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" value="" style="endArrow=block;endFill=0;dashed=1;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sharelink" target="provider">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="endArrow=block;endFill=0;dashed=1;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="protonapi" target="provider">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="uses" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sync" target="provider">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="uses" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sync" target="parser">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="creates" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="parser" target="occ">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="writes" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sync" target="repo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="370" y="300" />
+              <mxPoint x="370" y="510" />
+              <mxPoint x="550" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="reads" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="api" target="repo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="asks" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="theme">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="HTTP JSON" style="endArrow=open;html=1;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.367;entryDx=0;entryDy=0;" edge="1" parent="1" source="ui" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="uml-seq" name="3 UML sequence: sync">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Sync and display (UML sequence)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value="SyncService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value="Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="ShareLinkProvider" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="500" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="Proton (share link)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="720" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value="IcsParser" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
+          <mxGeometry x="940" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value="ApiServer" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" value="Wall screen (Svelte)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+
+        <mxCell id="loop" value="loop  [every few minutes, for each enabled source]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=320;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="1080" height="430" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m1" value="1. list enabled sources" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="190" as="sourcePoint" /><mxPoint x="350" y="190" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="sources" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="350" y="220" as="sourcePoint" /><mxPoint x="130" y="220" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="2. fetch(source)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="260" as="sourcePoint" /><mxPoint x="570" y="260" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="3. GET share link (HTTPS)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="290" as="sourcePoint" /><mxPoint x="790" y="290" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value=".ics calendar file" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="790" y="320" as="sourcePoint" /><mxPoint x="570" y="320" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m6" value="bytes" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="350" as="sourcePoint" /><mxPoint x="130" y="350" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="alt" value="alt  [file changed since last sync]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=250;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="370" width="1020" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="m7" value="4. parse(data, window, timezone)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="420" as="sourcePoint" /><mxPoint x="1010" y="420" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m8" value="occurrences (repeats expanded)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1010" y="450" as="sourcePoint" /><mxPoint x="130" y="450" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="5. replace_events(source, occurrences)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="490" as="sourcePoint" /><mxPoint x="350" y="490" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m10" value="6. version += 1" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;curved=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="520" as="sourcePoint" /><mxPoint x="130" y="540" as="targetPoint" /><Array as="points"><mxPoint x="180" y="520" /><mxPoint x="180" y="540" /></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="m11" value="7. GET /api/status (every 30 s)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1450" y="620" as="sourcePoint" /><mxPoint x="1230" y="620" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m12" value="new version" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1230" y="650" as="sourcePoint" /><mxPoint x="1450" y="650" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m13" value="8. GET /api/events?start&amp;amp;end" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1450" y="690" as="sourcePoint" /><mxPoint x="1230" y="690" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m14" value="events_between(start, end)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1230" y="720" as="sourcePoint" /><mxPoint x="350" y="720" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m15" value="events with person colors (JSON)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1230" y="760" as="sourcePoint" /><mxPoint x="1450" y="760" as="targetPoint" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="dfd0" name="4 DFD level 0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Context diagram (DFD level 0)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p0" value="&lt;b&gt;0&lt;/b&gt;&lt;br&gt;openCal&lt;br&gt;wall calendar" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="560" y="330" width="220" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="family" value="Family or team members" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F7E4EA;strokeColor=#C93D66;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="150" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="Household admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EBE7FA;strokeColor=#7352D9;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="600" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="proton" value="Proton Calendar" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="150" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="others" value="Other calendar services&lt;br&gt;(Google, iCloud, Outlook, .ics)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="600" width="200" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f1" value="day, week and month views" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="family">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="420" y="300" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f2" value="taps: change view, show or hide a person" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="family" target="p0">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="300" y="380" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f3" value="people, share links, colors, theme, location" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="admin" target="p0">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="360" y="560" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f4" value="sync status" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="admin">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="520" y="640" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f5" value="request for calendar file" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="proton">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="900" y="330" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f6" value="events (.ics)" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="proton" target="p0">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1000" y="400" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f7" value="request for calendar file" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="others">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="860" y="560" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f8" value="events (.ics)" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="others" target="p0">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="980" y="520" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="f9" value="new and changed events (version 2)" style="endArrow=block;html=1;rounded=0;dashed=1;curved=1;" edge="1" parent="1" source="p0" target="proton">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="760" y="200" /></Array></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="dfd1" name="5 DFD level 1">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Inside openCal (DFD level 1)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="admin" value="Household admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EBE7FA;strokeColor=#7352D9;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="180" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="family" value="Family or team members" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F7E4EA;strokeColor=#C93D66;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="700" width="180" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="services" value="Calendar services&lt;br&gt;(Proton and others)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="400" width="200" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1" value="&lt;b&gt;1.0&lt;/b&gt;&lt;hr&gt;Manage people&lt;br&gt;and calendars" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="380" y="140" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="&lt;b&gt;2.0&lt;/b&gt;&lt;hr&gt;Sync calendars" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="380" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="&lt;b&gt;3.0&lt;/b&gt;&lt;hr&gt;Read and expand&lt;br&gt;events" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="640" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="p4" value="&lt;b&gt;4.0&lt;/b&gt;&lt;hr&gt;Show day, week&lt;br&gt;and month" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="380" y="680" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="p5" value="&lt;b&gt;5.0&lt;/b&gt;&lt;hr&gt;Pick light or dark" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="380" y="420" width="180" height="110" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d1" value="&lt;b&gt;D1&lt;/b&gt;  People, accounts, sources" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=1;right=0;top=1;bottom=1;fillColor=#E8EAEE;strokeColor=#5B6B82;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="700" y="170" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="&lt;b&gt;D2&lt;/b&gt;  Events" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=1;right=0;top=1;bottom=1;fillColor=#E8EAEE;strokeColor=#5B6B82;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="700" y="710" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" value="&lt;b&gt;D3&lt;/b&gt;  Settings" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=1;right=0;top=1;bottom=1;fillColor=#E8EAEE;strokeColor=#5B6B82;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="700" y="450" width="240" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="a1" value="people, links, colors" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="admin" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="save" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="p1" target="d1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="enabled sources" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="d1" target="p2">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1054" y="185" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a4" value="request" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p2" target="services">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1260" y="400" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a5" value=".ics file" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="services" target="p2">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1260" y="480" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a6" value="raw calendar data" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a7" value="occurrences" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="p3" target="d2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a8" value="sync status" style="endArrow=block;html=1;rounded=0;dashed=1;edgeStyle=orthogonalEdgeStyle;exitX=0.7;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2" target="d1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1126" y="210" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a9" value="events in range" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="d2" target="p4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a10" value="people and colors" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="d1" target="p4">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="660" y="220" /><mxPoint x="660" y="640" /><mxPoint x="524" y="640" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a11" value="theme, location" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="d3" target="p5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a12" value="light or dark" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="p5" target="p4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a13" value="theme, location" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="admin" target="d3">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="130" y="330" /><mxPoint x="820" y="330" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a14" value="calendar on the wall" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p4" target="family">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="300" y="700" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a15" value="taps" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="family" target="p4">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="300" y="790" /></Array></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="gfd" name="6 General flow">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="General flow: from power on to the wall" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="700" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="start" value="Device powers on" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="90" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="load" value="Load people, calendars&lt;br&gt;and settings (SQLite)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="190" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="show" value="Show saved events right away&lt;br&gt;(works offline)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="290" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wait" value="Every few minutes,&lt;br&gt;for each calendar" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5ECDB;strokeColor=#B87600;" vertex="1" parent="1">
+          <mxGeometry x="100" y="390" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="fetch" value="Fetch the share link" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="490" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="reach" value="Reached it?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="120" y="590" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="fail" value="Mark sync late or failed.&lt;br&gt;Keep the old events." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="400" y="605" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="changed" value="Anything new?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="120" y="730" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="same" value="Note the sync time" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
+          <mxGeometry x="400" y="745" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="parse" value="Read events and expand repeats" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="870" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="save" value="Save events, tagged by person" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="100" y="970" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="refresh" value="Screen refreshes with&lt;br&gt;each person's color" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="970" width="220" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="themeQ" value="Theme set to Auto?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="800" y="180" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="pick" value="Use the theme the&lt;br&gt;family picked" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="195" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sun" value="Between sunrise&lt;br&gt;and sunset?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="800" y="320" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="lightT" value="Light" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B87600;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="460" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="darkT" value="Dark" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#171B22;strokeColor=#171B22;fontColor=#ECEEF2;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="920" y="460" width="120" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tap" value="Someone taps the screen" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F7E4EA;strokeColor=#C93D66;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="620" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="tapView" value="Switch day, week or month" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="700" y="740" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="tapPerson" value="Show or hide a person" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="920" y="740" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="tapIdle" value="No taps for 2 minutes:&lt;br&gt;go back to today" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="810" y="850" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="g1" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="start" target="load"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g2" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="load" target="show"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g3" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="show" target="wait"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g4" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="wait" target="fetch"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g5" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="fetch" target="reach"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g6" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="reach" target="fail"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g7" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="reach" target="changed"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g8" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="changed" target="same"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g9" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="changed" target="parse"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g10" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="parse" target="save"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g11" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="save" target="refresh"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g12" value="wait, then repeat" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="fail" target="wait">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="680" y="635" /><mxPoint x="680" y="420" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="g13" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="same" target="wait">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="680" y="775" /><mxPoint x="680" y="420" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="g14" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="refresh" target="wait">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="680" y="1000" /><mxPoint x="680" y="420" /></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="g15" value="every minute" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="show" target="themeQ">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="400" y="320" /><mxPoint x="400" y="225" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="g16" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="themeQ" target="pick"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g17" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="themeQ" target="sun"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g18" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sun" target="lightT"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g19" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sun" target="darkT"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g20" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="tap" target="tapView"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g21" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="tap" target="tapPerson"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g22" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="tapView" target="tapIdle"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g23" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="tapPerson" target="tapIdle"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

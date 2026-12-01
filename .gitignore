@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Frontend
+node_modules/
+frontend/dist/
+backend/opencal/static/
+
+# Local data and secrets
+*.db
+*.db-wal
+*.db-shm
+*.key
+.env
+.claude/settings.local.json
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/

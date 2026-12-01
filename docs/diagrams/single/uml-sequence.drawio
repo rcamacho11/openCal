@@ -1,0 +1,89 @@
+<mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
+  <diagram id="uml-seq" name="3 UML sequence: sync">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Sync and display (UML sequence)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value="SyncService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value="Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="ShareLinkProvider" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="500" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="Proton (share link)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="720" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value="IcsParser" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
+          <mxGeometry x="940" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value="ApiServer" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" value="Wall screen (Svelte)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="80" width="140" height="720" as="geometry" />
+        </mxCell>
+
+        <mxCell id="loop" value="loop  [every few minutes, for each enabled source]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=320;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="1080" height="430" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m1" value="1. list enabled sources" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="190" as="sourcePoint" /><mxPoint x="350" y="190" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="sources" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="350" y="220" as="sourcePoint" /><mxPoint x="130" y="220" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="2. fetch(source)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="260" as="sourcePoint" /><mxPoint x="570" y="260" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="3. GET share link (HTTPS)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="290" as="sourcePoint" /><mxPoint x="790" y="290" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value=".ics calendar file" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="790" y="320" as="sourcePoint" /><mxPoint x="570" y="320" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m6" value="bytes" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="570" y="350" as="sourcePoint" /><mxPoint x="130" y="350" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="alt" value="alt  [file changed since last sync]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=250;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="370" width="1020" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="m7" value="4. parse(data, window, timezone)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="420" as="sourcePoint" /><mxPoint x="1010" y="420" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m8" value="occurrences (repeats expanded)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1010" y="450" as="sourcePoint" /><mxPoint x="130" y="450" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="5. replace_events(source, occurrences)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="490" as="sourcePoint" /><mxPoint x="350" y="490" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m10" value="6. version += 1" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;curved=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="130" y="520" as="sourcePoint" /><mxPoint x="130" y="540" as="targetPoint" /><Array as="points"><mxPoint x="180" y="520" /><mxPoint x="180" y="540" /></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="m11" value="7. GET /api/status (every 30 s)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1450" y="620" as="sourcePoint" /><mxPoint x="1230" y="620" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m12" value="new version" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1230" y="650" as="sourcePoint" /><mxPoint x="1450" y="650" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m13" value="8. GET /api/events?start&amp;amp;end" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1450" y="690" as="sourcePoint" /><mxPoint x="1230" y="690" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m14" value="events_between(start, end)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1230" y="720" as="sourcePoint" /><mxPoint x="350" y="720" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m15" value="events with person colors (JSON)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1230" y="760" as="sourcePoint" /><mxPoint x="1450" y="760" as="targetPoint" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
