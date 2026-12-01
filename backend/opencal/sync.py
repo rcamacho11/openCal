@@ -1,7 +1,7 @@
 """Background sync: fetch each calendar's feed and store its occurrences.
 
-Read-only for now. A future Proton provider (logged-in, read/write) plugs in
-next to `fetch_ics` without changing storage or the UI.
+Fetching is done by a provider (see `providers/`), so a future Proton
+provider (logged-in, read/write) plugs in without changing storage or the UI.
 """
 
 from __future__ import annotations
@@ -10,49 +10,14 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import httpx
 
 from . import db
-from .demo import DEMO_URL, demo_ics
 from .ics import utc_iso
 from .settings import load_settings
 
 log = logging.getLogger("opencal.sync")
-
-
-class SyncError(Exception):
-    """A fetch failure with a message that is safe to show (never the URL)."""
-
-
-def validate_source_url(url: str) -> str:
-    url = url.strip()
-    if url == DEMO_URL:
-        return url
-    if url.lower().startswith("webcal://"):
-        url = "https://" + url[len("webcal://"):]
-    parts = urlsplit(url)
-    if parts.scheme not in ("https", "http") or not parts.netloc:
-        raise ValueError("Paste the calendar's share link (it starts with https://).")
-    return url
-
-
-async def fetch_ics(client: httpx.AsyncClient, url: str) -> bytes:
-    if url == DEMO_URL:
-        return demo_ics()
-    # Share links embed the decryption key, so error text must never include
-    # the URL; httpx puts it in exception messages, hence `from None`.
-    try:
-        response = await client.get(url)
-        response.raise_for_status()
-    except httpx.HTTPStatusError as exc:
-        raise SyncError(f"Calendar server answered HTTP {exc.response.status_code}") from None
-    except httpx.TimeoutException:
-        raise SyncError("Timed out fetching the calendar") from None
-    except httpx.RequestError as exc:
-        raise SyncError(f"Could not reach the calendar server ({type(exc).__name__})") from None
-    return response.content
 
 
 class Syncer:
