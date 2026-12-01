@@ -14,10 +14,11 @@ dependencies = [
     "icalendar>=6.0",
     "recurring-ical-events>=3.3",
     "astral>=3.2",
+    "cryptography>=43",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "respx>=0.21"]
 
 [project.scripts]
 opencal = "opencal.__main__:main"
