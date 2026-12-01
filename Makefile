@@ -4,12 +4,13 @@ PY     := $(VENV)/bin/python
 HOST   ?= 127.0.0.1
 PORT   ?= 8000
 
-.PHONY: help setup dev test clean
+.PHONY: help setup dev test check-link clean
 
 help:
 	@echo "make setup   create .venv and install the backend with dev tools"
 	@echo "make dev     run the backend on $(HOST):$(PORT) with reload"
 	@echo "make test    run the test suite"
+	@echo "make check-link  fetch a real share link and list its next events"
 	@echo "make clean   remove .venv and caches"
 
 $(PY):
@@ -30,6 +31,9 @@ dev: $(PY)
 
 test: $(PY)
 	cd backend && ../$(PY) -m pytest -q
+
+check-link: $(PY)
+	$(PY) -m opencal.check_link
 
 clean:
 	rm -rf $(VENV) backend/.pytest_cache backend/*.egg-info
