@@ -14,6 +14,7 @@ from pathlib import Path
 @dataclass(frozen=True)
 class Config:
     db_path: Path
+    key_path: Path
     host: str
     port: int
     static_dir: Path
@@ -23,6 +24,8 @@ def load_config() -> Config:
     data_dir = Path(os.environ.get("OPENCAL_DATA_DIR", Path.home() / ".local/share/opencal"))
     return Config(
         db_path=Path(os.environ.get("OPENCAL_DB", data_dir / "opencal.db")),
+        # Kept apart from the database file so a copied database alone reveals no secrets.
+        key_path=data_dir / "secret.key",
         # Localhost only by default: the kiosk browser runs on the same device.
         host=os.environ.get("OPENCAL_HOST", "127.0.0.1"),
         port=int(os.environ.get("OPENCAL_PORT", "8000")),
