@@ -25,7 +25,7 @@ One row for now. It exists so people and accounts have an owner, and so several 
 | visible | INTEGER | 0 or 1. The person filter on screen. |
 
 ### account
-How we reach a service. A share link account has no login. A login account (V2+) holds tokens.
+How we reach a service. A share link or file account has no login. A Proton account holds an encrypted session. OAuth and token accounts (V4) hold tokens.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -33,8 +33,9 @@ How we reach a service. A share link account has no login. A login account (V2+)
 | household_id | INTEGER FK | |
 | provider | TEXT | `proton`, `google`, `microsoft`, `icloud`, `notion`, `caldav`, `ics` |
 | label | TEXT | e.g. "Jordan's Proton" |
-| auth_type | TEXT | `share_link` or `oauth`, `password`, `token` |
-| secret | BLOB | Encrypted. Tokens or session data. NULL for share links. |
+| auth_type | TEXT | `share_link`, `file`, `password` (Proton SRP sign-in), `oauth`, `token` |
+| secret | BLOB | Encrypted. The Proton session and key passphrase, or tokens. Never a password. NULL for share links and files. |
+| status | TEXT | `ok` or `reconnect_needed`. Set when a session or token stops working. |
 | created_at | TEXT | |
 
 ### calendar_source
@@ -46,11 +47,12 @@ One calendar from an account, shown under one person.
 | account_id | INTEGER FK | |
 | person_id | INTEGER FK, nullable | NULL means not assigned yet. Deleting the person sets it back to NULL. |
 | name | TEXT | |
-| remote_ref | BLOB | Encrypted. The share link, or the remote calendar id. |
+| remote_ref | BLOB | Encrypted. The share link, the Proton calendar id, or the imported file's name. |
 | color_override | TEXT, nullable | |
 | enabled | INTEGER | |
-| writable | INTEGER | True only when the provider and account allow writes |
+| writable | INTEGER | Off by default. The admin can turn it on only when the provider can write (Proton sign-in in V1). |
 | sync_key | TEXT | Hash used to skip unchanged data |
+| imported_at | TEXT, nullable | When the file was last imported. File sources only. |
 | last_synced_at | TEXT | |
 | last_error | TEXT | A safe message, never a URL |
 
@@ -62,7 +64,8 @@ Expanded occurrences. Repeats are unrolled at sync time, so a query never has to
 | id | INTEGER PK | |
 | source_id | INTEGER FK | ON DELETE CASCADE |
 | uid | TEXT | The iCalendar UID |
-| recurrence_id | TEXT, nullable | Which instance of a series, needed for edits in V2 |
+| recurrence_id | TEXT, nullable | Which instance of a series, needed for edits |
+| remote_id | TEXT, nullable | The service's own id for the event (Proton event id), needed for edits |
 | title, location, description | TEXT | |
 | all_day | INTEGER | |
 | starts_at, ends_at | TEXT | Timed: UTC ISO 8601. All-day: YYYY-MM-DD, with an exclusive end. |
@@ -91,7 +94,12 @@ Keep the last 200 runs for each source.
 
 - Indexes: `event(range_start, range_end)`, `event(source_id)`, `person(household_id, sort_order)`, `account(household_id)`, `calendar_source(account_id)`, `calendar_source(person_id)`, `sync_run(source_id, id)`.
 - Deleting a household removes its people and accounts. Deleting an account removes its sources. Deleting a source removes its events and sync runs.
-- `provider`, `auth_type` and `status` only accept the values listed above, and every 0 or 1 column only accepts 0 or 1.
+- `provider`, `auth_type`, `account.status` and `sync_run.status` only accept the values listed above, and every 0 or 1 column only accepts 0 or 1.
+- `writable` can only be 1 for a source whose account can write.
+
+## Imported files
+
+An imported `.ics` file is saved as `$OPENCAL_DATA_DIR/imports/<source_id>.ics` with mode `0600`, and synced like any other source. Importing a newer file replaces it. Deleting the source deletes the file.
 
 ## Migrations
 
@@ -102,4 +110,4 @@ Keep the last 200 runs for each source.
 
 ## Backups
 
-The database can be rebuilt from the calendar services, except people, accounts and settings. `opencal backup` (planned) writes those to a JSON file, with secrets left out.
+The database can be rebuilt from the calendar services, except people, accounts, settings and imported files. `opencal backup` (planned) writes those to a JSON file, with secrets left out.
