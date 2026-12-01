@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,6 +28,21 @@ UNEXPECTED = "Sync failed unexpectedly"
 
 def _now() -> str:
     return utc_iso(datetime.now(timezone.utc))
+
+
+def safe_trace(exc: BaseException | None) -> str:
+    """Where an error happened, without its message.
+
+    Messages from libraries can quote a share link, so only exception types
+    and stack frames are logged (docs/security.md).
+    """
+    parts: list[str] = []
+    seen: set[int] = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        parts.append(type(exc).__name__ + "\n" + "".join(traceback.format_tb(exc.__traceback__)))
+        exc = exc.__cause__ or exc.__context__
+    return "\ncaused by ".join(parts)
 
 
 class Syncer:
@@ -49,8 +65,8 @@ class Syncer:
         while True:
             try:
                 await self.sync_all()
-            except Exception:
-                log.exception("Sync pass failed")
+            except Exception as exc:
+                log.error("Sync pass failed: %s", safe_trace(exc))
             with db.connect(self.db_path) as conn:
                 minutes = load_settings(conn).refresh_minutes
             try:
@@ -106,8 +122,8 @@ class Syncer:
             message = str(exc)
         except CalendarParseError:
             message = PARSE_FAILED
-        except Exception:
-            log.exception("Unexpected error syncing source %s", source_id)
+        except Exception as exc:
+            log.error("Unexpected error syncing source %s: %s", source_id, safe_trace(exc))
             message = UNEXPECTED
 
         with db.connect(self.db_path) as conn:

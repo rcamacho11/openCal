@@ -44,6 +44,7 @@ openCal holds the keys to a family's calendars. The main job is to keep those ke
 ## Logging
 
 - Log levels: info for each sync summary, warning for failures (with a safe message), error for bugs.
+- An unexpected error is logged with its type and stack frames only, never its message, because a library's message can quote a share link.
 - Never log URLs, passwords, tokens, sessions, request headers or event content.
 - Logs go to the systemd journal, which rotates them automatically.
 
