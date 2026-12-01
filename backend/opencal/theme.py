@@ -17,7 +17,9 @@ def sun_times(day: date, lat: float | None, lon: float | None, tz: tzinfo) -> tu
     if lat is not None and lon is not None:
         try:
             times = sun(Observer(latitude=lat, longitude=lon), date=day, tzinfo=tz)
-            return times["sunrise"], times["sunset"]
+            # Whole seconds, matching what the API reports, so a client that
+            # refetches at `next_change` sees the theme already flipped.
+            return times["sunrise"].replace(microsecond=0), times["sunset"].replace(microsecond=0)
         except ValueError:
             pass  # polar day/night: the sun doesn't rise or set
     return (
