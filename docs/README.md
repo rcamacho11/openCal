@@ -8,6 +8,7 @@ Short, plain docs for the people building openCal. Each one covers a single topi
 | [requirements.md](requirements.md) | Functional and non-functional requirements, by version |
 | [plan.md](plan.md) | Roadmap, milestones and what is done |
 | [build-plan.md](build-plan.md) | Version 1 build order: steps as branches, sub-steps as commits, a checkpoint per step |
+| [repository.md](repository.md) | Issues, branches, commits and pull requests: names and formats |
 | [tech-stack.md](tech-stack.md) | Languages, frameworks and libraries, and why |
 | [devices.md](devices.md) | Hardware and platforms openCal runs on |
 | [frontend.md](frontend.md) | Svelte app: views, state, theming, kiosk behavior |
