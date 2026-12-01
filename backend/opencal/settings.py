@@ -1,4 +1,4 @@
-"""User settings, stored as JSON values in the settings table."""
+"""User settings, stored as JSON values in the setting table."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class Settings(BaseModel):
 
 def load_settings(conn: sqlite3.Connection) -> Settings:
     stored = {}
-    for row in conn.execute("SELECT key, value FROM settings"):
+    for row in conn.execute("SELECT key, value FROM setting"):
         if row["key"] in Settings.model_fields:
             stored[row["key"]] = json.loads(row["value"])
     try:
@@ -46,7 +46,7 @@ def load_settings(conn: sqlite3.Connection) -> Settings:
 
 def save_settings(conn: sqlite3.Connection, settings: Settings) -> None:
     conn.executemany(
-        "INSERT INTO settings(key, value) VALUES (?, ?) "
+        "INSERT INTO setting(key, value) VALUES (?, ?) "
         "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         [(key, json.dumps(value)) for key, value in settings.model_dump().items()],
     )

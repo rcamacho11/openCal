@@ -1,4 +1,4 @@
-"""SQLite storage."""
+"""SQLite storage: connections, transactions and migrations. See docs/database.md."""
 
 from __future__ import annotations
 
@@ -53,65 +53,49 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
         current = version
     return current
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS calendars (
-    id             INTEGER PRIMARY KEY,
-    name           TEXT    NOT NULL,
-    color          TEXT    NOT NULL,
-    source_url     TEXT    NOT NULL,   -- secret: never returned by the API
-    enabled        INTEGER NOT NULL DEFAULT 1,
-    sync_key       TEXT,               -- hash of last processed feed + day + tz
-    last_synced_at TEXT,
-    last_error     TEXT,
-    created_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
-);
 
--- Expanded occurrences (recurring events are unrolled at sync time).
-CREATE TABLE IF NOT EXISTS events (
-    id           INTEGER PRIMARY KEY,
-    calendar_id  INTEGER NOT NULL REFERENCES calendars(id) ON DELETE CASCADE,
-    uid          TEXT    NOT NULL,
-    title        TEXT    NOT NULL,
-    location     TEXT,
-    description  TEXT,
-    all_day      INTEGER NOT NULL,
-    starts_at    TEXT    NOT NULL,  -- timed: UTC ISO 8601; all-day: YYYY-MM-DD
-    ends_at      TEXT    NOT NULL,  -- exclusive, same format as starts_at
-    range_start  TEXT    NOT NULL,  -- UTC ISO bounds used only for range queries
-    range_end    TEXT    NOT NULL
-);
-CREATE INDEX IF NOT EXISTS events_by_range ON events(range_start, range_end);
-CREATE INDEX IF NOT EXISTS events_by_calendar ON events(calendar_id);
+def open_db(path: Path) -> sqlite3.Connection:
+    """Open a connection with the settings every connection needs.
 
-CREATE TABLE IF NOT EXISTS settings (
-    key   TEXT PRIMARY KEY,
-    value TEXT NOT NULL  -- JSON
-);
-"""
+    Foreign keys are off by default in SQLite and must be turned on per
+    connection, or ON DELETE CASCADE does nothing.
+    """
+    conn = sqlite3.connect(path, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+@contextmanager
+def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """Run a block as one transaction: commit on success, roll back on any error."""
+    conn.execute("BEGIN")
+    try:
+        yield conn
+    except BaseException:
+        conn.rollback()
+        raise
+    conn.commit()
 
 
 def init_db(path: Path) -> None:
+    """Create the data dir and database if needed, turn on WAL, and run migrations."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    conn = open_db(path)
     try:
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.executescript(SCHEMA)
-        conn.commit()
+        # WAL is stored in the file, so setting it once is enough.
+        conn.execute("PRAGMA journal_mode = WAL")
+        migrate(conn)
     finally:
         conn.close()
 
 
 @contextmanager
 def connect(path: Path) -> Iterator[sqlite3.Connection]:
-    """Open a connection, commit on success, roll back on error, always close."""
-    conn = sqlite3.connect(path, timeout=10)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys=ON")
+    """Open a connection, run the block in one transaction, always close."""
+    conn = open_db(path)
     try:
-        yield conn
-        conn.commit()
-    except BaseException:
-        conn.rollback()
-        raise
+        with transaction(conn):
+            yield conn
     finally:
         conn.close()
