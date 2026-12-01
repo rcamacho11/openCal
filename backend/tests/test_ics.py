@@ -70,3 +70,42 @@ def test_fr12_endless_repeat_stops_at_the_window_edges() -> None:
     assert daily[0].starts_at == "2026-03-04T07:00:00Z"
     assert daily[-1].starts_at == "2027-07-06T07:00:00Z"
     assert len(daily) == (end - start).days
+
+
+# FR-11: repeats, EXDATE and moved instances
+
+
+def test_fr11_weekly_repeat_is_expanded() -> None:
+    practice = [o for o in parse("repeats") if o.title.startswith("Soccer practice")]
+    # COUNT=6, minus one EXDATE.
+    assert len(practice) == 5
+    assert {o.uid for o in practice} == {"weekly-soccer-0001@proton.me"}
+
+
+def test_fr11_exdate_skipped() -> None:
+    starts = [o.starts_at for o in parse("repeats")]
+    # 19 May 17:00 in New York (EDT) is 21:00 UTC.
+    assert "2026-05-19T21:00:00Z" not in starts
+
+
+def test_fr11_moved_instance_replaces_the_original() -> None:
+    occurrences = parse("repeats")
+    starts = [o.starts_at for o in occurrences]
+    assert "2026-05-26T21:00:00Z" not in starts
+
+    (moved,) = titled(occurrences, "Soccer practice (moved)")
+    assert moved.starts_at == "2026-05-27T22:00:00Z"
+    assert moved.ends_at == "2026-05-27T23:30:00Z"
+    assert moved.location == "Field 1"
+
+
+def test_fr11_unchanged_instances_keep_the_series_details() -> None:
+    regular = titled(parse("repeats"), "Soccer practice")
+    assert [o.starts_at for o in regular] == [
+        "2026-05-05T21:00:00Z",
+        "2026-05-12T21:00:00Z",
+        "2026-06-02T21:00:00Z",
+        "2026-06-09T21:00:00Z",
+    ]
+    assert {o.location for o in regular} == {"Field 3"}
+    assert {o.ends_at[11:] for o in regular} == {"22:30:00Z"}
