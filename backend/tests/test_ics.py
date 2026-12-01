@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import icalendar
 import pytest
 
-from opencal.ics import Occurrence, expansion_window, parse_occurrences
+from opencal.ics import CalendarParseError, Occurrence, expansion_window, parse_occurrences
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CALENDARS = ["repeats", "all_day", "floating", "dst", "status_title", "window"]
@@ -169,3 +169,31 @@ def test_repeat_keeps_wall_clock_time_across_autumn_dst() -> None:
         "2026-10-25T18:00:00Z",
         "2026-11-01T18:00:00Z",
     ]
+
+
+# Cancelled events, missing titles and garbage input
+
+
+def test_cancelled_event_is_skipped() -> None:
+    uids = {o.uid for o in parse("status_title")}
+    assert "cancelled-0001@proton.me" not in uids
+
+
+def test_cancelled_instance_of_a_repeat_is_skipped() -> None:
+    club = titled(parse("status_title"), "Book club")
+    assert [o.starts_at for o in club] == [
+        "2026-06-01T23:00:00Z",
+        "2026-06-15T23:00:00Z",
+    ]
+
+
+def test_missing_title_becomes_busy() -> None:
+    (busy,) = [o for o in parse("status_title") if o.uid == "no-title-0002@proton.me"]
+    assert busy.title == "Busy"
+
+
+@pytest.mark.parametrize("data", [fixture("garbage"), b"", "\x00\xff not text"])
+def test_garbage_raises_a_parse_error(data) -> None:
+    start, end = expansion_window(NOW)
+    with pytest.raises(CalendarParseError):
+        parse_occurrences(data, start, end, NEW_YORK)
