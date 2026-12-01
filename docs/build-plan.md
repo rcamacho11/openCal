@@ -75,7 +75,7 @@ Each commit adds its tests in `test_ics.py` with it.
 | 4.3 | Errors are safe messages that never contain the URL |
 | 4.4 | `test_share_link.py` with mocked HTTP: success, 404, timeout, too large, and a check that no message contains the link |
 
-**Checkpoint:** `make test` passes. A one-off command fetches your real Proton share link and prints the event count, without the link appearing in any output or log.
+**Checkpoint:** `make test` passes. A one-off command (`make check-link`) fetches a real secret calendar link and prints the event count, without the link appearing in any output or log. Proton share links need a paid plan, so a Google secret iCal address works for this check too.
 
 ### Step 5. `backend/sync`
 
@@ -111,7 +111,54 @@ Each commit adds its tests in `test_ics.py` with it.
 | 7.4 | `GET` and `PUT /api/settings`, validated |
 | 7.5 | Tests, including one that scans every response for the share link and fails if it is found |
 
-**Checkpoint:** `make test` passes. Using only `/docs`, you add two people, paste a real Proton link for each, sync, and see their events from `/api/events`. This is the end-to-end backend check.
+**Checkpoint:** `make test` passes. Using only `/docs`, you add two people, paste a real share link for each, sync, and see their events from `/api/events`. This is the end-to-end check for share links.
+
+### Step 7a. `backend/ics-import`
+
+| # | Commit |
+|---|---|
+| 7a.1 | `providers/file_import.py`: save to `imports/<source_id>.ics` with mode `0600`, read back for sync |
+| 7a.2 | `POST /api/sources/import` and `POST /api/sources/{id}/import`, with the 10 MB limit and a parse check (FR-7) |
+| 7a.3 | `test_file_import.py` |
+
+**Checkpoint:** `make test` passes. In `/docs`, import a calendar file exported from Proton and see its events from `/api/events`.
+
+### Step 7b. `backend/proton-signin`
+
+Check first whether Proton now offers CalDAV or a public API (see [integrations.md](integrations.md#proton)).
+
+| # | Commit |
+|---|---|
+| 7b.1 | Choose the SRP and OpenPGP libraries, check licenses and Pi support, log it in [decisions.md](decisions.md) |
+| 7b.2 | `proton/signin.py`: SRP sign-in, 2FA, human check state, key unlock, password dropped after sign-in |
+| 7b.3 | Session refresh, `reconnect_needed` when it fails (FR-17), sign out |
+| 7b.4 | Session stored in `account.secret`, encrypted |
+| 7b.5 | `POST /api/accounts/proton/connect`, `.../2fa`, `GET` and `DELETE /api/accounts` (FR-30) |
+| 7b.6 | `test_proton.py` against a fake Proton, including the check that the password appears nowhere |
+
+**Checkpoint:** `make test` passes. In `/docs`, sign in to a free Proton test account with 2FA on, restart the server, and the account is still connected. The password is in no log line, response or database value.
+
+### Step 7c. `backend/proton-read`
+
+| # | Commit |
+|---|---|
+| 7c.1 | `providers/proton.py`: list calendars with decrypted names (`GET /api/accounts/{id}/calendars`) |
+| 7c.2 | Fetch and decrypt events into .ics for the sync loop |
+| 7c.3 | Add a Proton calendar as a source, `writable` off |
+| 7c.4 | `test_proton_provider.py` |
+
+**Checkpoint:** `make test` passes. A Proton calendar on the free plan syncs, and its next 10 events match Proton's app.
+
+### Step 7d. `backend/proton-write`
+
+| # | Commit |
+|---|---|
+| 7d.1 | `create_event`, `update_event` and `delete_event`, encrypted and signed, with `this` and `series` scopes |
+| 7d.2 | `writes.py` and `POST`, `PATCH`, `DELETE /api/events` (FR-15) |
+| 7d.3 | `writable` can be turned on only for sources that can write (FR-16) |
+| 7d.4 | `test_writes.py` and provider write tests |
+
+**Checkpoint:** `make test` passes. In `/docs`, add, move and delete an event on the test account and see each change in Proton's app. With the network off, a write returns 502 and nothing changes.
 
 ## Phase C: design
 
@@ -124,6 +171,8 @@ Done in Figma through the Script Runner bridge, one screen at a time, light and 
 | 10 | `design/month` | Month |
 | 11 | `design/event-details` | Event details sheet |
 | 12 | `design/settings` | People and calendars, and display settings |
+| 12a | `design/import-and-signin` | Import a calendar file, Proton sign-in with 2FA and the human check, picking calendars, reconnect needed |
+| 12b | `design/event-editor` | Event editor, on-screen keyboard, delete confirm, save failed |
 
 Commits per step: the script in `design/figma/`, then the PNG exports in `design/figma/out/`.
 
@@ -172,6 +221,9 @@ Commits per step: the script in `design/figma/`, then the PNG exports in `design
 | 19 | `frontend/month-view` | 10 | 6 week grid, overflow per day | Matches Figma, a long month and a February look right |
 | 20 | `frontend/event-details` | 11 | Sheet with time, place, notes, person, calendar (FR-23) | Tap opens and closes it, notes show as text not HTML |
 | 21 | `frontend/idle-and-settings` | 12 | Idle return to today (FR-25), people and calendars settings, display settings | Leave it 2 minutes and it returns to today. Add a link from the screen and it syncs. |
+| 21a | `frontend/keyboard` | 12b | On-screen keyboard used by every text field | Type a title and a link with touch only |
+| 21b | `frontend/import-and-signin` | 12a | Import a file, Proton sign-in with 2FA, pick calendars (FR-7, FR-30) | Sign in on the wall and see that account's calendars |
+| 21c | `frontend/event-editor` | 12b | Add, edit and delete, Edit only on writable calendars (FR-15, FR-16) | An event added on the wall shows up in Proton's app |
 
 Each view branch also passes the visual check against Figma in both themes before merging.
 

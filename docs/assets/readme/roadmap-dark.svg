@@ -2,24 +2,26 @@
 <title>openCal roadmap: four versions</title>
 <rect x="1.0" y="1.0" width="226.0" height="228" rx="20" fill="#1B2230" stroke="#6EA0FF" stroke-width="2"/>
 <text x="20.0" y="36" font-size="13" font-weight="800" fill="#6EA0FF">Version 1, in progress</text>
-<text x="20.0" y="66" font-size="20" font-weight="800" fill="#ECEEF2">See every calendar</text>
+<text x="20.0" y="66" font-size="20" font-weight="800" fill="#ECEEF2">See and edit</text>
 <circle cx="24.0" cy="99" r="3" fill="#9AA3B2"/>
-<text x="36.0" y="104" font-size="14.5" fill="#ECEEF2">Proton and other share links</text>
+<text x="36.0" y="104" font-size="14.5" fill="#ECEEF2">Proton sign-in and editing</text>
 <circle cx="24.0" cy="127" r="3" fill="#9AA3B2"/>
-<text x="36.0" y="132" font-size="14.5" fill="#ECEEF2">Day, week and month views</text>
+<text x="36.0" y="132" font-size="14.5" fill="#ECEEF2">Share links and .ics files</text>
 <circle cx="24.0" cy="155" r="3" fill="#9AA3B2"/>
-<text x="36.0" y="160" font-size="14.5" fill="#ECEEF2">People with their own colors</text>
+<text x="36.0" y="160" font-size="14.5" fill="#ECEEF2">Day, week and month views</text>
 <circle cx="24.0" cy="183" r="3" fill="#9AA3B2"/>
-<text x="36.0" y="188" font-size="14.5" fill="#ECEEF2">Auto light and dark</text>
+<text x="36.0" y="188" font-size="14.5" fill="#ECEEF2">People with their own colors</text>
+<circle cx="24.0" cy="211" r="3" fill="#9AA3B2"/>
+<text x="36.0" y="216" font-size="14.5" fill="#ECEEF2">Auto light and dark</text>
 <rect x="244.5" y="0.5" width="227.0" height="229" rx="20" fill="#171B22" stroke="#2A303A" stroke-width="1"/>
 <text x="264.0" y="36" font-size="13" font-weight="800" fill="#9AA3B2">Version 2</text>
-<text x="264.0" y="66" font-size="20" font-weight="800" fill="#ECEEF2">Edit from the wall</text>
+<text x="264.0" y="66" font-size="20" font-weight="800" fill="#ECEEF2">Admin from a phone</text>
 <circle cx="268.0" cy="99" r="3" fill="#9AA3B2"/>
-<text x="280.0" y="104" font-size="14.5" fill="#ECEEF2">Proton sign-in on the device</text>
+<text x="280.0" y="104" font-size="14.5" fill="#ECEEF2">Pair a phone or laptop</text>
 <circle cx="268.0" cy="127" r="3" fill="#9AA3B2"/>
-<text x="280.0" y="132" font-size="14.5" fill="#ECEEF2">Add, move and delete events</text>
+<text x="280.0" y="132" font-size="14.5" fill="#ECEEF2">Settings from the home Wi-Fi</text>
 <circle cx="268.0" cy="155" r="3" fill="#9AA3B2"/>
-<text x="280.0" y="160" font-size="14.5" fill="#ECEEF2">Changes sync back</text>
+<text x="280.0" y="160" font-size="14.5" fill="#ECEEF2">No SSH needed</text>
 <rect x="488.5" y="0.5" width="227.0" height="229" rx="20" fill="#171B22" stroke="#2A303A" stroke-width="1"/>
 <text x="508.0" y="36" font-size="13" font-weight="800" fill="#9AA3B2">Version 3</text>
 <text x="508.0" y="66" font-size="20" font-weight="800" fill="#ECEEF2">Run the household</text>

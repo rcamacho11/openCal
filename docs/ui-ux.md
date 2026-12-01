@@ -7,7 +7,7 @@ How openCal looks, feels and behaves. The Figma file `openCal` (page `openCal / 
 1. **Glanceable first.** Someone walking past should see today and what's next in under two seconds. Everything else is one tap away.
 2. **People, not calendars.** Color means a person. Never color by calendar account or service.
 3. **Design in Figma, then build.** Every screen is drawn in light and dark and approved before code. Code matches the frame. It doesn't improve on it.
-4. **Touch only.** There's no mouse or keyboard on the wall. No hover-only actions, every target is at least 48 px, and only one gesture is needed per action.
+4. **Touch only.** There's no mouse or keyboard on the wall. No hover-only actions, every target is at least 48 px, and only one gesture is needed per action. Typing (event titles, Proton sign-in, links) uses openCal's own on-screen keyboard.
 5. **Calm by default.** No badges, pop-ups or alerts unless something is wrong. Motion is short and purposeful.
 6. **Same idea, day and night.** Dark mode is the same layout with night colors, never a different design.
 7. **Test from across the room.** Check every screen on a real 10 inch screen from 2 meters before release.
@@ -154,7 +154,9 @@ All of these exist as Figma symbols. States must be designed before code.
 | Tap a day in month view | Opens that week |
 | Tap "+N more" | Opens that day |
 | No touch for 2 minutes | Back to today, and sheets close |
-| Long press | Not used in V1 (reserved for editing in V2) |
+| Tap Edit or Delete in event details | Opens the event editor, or asks to confirm the delete. Shown only for writable calendars. |
+| Tap Add | Opens the event editor for a new event. Shown only when a writable calendar exists. |
+| Long press | Not used |
 
 ## Motion
 
@@ -196,12 +198,13 @@ Some patterns show up so often in AI made designs that they make a product look 
 
 | State | What shows |
 |---|---|
-| First run | The logo, "Add your first calendar", a short guide to copying a Proton share link, and a button to open settings. |
+| First run | The logo, "Add your first calendar", and three choices: sign in to Proton, paste a share link, or import a calendar file. |
 | No events in range | Empty columns with a quiet "Nothing planned" in muted text. Never an illustration that hides the grid. |
 | Syncing | Sync status says "Syncing…" with a dot. No spinner over content. |
 | Offline | The last data stays visible. Status shows "Offline" with a warning dot. |
 | Calendar error | The error dot on that calendar in settings, with a plain message and what to do next. |
-| Reconnect needed (V2+) | A small banner in settings, never over the calendar. |
+| Reconnect needed | A small banner in settings, never over the calendar. |
+| Saving an event failed | A plain message in the editor, which stays open with the changes. Nothing changes on the calendar. |
 
 ## Writing
 
@@ -220,4 +223,4 @@ Some patterns show up so often in AI made designs that they make a product look 
 
 ## Screen inventory (V1)
 
-Tracked in [design.md](design.md): week, day by person, month, event details, people and calendars, display settings, first run, and offline and error states. Each comes in light and dark.
+Tracked in [design.md](design.md): week, day by person, month, event details, event editor with the on-screen keyboard, Proton sign-in, import a calendar file, people and calendars, display settings, first run, and offline and error states. Each comes in light and dark.

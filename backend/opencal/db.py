@@ -10,6 +10,8 @@ from pathlib import Path
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 _MIGRATION_NAME = re.compile(r"^(\d{3})_[a-z0-9_]+\.sql$")
+# First line of a migration that must run with foreign keys off (table rebuilds).
+FOREIGN_KEYS_OFF = "-- opencal: foreign_keys off"
 
 
 class MigrationError(Exception):
@@ -43,13 +45,24 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
             f"Database is at version {current}, but this code only knows {len(migrations)}"
         )
     for version, path in migrations[current:]:
-        script = f"BEGIN;\n{path.read_text()}\n;PRAGMA user_version = {version};\nCOMMIT;"
+        sql = path.read_text()
+        # A migration that rebuilds a table turns foreign keys off while it
+        # runs, as SQLite's docs advise, and must leave every key valid.
+        keys_off = sql.startswith(FOREIGN_KEYS_OFF)
+        if keys_off:
+            conn.execute("PRAGMA foreign_keys = OFF")
         try:
-            conn.executescript(script)
+            conn.executescript(f"BEGIN;\n{sql}\n;PRAGMA user_version = {version};")
+            if keys_off and conn.execute("PRAGMA foreign_key_check").fetchall():
+                raise MigrationError(f"{path.name} left broken foreign keys")
+            conn.commit()
         except BaseException:
             if conn.in_transaction:
                 conn.rollback()
             raise
+        finally:
+            if keys_off:
+                conn.execute("PRAGMA foreign_keys = ON")
         current = version
     return current
 

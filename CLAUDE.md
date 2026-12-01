@@ -9,9 +9,9 @@ Always write the name as **openCal** in anything people read: UI, docs, Figma, d
 | Path | What |
 |---|---|
 | `docs/` | Product and engineering docs. Start at `docs/README.md`. |
-| `docs/diagrams/opencal.drawio` | ERD, UML class, UML sequence, DFD 0 and 1, general flow. `export/` has PNGs, `single/` one file per diagram. |
+| `docs/diagrams/opencal.drawio` | ERD, UML class, UML sequences (sync, Proton sign-in, edit an event), DFD 0 and 1, general flow. `export/` has PNGs, `single/` one file per diagram. |
 | `design/figma/` | Scripts that build the Figma file; `out/` holds PNG exports. |
-| `backend/` | Python server (FastAPI). An early prototype exists; it predates the people and accounts model in `docs/database.md` and must be brought in line before use. |
+| `backend/` | Python server (FastAPI): sync, API, .ics file import, and Proton sign-in, reading and writing (experimental, `backend/opencal/proton/`). |
 | `frontend/` | Svelte app (not started). |
 | `deploy/pi/` | Raspberry Pi setup (not started). |
 
@@ -52,3 +52,4 @@ make deploy    # build, copy to the Pi, restart services
 - Calendar share links and tokens are secrets. Never log them, return them from the API, show them in the UI, or put them in error messages. See `docs/security.md`.
 - The server listens on `127.0.0.1` unless LAN admin is explicitly enabled with pairing (`docs/auth.md`).
 - Write access to any calendar service is opt-in and must fail safe: if it breaks, read-only display keeps working.
+- A Proton password is used only in memory during sign-in. Never store, log or return it, and never put it in browser storage.

@@ -34,8 +34,8 @@
           <mxGeometry x="380" y="420" width="180" height="110" as="geometry" />
         </mxCell>
 
-        <mxCell id="d1" value="&lt;b&gt;D1&lt;/b&gt;  People, accounts, sources" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=1;right=0;top=1;bottom=1;fillColor=#E8EAEE;strokeColor=#5B6B82;align=left;spacingLeft=10;" vertex="1" parent="1">
-          <mxGeometry x="700" y="170" width="240" height="50" as="geometry" />
+        <mxCell id="d1" value="&lt;b&gt;D1&lt;/b&gt;  People, accounts, sources,&lt;br&gt;Proton session, imported files" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=1;right=0;top=1;bottom=1;fillColor=#E8EAEE;strokeColor=#5B6B82;align=left;spacingLeft=10;" vertex="1" parent="1">
+          <mxGeometry x="700" y="165" width="240" height="60" as="geometry" />
         </mxCell>
         <mxCell id="d2" value="&lt;b&gt;D2&lt;/b&gt;  Events" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=1;right=0;top=1;bottom=1;fillColor=#E8EAEE;strokeColor=#5B6B82;align=left;spacingLeft=10;" vertex="1" parent="1">
           <mxGeometry x="700" y="710" width="200" height="50" as="geometry" />
@@ -44,7 +44,7 @@
           <mxGeometry x="700" y="450" width="240" height="50" as="geometry" />
         </mxCell>
 
-        <mxCell id="a1" value="people, links, colors" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="admin" target="p1">
+        <mxCell id="a1" value="people, links, .ics files, colors" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="admin" target="p1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="a2" value="save" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="p1" target="d1">
@@ -56,7 +56,7 @@
         <mxCell id="a4" value="request" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p2" target="services">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1260" y="400" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="a5" value=".ics file" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="services" target="p2">
+        <mxCell id="a5" value="calendar data" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="services" target="p2">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1260" y="480" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="a6" value="raw calendar data" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="p2" target="p3">
@@ -88,6 +88,34 @@
         </mxCell>
         <mxCell id="a15" value="taps" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="family" target="p4">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="300" y="790" /></Array></mxGeometry>
+        </mxCell>
+      
+        <mxCell id="p6" value="&lt;b&gt;6.0&lt;/b&gt;&lt;hr&gt;Sign in to Proton" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="60" width="180" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="p7" value="&lt;b&gt;7.0&lt;/b&gt;&lt;hr&gt;Write events" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="860" width="180" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="a16" value="username, password, 2FA code" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="admin" target="p6">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="130" y="90" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a17" value="session and unlocked keys (encrypted)" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p6" target="d1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="820" y="130" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a18" value="SRP sign-in" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.07;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p6" target="services">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a19" value="session, keys" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.8;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="services" target="p6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a20" value="new, changed or deleted event" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="family" target="p7">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="130" y="910" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="a21" value="encrypted event" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0.21;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="p7" target="services">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a22" value="sync now" style="endArrow=block;html=1;rounded=0;dashed=1;edgeStyle=orthogonalEdgeStyle;exitX=0.2;exitY=0;exitDx=0;exitDy=0;entryX=0.89;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="p7" target="p2">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1256" y="530" /><mxPoint x="1160" y="530" /></Array></mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

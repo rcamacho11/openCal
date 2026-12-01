@@ -1,0 +1,86 @@
+<mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
+  <diagram id="uml-seq-edit" name="8 UML sequence: edit an event">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="860" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Edit an event (UML sequence)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="800" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value="Wall screen&lt;br&gt;(EventEditor)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value="ApiServer" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="WriteService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#F9E7E1;strokeColor=#D2572A;" vertex="1" parent="1">
+          <mxGeometry x="500" y="80" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="720" y="80" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value="ProtonAccountProvider" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="940" y="80" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value="Proton API" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="80" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" value="SyncService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="80" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="1. PATCH /api/events/{id} {fields, scope}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="170" as="sourcePoint" /><mxPoint x="355" y="170" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="2. update(event_id, fields, scope)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="205" as="sourcePoint" /><mxPoint x="575" y="205" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="3. event and its source" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="240" as="sourcePoint" /><mxPoint x="795" y="240" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="source (writable?)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="270" as="sourcePoint" /><mxPoint x="575" y="270" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value="403 This calendar is read-only" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="335" as="sourcePoint" /><mxPoint x="135" y="335" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="alt1" value="alt  [source not writable]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=220;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="290" width="1440" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="4. update_event(source, event, scope)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="395" as="sourcePoint" /><mxPoint x="1015" y="395" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m7" value="5. encrypt and sign" style="html=1;align=left;spacingLeft=4;verticalAlign=middle;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1015" y="415" as="sourcePoint" /><mxPoint x="1015" y="435" as="targetPoint" /><Array as="points"><mxPoint x="1055" y="415" /><mxPoint x="1055" y="435" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="m8" value="6. update event (encrypted)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1015" y="460" as="sourcePoint" /><mxPoint x="1235" y="460" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="ok, or an error" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1235" y="490" as="sourcePoint" /><mxPoint x="1015" y="490" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m10" value="7. request_sync(source)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="555" as="sourcePoint" /><mxPoint x="1455" y="555" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m11" value="200 saved" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="590" as="sourcePoint" /><mxPoint x="135" y="590" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m12" value="ProviderError (safe message)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1015" y="650" as="sourcePoint" /><mxPoint x="575" y="650" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m13" value="502 Could not save to Proton. Nothing was changed." style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="685" as="sourcePoint" /><mxPoint x="135" y="685" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="alt2" value="alt  [saved]   /   [failed]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=220;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="510" width="1440" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="sep" value="" style="endArrow=none;dashed=1;html=1;rounded=0;strokeColor=#5B6270;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="80" y="615" as="sourcePoint" /><mxPoint x="1520" y="615" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="Creating and deleting follow the same path. Local events change only after the sync that follows, so the screen always shows what Proton holds. If writing breaks, reading keeps working." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=10;spacingRight=10;fillColor=#FFFFFF;strokeColor=#E3E6EB;" vertex="1" parent="1">
+          <mxGeometry x="60" y="740" width="520" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

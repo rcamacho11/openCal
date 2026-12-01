@@ -21,8 +21,12 @@ frontend/
     components/PeopleBar.svelte
     components/EventCard.svelte
     components/EventDetails.svelte
+    components/EventEditor.svelte
+    components/Keyboard.svelte    # on-screen keyboard
     components/SyncStatus.svelte
     settings/PeopleAndCalendars.svelte
+    settings/ImportFile.svelte
+    settings/ProtonSignIn.svelte
     settings/Display.svelte
 ```
 
@@ -36,6 +40,8 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 - **Idle.** After 2 minutes with no touch, the view jumps to today and any open sheet closes.
 - **Person filter.** Hidden people are saved on the server (`person.visible`), so the choice survives a reboot.
 - **Offline.** If the API is unreachable, the screen keeps the last data and shows "Offline" in the status area.
+- **Editing.** Edit and Delete show only for writable sources. After a save, the screen waits for the next `sync_version` instead of changing events itself. If saving fails, the editor stays open with the changes and a plain message.
+- **Proton sign-in.** The password lives only in the component while the request is sent, then is cleared. It is never put in `localStorage`, `sessionStorage` or the URL.
 
 ## Theming
 

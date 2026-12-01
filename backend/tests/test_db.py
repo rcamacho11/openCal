@@ -240,3 +240,22 @@ def test_transaction_rolls_back_on_error(db_path: Path) -> None:
 
     with db.connect(db_path) as conn:
         assert conn.execute("SELECT COUNT(*) FROM household").fetchone()[0] == 0
+
+
+def test_migration_002_keeps_accounts_and_sources(tmp_path: Path) -> None:
+    """Rebuilding the account table must not cascade-delete calendar sources."""
+    path = tmp_path / "old.db"
+    conn = db.open_db(path)
+    first = [m for m in db.list_migrations(MIGRATIONS_DIR) if m[0] == 1][0][1]
+    conn.executescript(f"BEGIN;\n{first.read_text()}\n;PRAGMA user_version = 1;\nCOMMIT;")
+    conn.execute("INSERT INTO household (name) VALUES ('Home')")
+    conn.execute("INSERT INTO account (household_id, provider, label, auth_type) VALUES (1, 'ics', 'Links', 'share_link')")
+    conn.execute("INSERT INTO calendar_source (account_id, name, remote_ref) VALUES (1, 'Jo', 'x')")
+    conn.commit()
+
+    migrate(conn)
+
+    assert conn.execute("SELECT COUNT(*) FROM calendar_source").fetchone()[0] == 1
+    assert conn.execute("SELECT status FROM account").fetchone()[0] == "ok"
+    assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    conn.execute("INSERT INTO account (household_id, provider, label, auth_type) VALUES (1, 'ics', 'Files', 'file')")

@@ -19,6 +19,11 @@ class Config:
     port: int
     static_dir: Path
 
+    @property
+    def imports_dir(self) -> Path:
+        """Imported .ics files, next to the key file in the data dir."""
+        return self.key_path.parent / "imports"
+
 
 def load_config() -> Config:
     data_dir = Path(os.environ.get("OPENCAL_DATA_DIR", Path.home() / ".local/share/opencal"))

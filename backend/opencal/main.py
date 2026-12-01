@@ -5,23 +5,36 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db
+from . import db, repo
 from .api import build_router
 from .config import Config, load_config
+from .proton.api import ProtonApi
+from .proton.signin import SignIns
+from .providers.registry import Providers
 from .secrets import SecretBox
 from .sync import Syncer
+from .writes import WriteService
 
 
-def create_app(config: Config | None = None) -> FastAPI:
+def create_app(config: Config | None = None, proton_api: ProtonApi | None = None) -> FastAPI:
     config = config or load_config()
     db.init_db(config.db_path)
+    with db.connect(config.db_path) as conn:
+        repo.household_id(conn)
     # Creates the key file on first run, so it exists before any secret is stored.
     secret_box = SecretBox.from_file(config.key_path)
-    syncer = Syncer(config.db_path)
+    client = httpx.AsyncClient(follow_redirects=True, headers={"User-Agent": "opencal"})
+    proton_api = proton_api or ProtonApi(client)
+    providers = Providers(client, secret_box, config.imports_dir, proton_api)
+    syncer = Syncer(config.db_path, providers)
+    signins = SignIns(proton_api)
+    writes = WriteService(config.db_path, providers, syncer)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -32,11 +45,22 @@ def create_app(config: Config | None = None) -> FastAPI:
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
+            await client.aclose()
 
     app = FastAPI(title="opencal", lifespan=lifespan)
     app.state.syncer = syncer
     app.state.secret_box = secret_box
-    app.include_router(build_router(config, syncer), prefix="/api")
+    app.state.providers = providers
+    app.state.signins = signins
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        # FastAPI echoes the submitted values by default, which would put
+        # passwords and share links in the response. Only say what is wrong.
+        detail = [{"loc": list(e.get("loc", ())), "msg": e.get("msg", "Invalid value")} for e in exc.errors()]
+        return JSONResponse({"detail": detail}, status_code=422)
+
+    app.include_router(build_router(config, syncer, secret_box, providers, signins, writes), prefix="/api")
 
     if (config.static_dir / "index.html").exists():
         app.mount("/", StaticFiles(directory=config.static_dir, html=True), name="ui")

@@ -10,9 +10,21 @@ Times: timed values are UTC ISO 8601 (`2026-12-01T17:30:00Z`). All-day values ar
 |---|---|---|
 | GET | `/api/status` | `{sync_version, syncing, last_sync}`. Polled every 30 seconds. |
 | GET | `/api/theme` | `{mode, effective, next_change, sunrise, sunset}` |
-| GET | `/api/events?start=&end=` | Events in the range, at most 62 days. Each has `id, source_id, person_id, color, tint, title, location, description, all_day, start, end`. |
+| GET | `/api/events?start=&end=` | Events in the range, at most 62 days. Each has `id, source_id, person_id, color, tint, title, location, description, all_day, start, end, repeating, writable`. `color` and `tint` are the person color key (or the calendar's override), which the screen maps to the dot and tint values. |
 | GET | `/api/people` | People with `id, name, color, avatar, visible, sort_order` |
 | PATCH | `/api/people/{id}` | Update `visible` (the person filter) and other fields |
+
+## Events
+
+Writes go to the calendar service first. Local events change only in the sync that follows, so the screen always shows what the service holds. The flow is page 8 of `diagrams/opencal.drawio`.
+
+| Method | Path | Does |
+|---|---|---|
+| POST | `/api/events` | Add an event: `{source_id, title, start, end, all_day, location, description}` |
+| PATCH | `/api/events/{id}` | Change an event. `scope` is `this` or `series` for repeating events. |
+| DELETE | `/api/events/{id}?scope=` | Delete an event, with the same `scope` |
+
+Each returns 403 if the source isn't writable, and 502 with a plain message if the service refused or couldn't be reached. Nothing changes locally on failure.
 
 ## Admin
 
@@ -20,10 +32,18 @@ Times: timed values are UTC ISO 8601 (`2026-12-01T17:30:00Z`). All-day values ar
 |---|---|---|
 | POST | `/api/people` | Add a person |
 | DELETE | `/api/people/{id}` | Remove a person. Their sources become unassigned. |
-| GET | `/api/sources` | Sources with `id, name, person_id, provider, enabled, writable, source_label, last_synced_at, last_error, event_count`. Never the link. |
-| POST | `/api/sources` | Add a share link: `{name, url, person_id}`. Creates an `ics` account if needed. |
-| PATCH | `/api/sources/{id}` | `name, person_id, color_override, enabled`, or a new `url` |
+| GET | `/api/sources` | Sources with `id, name, person_id, account_id, provider, color_override, enabled, writable, can_write, source_label, account_status, imported_at, last_synced_at, last_error, event_count`. Never the link. |
+| POST | `/api/sources` | Add a share link: `{name, url, person_id}`, which creates an `ics` account if needed. Or add a Proton calendar: `{account_id, calendar_id, person_id}`. |
+| POST | `/api/sources/import?name=&person_id=` | Import an `.ics` file sent as the raw request body (`Content-Type: text/calendar`). At most 10 MB, and it must parse. |
+| POST | `/api/sources/{id}/import` | Replace a file source with a newer file, sent the same way |
+| PATCH | `/api/sources/{id}` | `name, person_id, color_override, enabled, writable`, or a new `url`. `writable` can only be turned on when `can_write` is true. |
 | DELETE | `/api/sources/{id}` | Remove a source and its events |
+| GET | `/api/accounts` | Accounts with `id, provider, label, status`. Never the secret. |
+| POST | `/api/accounts/proton/connect` | Start a Proton sign-in: `{username, password, mailbox_password?}`. Returns `{state, attempt_id}`, where `state` is `connected`, `2fa_required` or `verification_required`. With `verification_required` it also returns `verify_url`, Proton's CAPTCHA page. |
+| POST | `/api/accounts/proton/connect/{attempt_id}/verify` | Say the CAPTCHA is solved. openCal signs in again with Proton's verification token. Returns the same shape. |
+| POST | `/api/accounts/proton/connect/{attempt_id}/2fa` | Send the 2FA code: `{code}`. Returns the same shape. |
+| GET | `/api/accounts/{id}/calendars` | The Proton calendars this account can see, with decrypted names |
+| DELETE | `/api/accounts/{id}` | Sign out, delete the session and remove the account's sources |
 | POST | `/api/sync` | Wake the sync loop. Returns 202. |
 | GET | `/api/sync/runs?source_id=` | Recent sync runs |
 | GET | `/api/settings` | Settings |
@@ -33,16 +53,16 @@ Times: timed values are UTC ISO 8601 (`2026-12-01T17:30:00Z`). All-day values ar
 
 | Version | Method | Path |
 |---|---|---|
-| V2 | POST, PATCH, DELETE | `/api/events`: write back to a writable source |
-| V2 | POST | `/api/accounts/{provider}/connect`: start a sign-in (see [auth.md](auth.md)) |
+| V4 | POST | `/api/accounts/{provider}/connect`: OAuth and token sign-in for other services (see [auth.md](auth.md)) |
 | V2 | POST | `/api/pair`: pair a phone or laptop for LAN admin |
 | V3 | | `/api/chores`, `/api/lists`, `/api/meals` |
 
 ## Errors
 
-Errors use `{"detail": "message"}` with a fitting status: 400 for a bad range, 404 for a missing item, 422 for invalid input. Messages are written for people and never include URLs, tokens or stack traces.
+Errors use `{"detail": "message"}` with a fitting status: 400 for a bad range, 401 for a wrong Proton password or 2FA code, 403 for a write to a read-only source, 404 for a missing item, 422 for invalid input, 502 when a calendar service fails. Messages are written for people and never include URLs, tokens or stack traces.
 
 ## Rules
 
-- Secret fields (share links, tokens) are write-only. They can be set but are never returned.
+- Secret fields (share links, passwords, tokens, sessions) are write-only. They can be set but are never returned or logged.
+- Validation errors (422) say which field is wrong but never echo the value sent, so a mistyped password or link can't come back in a response.
 - All input is validated by Pydantic models. Colors must match `^#[0-9a-fA-F]{6}$` or be a person color key.

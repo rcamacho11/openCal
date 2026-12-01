@@ -1,0 +1,128 @@
+<mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
+  <diagram id="uml-seq-proton" name="7 UML sequence: Proton sign-in">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="1385" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Proton sign-in (UML sequence)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="800" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value="Admin at the wall&lt;br&gt;(on-screen keyboard)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="150" height="1325" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value="ApiServer" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="150" height="1325" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="ProtonSession" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="500" y="80" width="150" height="1325" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="Proton API" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="720" y="80" width="150" height="1325" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value="Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="940" y="80" width="150" height="1325" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="1. POST /api/accounts/proton/connect {username, password}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="170" as="sourcePoint" /><mxPoint x="355" y="170" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="2. start(username, password)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="205" as="sourcePoint" /><mxPoint x="575" y="205" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="3. auth info (username)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="240" as="sourcePoint" /><mxPoint x="795" y="240" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="salt, modulus, server ephemeral" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="270" as="sourcePoint" /><mxPoint x="575" y="270" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value="4. SRP proof from password" style="html=1;align=left;spacingLeft=4;verticalAlign=middle;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="290" as="sourcePoint" /><mxPoint x="575" y="310" as="targetPoint" /><Array as="points"><mxPoint x="615" y="290" /><mxPoint x="615" y="310" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="m6" value="5. auth (client proof)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="335" as="sourcePoint" /><mxPoint x="795" y="335" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m7" value="session tokens, server proof, 2FA needed?" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="365" as="sourcePoint" /><mxPoint x="575" y="365" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m8" value="{state: 2fa_required, attempt_id}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="430" as="sourcePoint" /><mxPoint x="135" y="430" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="6. POST .../connect/{attempt_id}/2fa {code}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="465" as="sourcePoint" /><mxPoint x="355" y="465" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m10" value="submit_2fa(code)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="500" as="sourcePoint" /><mxPoint x="575" y="500" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m11" value="auth 2fa (code)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="530" as="sourcePoint" /><mxPoint x="795" y="530" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m12" value="ok" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="560" as="sourcePoint" /><mxPoint x="575" y="560" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="alt1" value="alt  [2FA is on]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=160;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="385" width="1000" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="hv1" value="code 9001, verification token, methods" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="655" as="sourcePoint" /><mxPoint x="575" y="655" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="hv2" value="keep the sign-in pending (password in memory, 5 min max)" style="html=1;align=left;spacingLeft=4;verticalAlign=middle;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="675" as="sourcePoint" /><mxPoint x="575" y="695" as="targetPoint" /><Array as="points"><mxPoint x="615" y="675" /><mxPoint x="615" y="695" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="hv3" value="{state: verification_required, attempt_id, verify_url}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="745" as="sourcePoint" /><mxPoint x="135" y="745" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="hv4" value="5a. solve the CAPTCHA at verify.proton.me in a browser" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="785" as="sourcePoint" /><mxPoint x="795" y="785" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="hv5" value="5b. POST .../connect/{attempt_id}/verify" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="825" as="sourcePoint" /><mxPoint x="355" y="825" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="hv6" value="submit_verification(attempt_id)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="860" as="sourcePoint" /><mxPoint x="575" y="860" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="hv7" value="5c. auth info + auth again, with x-pm-human-verification-token and -type" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="895" as="sourcePoint" /><mxPoint x="795" y="895" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="hv8" value="session tokens, then the 2FA branch above if it is on" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="925" as="sourcePoint" /><mxPoint x="575" y="925" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="alt2" value="alt  [Proton asks for a human check]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=280;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="605" width="1000" height="345" as="geometry" />
+        </mxCell>
+        <mxCell id="m14" value="7. user keys and key salts" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="980" as="sourcePoint" /><mxPoint x="795" y="980" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m15" value="encrypted keys, salts" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="1010" as="sourcePoint" /><mxPoint x="575" y="1010" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m16" value="8. unlock keys, then drop the password" style="html=1;align=left;spacingLeft=4;verticalAlign=middle;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="1030" as="sourcePoint" /><mxPoint x="575" y="1050" as="targetPoint" /><Array as="points"><mxPoint x="615" y="1030" /><mxPoint x="615" y="1050" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="m17" value="9. session (to_secret)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="1080" as="sourcePoint" /><mxPoint x="355" y="1080" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m18" value="10. save_account(secret encrypted, status ok)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="1115" as="sourcePoint" /><mxPoint x="1015" y="1115" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m19" value="{state: connected, account_id}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="1150" as="sourcePoint" /><mxPoint x="135" y="1150" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m20" value="11. GET /api/accounts/{id}/calendars" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="1190" as="sourcePoint" /><mxPoint x="355" y="1190" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m21" value="calendars() via ProtonSession: decrypted names" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="1225" as="sourcePoint" /><mxPoint x="355" y="1225" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m22" value="12. POST /api/sources {account_id, calendar, person_id}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="1260" as="sourcePoint" /><mxPoint x="355" y="1260" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m23" value="save_source(writable = false until turned on)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="1295" as="sourcePoint" /><mxPoint x="1015" y="1295" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="n1" value="The password lives only in memory during sign-in and is never stored or logged. A pending sign-in expires after 5 minutes. The human check is shown as Proton serves it and is never bypassed: the person solves it on Proton's page, and openCal only sends the token Proton gave back. The verification token is never logged. Any failure returns a plain message and leaves other calendars untouched." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=10;spacingRight=10;fillColor=#FFFFFF;strokeColor=#E3E6EB;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="170" width="300" height="220" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

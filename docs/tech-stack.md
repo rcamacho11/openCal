@@ -4,13 +4,14 @@ The goals are to run well on a Raspberry Pi, be easy to develop on a Mac or Linu
 
 | Layer | Choice | Why |
 |---|---|---|
-| Server language | Python 3.11+ | Light on the Pi, no build step, and existing Python work on Proton's private API helps with version 2. |
+| Server language | Python 3.11+ | Light on the Pi, no build step, and existing Python work on Proton's private API helps with Proton sign-in. |
 | Web framework | FastAPI + Uvicorn | Small, typed with Pydantic, and generates its own API docs. |
 | Database | SQLite (stdlib `sqlite3`, WAL mode) | One file, no server, reliable on an SD card or SSD. |
 | Calendar parsing | `icalendar` + `recurring-ical-events` | Mature, and handles RRULE, EXDATE and moved instances. We write our own only where they fall short. |
 | HTTP client | `httpx` | Async, with timeouts and redirects. |
 | Sun times | `astral` | Sunrise and sunset worked out on the device, with no network call. |
 | Secrets at rest | `cryptography` (Fernet) | Encrypts tokens and links in SQLite. See [security.md](security.md). |
+| Proton sign-in | `bcrypt` + `pysequoia` | SRP password hashing, and OpenPGP for Proton's keys and events. Both Apache-2.0. See [decisions.md](decisions.md). |
 | Frontend | Svelte 5 + Vite, plain JavaScript | Compiles to small static files and gives smooth touch and animation on a Pi. Node is needed only on the dev machine. |
 | Kiosk | Chromium under `cage` (Wayland) | Full screen with no desktop, and restarts on crash. |
 | OS | Raspberry Pi OS Lite (64-bit) | Official, stable, and headless by default. |

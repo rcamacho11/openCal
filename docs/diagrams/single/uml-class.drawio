@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
   <diagram id="uml-class" name="2 UML classes">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="860" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -8,71 +8,63 @@
           <mxGeometry x="40" y="20" width="700" height="40" as="geometry" />
         </mxCell>
 
-        <mxCell id="provider" value="&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt;&lt;br&gt;&lt;b&gt;CalendarProvider&lt;/b&gt;&lt;hr&gt;+ kind : str&lt;br&gt;+ can_write : bool&lt;hr&gt;+ fetch(source) : bytes&lt;br&gt;+ create_event(source, event)&lt;br&gt;+ update_event(source, event)&lt;br&gt;+ delete_event(source, uid)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
-          <mxGeometry x="560" y="90" width="260" height="170" as="geometry" />
+        <mxCell id="sync" value="&lt;b&gt;SyncService&lt;/b&gt;&lt;hr&gt;- version : int&lt;br&gt;- running : bool&lt;hr&gt;+ run_forever()&lt;br&gt;+ request_sync(source = all)&lt;br&gt;+ sync_source(source) : bool" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="250" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="sharelink" value="&lt;b&gt;ShareLinkProvider&lt;/b&gt;&lt;hr&gt;+ can_write = False&lt;hr&gt;+ fetch(source) : bytes&lt;br&gt;&lt;i&gt;Proton, Google, iCloud, Outlook, any .ics&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2F6FEB;" vertex="1" parent="1">
-          <mxGeometry x="380" y="340" width="280" height="120" as="geometry" />
+        <mxCell id="provider" value="&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt;&lt;br&gt;&lt;b&gt;CalendarProvider&lt;/b&gt;&lt;hr&gt;+ kind : str&lt;br&gt;+ can_write : bool&lt;hr&gt;+ fetch(source) : bytes (.ics)&lt;br&gt;+ create_event(source, event) : str&lt;br&gt;+ update_event(source, event, scope)&lt;br&gt;+ delete_event(source, event, scope)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="600" y="90" width="280" height="170" as="geometry" />
         </mxCell>
-        <mxCell id="protonapi" value="&lt;b&gt;ProtonAccountProvider&lt;/b&gt; (version 2)&lt;hr&gt;- session : ProtonSession&lt;br&gt;+ can_write = True&lt;hr&gt;+ login(user, password, code)&lt;br&gt;+ fetch(source) : bytes&lt;br&gt;+ create_event / update_event / delete_event" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2F6FEB;dashed=1;" vertex="1" parent="1">
-          <mxGeometry x="720" y="340" width="300" height="150" as="geometry" />
+        <mxCell id="writes" value="&lt;b&gt;WriteService&lt;/b&gt;&lt;hr&gt;+ create(source_id, fields) : event&lt;br&gt;+ update(event_id, fields, scope)&lt;br&gt;+ delete(event_id, scope)&lt;br&gt;&lt;i&gt;checks writable, then syncs that source&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F9E7E1;strokeColor=#D2572A;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="90" width="280" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="theme" value="&lt;b&gt;ThemeService&lt;/b&gt;&lt;hr&gt;+ current(settings, now) : light | dark&lt;br&gt;&lt;i&gt;sunrise and sunset from location&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F5ECDB;strokeColor=#B87600;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="750" width="300" height="90" as="geometry" />
         </mxCell>
 
-        <mxCell id="sync" value="&lt;b&gt;SyncService&lt;/b&gt;&lt;hr&gt;- version : int&lt;br&gt;- running : bool&lt;hr&gt;+ run_forever()&lt;br&gt;+ request_sync()&lt;br&gt;+ sync_source(source) : bool" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
-          <mxGeometry x="160" y="90" width="240" height="150" as="geometry" />
-        </mxCell>
         <mxCell id="parser" value="&lt;b&gt;IcsParser&lt;/b&gt;&lt;hr&gt;+ parse(data, window, timezone) : list[Occurrence]&lt;br&gt;&lt;i&gt;icalendar + recurring-ical-events&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#DDEFED;strokeColor=#0F8F7E;" vertex="1" parent="1">
           <mxGeometry x="40" y="340" width="300" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="occ" value="&lt;b&gt;Occurrence&lt;/b&gt;&lt;hr&gt;+ uid, title, location, description&lt;br&gt;+ all_day : bool&lt;br&gt;+ starts_at, ends_at : str&lt;br&gt;+ range_start, range_end : str" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
-          <mxGeometry x="40" y="530" width="300" height="120" as="geometry" />
+        <mxCell id="sharelink" value="&lt;b&gt;ShareLinkProvider&lt;/b&gt;&lt;hr&gt;+ can_write = False&lt;hr&gt;+ fetch(source) : bytes&lt;br&gt;&lt;i&gt;Proton (paid plans), Google, iCloud,&lt;br&gt;Outlook, any .ics URL&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="380" y="340" width="260" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="repo" value="&lt;b&gt;Repository&lt;/b&gt; (SQLite)&lt;hr&gt;+ people() / sources() / settings()&lt;br&gt;+ replace_events(source, occurrences)&lt;br&gt;+ events_between(start, end)&lt;br&gt;+ save_person(), save_source()" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
-          <mxGeometry x="400" y="560" width="300" height="130" as="geometry" />
+        <mxCell id="fileimport" value="&lt;b&gt;FileImportProvider&lt;/b&gt;&lt;hr&gt;+ can_write = False&lt;hr&gt;+ save(source, data)&lt;br&gt;+ fetch(source) : bytes&lt;br&gt;&lt;i&gt;an exported .ics file, a snapshot&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="680" y="340" width="240" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="theme" value="&lt;b&gt;ThemeService&lt;/b&gt;&lt;hr&gt;+ current(settings, now) : light | dark&lt;br&gt;&lt;i&gt;sunrise and sunset from location&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F5ECDB;strokeColor=#B87600;" vertex="1" parent="1">
-          <mxGeometry x="1180" y="340" width="280" height="100" as="geometry" />
+        <mxCell id="protonapi" value="&lt;b&gt;ProtonAccountProvider&lt;/b&gt; (experimental)&lt;hr&gt;- session : ProtonSession&lt;br&gt;+ can_write = True&lt;hr&gt;+ calendars() : list[ProtonCalendar]&lt;br&gt;+ fetch(source) : bytes (decrypted)&lt;br&gt;+ create_event / update_event / delete_event&lt;br&gt;&lt;i&gt;encrypts and signs each event&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="960" y="340" width="300" height="160" as="geometry" />
         </mxCell>
-        <mxCell id="api" value="&lt;b&gt;ApiServer&lt;/b&gt; (FastAPI)&lt;hr&gt;GET /api/events&lt;br&gt;GET, POST, PATCH /api/people&lt;br&gt;GET, POST, PATCH /api/sources&lt;br&gt;GET, PUT /api/settings&lt;br&gt;GET /api/theme · GET /api/status&lt;br&gt;POST /api/sync" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
-          <mxGeometry x="800" y="560" width="280" height="150" as="geometry" />
-        </mxCell>
-        <mxCell id="ui" value="&lt;b&gt;Svelte UI&lt;/b&gt;&lt;hr&gt;DayView · WeekView · MonthView&lt;br&gt;PeopleBar · EventDetails&lt;br&gt;PeopleAndCalendars · DisplaySettings" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
-          <mxGeometry x="1180" y="560" width="280" height="110" as="geometry" />
+        <mxCell id="session" value="&lt;b&gt;ProtonSession&lt;/b&gt;&lt;hr&gt;- uid, access_token, refresh_token&lt;br&gt;- key_passphrase (unlocked keys)&lt;hr&gt;+ start(username, password) : state&lt;br&gt;+ submit_2fa(code) : state&lt;br&gt;+ refresh()&lt;br&gt;+ to_secret() / from_secret()&lt;br&gt;&lt;i&gt;SRP sign-in; never keeps the password&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#FFFFFF;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="340" width="300" height="170" as="geometry" />
         </mxCell>
 
-        <mxCell id="e1" value="" style="endArrow=block;endFill=0;dashed=1;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sharelink" target="provider">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="occ" value="&lt;b&gt;Occurrence&lt;/b&gt;&lt;hr&gt;+ uid, recurrence_id, remote_id&lt;br&gt;+ title, location, description&lt;br&gt;+ all_day : bool&lt;br&gt;+ starts_at, ends_at : str&lt;br&gt;+ range_start, range_end : str" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="300" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="e2" value="" style="endArrow=block;endFill=0;dashed=1;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="protonapi" target="provider">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="repo" value="&lt;b&gt;Repository&lt;/b&gt; (SQLite)&lt;hr&gt;+ people() / sources() / accounts() / settings()&lt;br&gt;+ replace_events(source, occurrences)&lt;br&gt;+ events_between(start, end)&lt;br&gt;+ save_person(), save_source()&lt;br&gt;+ save_account(), mark_reconnect(account)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="400" y="580" width="320" height="140" as="geometry" />
         </mxCell>
-        <mxCell id="e3" value="uses" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sync" target="provider">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="api" value="&lt;b&gt;ApiServer&lt;/b&gt; (FastAPI)&lt;hr&gt;GET /api/events · POST, PATCH, DELETE /api/events&lt;br&gt;GET, POST, PATCH /api/people&lt;br&gt;GET, POST, PATCH /api/sources&lt;br&gt;POST /api/sources/import&lt;br&gt;POST /api/accounts/proton/connect&lt;br&gt;POST /api/accounts/proton/connect/{id}/2fa&lt;br&gt;GET /api/accounts/{id}/calendars&lt;br&gt;GET, PUT /api/settings&lt;br&gt;GET /api/theme · GET /api/status · POST /api/sync" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="840" y="580" width="340" height="210" as="geometry" />
         </mxCell>
-        <mxCell id="e4" value="uses" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sync" target="parser">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="ui" value="&lt;b&gt;Svelte UI&lt;/b&gt;&lt;hr&gt;DayView · WeekView · MonthView&lt;br&gt;PeopleBar · EventDetails · EventEditor&lt;br&gt;Keyboard (on screen)&lt;br&gt;PeopleAndCalendars · ImportFile&lt;br&gt;ProtonSignIn · DisplaySettings" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="1320" y="580" width="300" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="e5" value="creates" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="parser" target="occ">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e6" value="writes" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sync" target="repo">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="370" y="300" />
-              <mxPoint x="370" y="510" />
-              <mxPoint x="550" y="510" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e7" value="reads" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="api" target="repo">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e8" value="asks" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="theme">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e9" value="HTTP JSON" style="endArrow=open;html=1;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.367;entryDx=0;entryDy=0;" edge="1" parent="1" source="ui" target="api">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
+
+        <mxCell id="e1" value="" style="endArrow=block;endFill=0;dashed=1;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.3;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="sharelink" target="provider"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="510" y="300" /><mxPoint x="684" y="300" /></Array></mxGeometry></mxCell>
+        <mxCell id="e1b" value="" style="endArrow=block;endFill=0;dashed=1;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="fileimport" target="provider"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="endArrow=block;endFill=0;dashed=1;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.8;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="protonapi" target="provider"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1110" y="300" /><mxPoint x="824" y="300" /></Array></mxGeometry></mxCell>
+        <mxCell id="e2b" value="uses" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="protonapi" target="session"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="uses" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sync" target="provider"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="440" y="140" /></Array></mxGeometry></mxCell>
+        <mxCell id="e3b" value="uses" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="writes" target="provider"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3c" value="request_sync" style="endArrow=open;dashed=1;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="writes" target="sync"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1140" y="70" /><mxPoint x="165" y="70" /></Array></mxGeometry></mxCell>
+        <mxCell id="e4" value="uses" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sync" target="parser"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="creates" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="parser" target="occ"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="writes" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.8;exitDx=0;exitDy=0;" edge="1" parent="1" source="sync" target="repo"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="360" y="210" /><mxPoint x="360" y="530" /><mxPoint x="560" y="530" /></Array></mxGeometry></mxCell>
+        <mxCell id="e7" value="reads, writes" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="api" target="repo"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7b" value="calls" style="labelBackgroundColor=#FFFFFF;endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.7;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="writes"><mxGeometry x="-0.75" relative="1" as="geometry"><Array as="points"><mxPoint x="1078" y="540" /><mxPoint x="1290" y="540" /><mxPoint x="1290" y="250" /><mxPoint x="1140" y="250" /></Array></mxGeometry></mxCell>
+        <mxCell id="e7c" value="sign in" style="labelBackgroundColor=#FFFFFF;endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0.3;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="session"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1250" y="643" /><mxPoint x="1250" y="550" /><mxPoint x="1410" y="550" /></Array></mxGeometry></mxCell>
+        <mxCell id="e8" value="asks" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.9;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="theme"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e9" value="HTTP JSON" style="endArrow=open;html=1;rounded=0;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="ui" target="api"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

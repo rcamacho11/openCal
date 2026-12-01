@@ -32,7 +32,7 @@ Smart wall calendars solve this, but they charge a monthly fee, lock you into th
 | | |
 |---|---|
 | **Product** | Touchscreen wall calendar |
-| **First service** | Proton Calendar, through read-only share links |
+| **First service** | Proton Calendar: sign in to read and edit on any plan, or use a share link or an exported file |
 | **Hardware** | Raspberry Pi 4 or 5 with a 10 inch touchscreen |
 | **Cost** | Free. No subscription, no openCal cloud. |
 | **Privacy** | Calendar data stays between the device and your calendar service |
@@ -54,7 +54,8 @@ Families, roommates and small teams who share a space and want one view of every
 
 Version 1 puts a working calendar on the wall:
 
-- **Every calendar in one place.** Paste share links from Proton, Google, iCloud, Outlook or any `.ics` feed.
+- **Every calendar in one place.** Sign in to Proton, paste share links from Google, iCloud, Outlook or any `.ics` feed, or import a calendar file.
+- **Edit from the wall.** Add, move and delete Proton events on the touchscreen, for the calendars you allow.
 - **Day by person, week and month views**, readable from across the room.
 - **Tap a person** to show or hide their events.
 - **Repeating events done right**, including exceptions and moved instances.
@@ -66,14 +67,14 @@ Version 1 puts a working calendar on the wall:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/roadmap-dark.svg">
-  <img src="docs/assets/readme/roadmap-light.svg" alt="Roadmap: version 1 see every calendar, version 2 edit from the wall, version 3 run the household, version 4 any calendar" width="100%">
+  <img src="docs/assets/readme/roadmap-light.svg" alt="Roadmap: version 1 see and edit every calendar, version 2 admin from a phone, version 3 run the household, version 4 any calendar" width="100%">
 </picture>
 
 Each version ships on its own and is useful by itself. The full roadmap is in [docs/plan.md](docs/plan.md), and the step by step build order for version 1 is in [docs/build-plan.md](docs/build-plan.md).
 
 | Done | In review | Next |
 |---|---|---|
-| Tech stack, data model, diagrams | Logo, colors, icons and symbols in Figma | Backend data model, then screens in Figma |
+| Tech stack, data model, diagrams, backend (sync, API, file import, Proton sign-in) | Logo, colors, icons and symbols in Figma | Check Proton sign-in on a real account, then screens in Figma |
 
 ## How it works
 
@@ -114,7 +115,7 @@ The source for every diagram is [docs/diagrams/opencal.drawio](docs/diagrams/ope
 
 ### Privacy by design
 
-Share links work like passwords. They stay on the device, are encrypted at rest, and are never sent to the browser, shown on screen or written to logs. The server listens only on the device itself. See [docs/security.md](docs/security.md).
+Share links and Proton sessions work like passwords. They stay on the device, are encrypted at rest, and are never sent to the browser, shown on screen or written to logs. Your Proton password is used once to sign in and never stored. The server listens only on the device itself. See [docs/security.md](docs/security.md).
 
 ## Design
 

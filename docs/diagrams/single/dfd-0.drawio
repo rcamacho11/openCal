@@ -26,19 +26,19 @@
         <mxCell id="f1" value="day, week and month views" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="family">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="420" y="300" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="f2" value="taps: change view, show or hide a person" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="family" target="p0">
+        <mxCell id="f2" value="taps: change view, show or hide a person,&lt;br&gt;add, edit or delete events" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="family" target="p0">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="300" y="380" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="f3" value="people, share links, colors, theme, location" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="admin" target="p0">
+        <mxCell id="f3" value="people, share links, .ics files,&lt;br&gt;Proton sign-in and 2FA code,&lt;br&gt;colors, theme, location" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="admin" target="p0">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="360" y="560" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="f4" value="sync status" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="admin">
+        <mxCell id="f4" value="sync status, reconnect needed" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="admin">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="520" y="640" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="f5" value="request for calendar file" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="proton">
+        <mxCell id="f5" value="share link request,&lt;br&gt;or SRP sign-in and API calls" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="proton">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="900" y="330" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="f6" value="events (.ics)" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="proton" target="p0">
+        <mxCell id="f6" value="events (.ics, or encrypted&lt;br&gt;events and keys)" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="proton" target="p0">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1000" y="400" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="f7" value="request for calendar file" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="others">
@@ -47,7 +47,7 @@
         <mxCell id="f8" value="events (.ics)" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="others" target="p0">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="980" y="520" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="f9" value="new and changed events (version 2)" style="endArrow=block;html=1;rounded=0;dashed=1;curved=1;" edge="1" parent="1" source="p0" target="proton">
+        <mxCell id="f9" value="new, changed and deleted events&lt;br&gt;(encrypted, opt-in)" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="proton">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="760" y="200" /></Array></mxGeometry>
         </mxCell>
       </root>
