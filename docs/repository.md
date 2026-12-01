@@ -16,6 +16,12 @@ Only a person commits. AI agents, including Claude and any subagent, never run `
 
 An agent may edit files, run tests, and show `git status` and `git diff`. It then suggests the commit message, branch name, issue text or pull request text, and the person runs the commands.
 
+## Agents are never contributors
+
+No AI agent is ever credited in this repo: not Claude, Codex, Gemini, Grok, Copilot or any other. That means no `Co-Authored-By` trailers, no "Generated with" lines in commits, issues or pull requests, and no agent name as a commit author or committer. GitHub turns these into contributors on the repo page.
+
+Agents leave every attribution line out of the text they suggest. If one slips into a commit, rewrite that commit before it is merged.
+
 ## Issues
 
 The title is `<Module>: <short description>`, under 8 words, with no period. Use at most two modules, joined with `/`, for example `API/Frontend`.
