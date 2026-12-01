@@ -39,3 +39,32 @@ def config(data_dir: Path) -> Config:
 def client(config: Config) -> Iterator[TestClient]:
     with TestClient(create_app(config)) as c:
         yield c
+
+
+# ---------------------------------------------------------------- Proton
+
+@pytest.fixture(scope="session")
+def proton_prime() -> int:
+    """A 2048-bit prime for the fake Proton's SRP. One RSA-4096 factor is fast to make."""
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    return rsa.generate_private_key(65537, 4096).private_numbers().p
+
+
+@pytest.fixture
+def fake_proton(proton_prime: int):
+    from fake_proton import FakeProton
+
+    return FakeProton(proton_prime)
+
+
+@pytest.fixture
+def proton_client(config: Config, fake_proton) -> Iterator[TestClient]:
+    """The app wired to the fake Proton instead of the real one."""
+    from fake_proton import BASE
+
+    from opencal.proton.api import ProtonApi
+
+    api = ProtonApi(fake_proton.client(), base=BASE)
+    with TestClient(create_app(config, proton_api=api)) as c:
+        yield c
