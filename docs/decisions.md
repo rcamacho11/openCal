@@ -34,3 +34,6 @@ Every bug gets a failing test before the fix, placed with the code that broke. T
 
 ### 2026-12-01: Avoid overused AI design patterns
 Patterns like sparkle icons, cream backgrounds, eyebrows and fade-in sections are allowed once or twice on purpose, never by habit. The list is in ui-ux.md and on the Figma page.
+
+### 2026-12-01: Remove the prototype calendar routes with the old schema
+The prototype's `/api/calendars`, `/api/events`, sync storage and `python -m opencal.demo` used the single `calendars` table. Porting them would mean storing share links before encryption exists (step 2), so they were removed in step 1 and come back on the new tables in steps 5 to 7.
