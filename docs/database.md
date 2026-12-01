@@ -44,7 +44,7 @@ One calendar from an account, shown under one person.
 |---|---|---|
 | id | INTEGER PK | |
 | account_id | INTEGER FK | |
-| person_id | INTEGER FK, nullable | NULL means not assigned yet |
+| person_id | INTEGER FK, nullable | NULL means not assigned yet. Deleting the person sets it back to NULL. |
 | name | TEXT | |
 | remote_ref | BLOB | Encrypted. The share link, or the remote calendar id. |
 | color_override | TEXT, nullable | |
@@ -74,7 +74,7 @@ Indexes: `(range_start, range_end)` and `(source_id)`.
 | Column | Type | Notes |
 |---|---|---|
 | id | INTEGER PK | |
-| source_id | INTEGER FK | |
+| source_id | INTEGER FK | ON DELETE CASCADE |
 | started_at, finished_at | TEXT | |
 | status | TEXT | `ok`, `unchanged`, `failed` |
 | message | TEXT | A safe message |
@@ -87,10 +87,17 @@ Keep the last 200 runs for each source.
 | key | TEXT PK | `theme_mode`, `latitude`, `longitude`, `timezone`, `refresh_minutes`, `week_start` |
 | value | TEXT | JSON |
 
+## Indexes and rules
+
+- Indexes: `event(range_start, range_end)`, `event(source_id)`, `person(household_id, sort_order)`, `account(household_id)`, `calendar_source(account_id)`, `calendar_source(person_id)`, `sync_run(source_id, id)`.
+- Deleting a household removes its people and accounts. Deleting an account removes its sources. Deleting a source removes its events and sync runs.
+- `provider`, `auth_type` and `status` only accept the values listed above, and every 0 or 1 column only accepts 0 or 1.
+
 ## Migrations
 
 - `PRAGMA user_version` holds the schema version.
-- Migrations are numbered SQL files in `backend/opencal/migrations/` and run in order at startup, inside a transaction.
+- Migrations are numbered SQL files in `backend/opencal/migrations/` (`001_initial.sql`, `002_...`) and run in order at startup. Each file runs in its own transaction with its version bump, so a failed one leaves the database at the version before it.
+- Numbers must run 1, 2, 3 with no gaps. A database newer than the code refuses to start.
 - Never edit a released migration. Add a new one.
 
 ## Backups
