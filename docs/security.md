@@ -28,6 +28,9 @@ openCal holds the keys to a family's calendars. The main job is to keep those ke
 
 - `secret` and `remote_ref` columns are encrypted with Fernet from `cryptography`.
 - The key lives in `$OPENCAL_DATA_DIR/secret.key`, created on first run with mode `0600` and owned by the service user.
+- The server creates the key when it starts, before any secret is stored. The file is created with its mode already set, so it is never readable by others, even for a moment.
+- If the key file's permissions were loosened, the server sets them back to `0600` on the next start.
+- `backend/opencal/secrets.py` does the work. A wrong key, a changed value or a broken key file raises `SecretError` with a plain message. The message never includes the key, the secret or the stored value.
 - The backup command never exports secrets.
 - Losing the key means reconnecting the accounts, but no calendar data is lost.
 

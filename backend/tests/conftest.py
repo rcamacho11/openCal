@@ -26,7 +26,13 @@ def config(data_dir: Path) -> Config:
     static = data_dir / "static"
     static.mkdir()
     cfg = load_config()
-    return Config(db_path=cfg.db_path, host=cfg.host, port=cfg.port, static_dir=static)
+    return Config(
+        db_path=cfg.db_path,
+        key_path=cfg.key_path,
+        host=cfg.host,
+        port=cfg.port,
+        static_dir=static,
+    )
 
 
 @pytest.fixture
