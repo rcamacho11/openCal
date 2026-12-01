@@ -1,35 +1,495 @@
-"""HTTP API used by the Svelte UI.
+"""HTTP API used by the Svelte UI. See docs/api.md.
 
-Events, people and sources come back on the new tables in build plan steps 6 and 7.
+Secrets (share links, passwords, sessions) can be sent in but are never
+returned, logged or echoed in errors.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import re
+from datetime import date, datetime, timedelta, timezone
+from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 
-from . import db
+from . import db, repo
 from .config import Config
+from .ics import utc_iso
+from .proton.api import ProtonApiError
+from .proton.signin import CONNECTED, SignInError, SignIns
+from .providers.base import EventFields, ProviderError
+from .providers.file_import import MAX_BYTES, ImportError_, check_file
+from .providers.registry import Providers
+from .providers.share_link import normalize_link
+from .secrets import SecretBox
 from .settings import Settings, load_settings, local_tz, save_settings
 from .sync import Syncer
 from .theme import theme_state
+from .writes import WriteError, WriteService
+
+MAX_RANGE = timedelta(days=62)
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
-def build_router(config: Config, syncer: Syncer) -> APIRouter:
+def _color(value: str | None) -> str | None:
+    if value is None or value in repo.PERSON_COLORS or HEX.match(value):
+        return value
+    raise ValueError("Pick one of the person colors, or a hex color like #2F6FEB")
+
+
+class PersonIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    color: str = "blue"
+    avatar: str | None = Field(default=None, max_length=200)
+
+    @field_validator("color")
+    @classmethod
+    def _check_color(cls, value: str) -> str:
+        return _color(value)
+
+
+class PersonPatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=40)
+    color: str | None = None
+    avatar: str | None = Field(default=None, max_length=200)
+    visible: bool | None = None
+    sort_order: int | None = None
+
+    @field_validator("color")
+    @classmethod
+    def _check_color(cls, value: str | None) -> str | None:
+        return _color(value)
+
+
+class SourceIn(BaseModel):
+    name: str | None = Field(default=None, max_length=80)
+    person_id: int | None = None
+    url: SecretStr | None = None
+    account_id: int | None = None
+    calendar_id: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def _one_kind(self):
+        if (self.url is None) == (self.account_id is None or self.calendar_id is None):
+            raise ValueError("Send either a share link, or a Proton account and calendar")
+        return self
+
+
+class SourcePatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    person_id: int | None = None
+    color_override: str | None = None
+    enabled: bool | None = None
+    writable: bool | None = None
+    url: SecretStr | None = None
+
+    @field_validator("color_override")
+    @classmethod
+    def _check_color(cls, value: str | None) -> str | None:
+        return _color(value)
+
+
+def _check_times(start: str, end: str, all_day: bool) -> None:
+    try:
+        if all_day:
+            first, last = date.fromisoformat(start), date.fromisoformat(end)
+        else:
+            if not (start.endswith("Z") and end.endswith("Z")):
+                raise ValueError
+            first = datetime.fromisoformat(start.replace("Z", "+00:00"))
+            last = datetime.fromisoformat(end.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("Times must be UTC like 2026-12-01T17:30:00Z, or dates for all-day events") from None
+    if last < first or (all_day and last == first):
+        raise ValueError("The end must be after the start")
+
+
+class EventBody(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    start: str
+    end: str
+    all_day: bool = False
+    location: str | None = Field(default=None, max_length=500)
+    description: str | None = Field(default=None, max_length=5000)
+
+    @model_validator(mode="after")
+    def _times(self):
+        _check_times(self.start, self.end, self.all_day)
+        return self
+
+    def fields(self) -> EventFields:
+        return EventFields(self.title.strip(), self.start, self.end, self.all_day,
+                           self.location or None, self.description or None)
+
+
+class EventIn(EventBody):
+    source_id: int
+
+
+class EventPatch(EventBody):
+    scope: Literal["this", "series"] = "series"
+
+
+class ConnectIn(BaseModel):
+    username: str = Field(min_length=1, max_length=200)
+    password: SecretStr
+    mailbox_password: SecretStr | None = None
+
+
+class TwoFactorIn(BaseModel):
+    code: str = Field(min_length=6, max_length=10)
+
+
+def _parse_instant(value: str) -> datetime:
+    try:
+        if len(value) == 10:
+            return datetime.combine(date.fromisoformat(value), datetime.min.time(), timezone.utc)
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise HTTPException(400, "start and end must be ISO 8601 dates or times") from None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def build_router(
+    config: Config,
+    syncer: Syncer,
+    secret_box: SecretBox,
+    providers: Providers,
+    signins: SignIns,
+    writes: WriteService,
+) -> APIRouter:
     router = APIRouter()
 
     def connect():
         return db.connect(config.db_path)
 
+    # ---------------------------------------------------------- screen
+
     @router.get("/status")
     def status():
         return {"sync_version": syncer.version, "syncing": syncer.running, "last_sync": syncer.last_run}
+
+    @router.get("/theme")
+    def theme():
+        with connect() as conn:
+            s = load_settings(conn)
+        return theme_state(s.theme_mode, s.latitude, s.longitude, datetime.now(timezone.utc), local_tz(s))
+
+    @router.get("/events")
+    def events(start: str = Query(...), end: str = Query(...)):
+        first, last = _parse_instant(start), _parse_instant(end)
+        if last <= first:
+            raise HTTPException(400, "end must be after start")
+        if last - first > MAX_RANGE:
+            raise HTTPException(400, "Ask for at most 62 days at a time")
+        with connect() as conn:
+            return repo.events_between(conn, utc_iso(first), utc_iso(last))
+
+    @router.get("/people")
+    def people():
+        with connect() as conn:
+            return repo.list_people(conn)
+
+    @router.patch("/people/{person_id}")
+    def patch_person(person_id: int, body: PersonPatch):
+        with connect() as conn:
+            person = repo.update_person(conn, person_id, body.model_dump(exclude_unset=True))
+        if person is None:
+            raise HTTPException(404, "Person not found")
+        syncer.bump()
+        return person
+
+    # ---------------------------------------------------------- people
+
+    @router.post("/people", status_code=201)
+    def add_person(body: PersonIn):
+        with connect() as conn:
+            person = repo.add_person(conn, body.name.strip(), body.color, body.avatar)
+        syncer.bump()
+        return person
+
+    @router.delete("/people/{person_id}", status_code=204)
+    def delete_person(person_id: int):
+        with connect() as conn:
+            if not repo.delete_person(conn, person_id):
+                raise HTTPException(404, "Person not found")
+        syncer.bump()
+        return Response(status_code=204)
+
+    # ---------------------------------------------------------- sources
+
+    def _check_person(conn, person_id: int | None) -> None:
+        if person_id is not None and repo.get_person(conn, person_id) is None:
+            raise HTTPException(422, "That person doesn't exist")
+
+    def _source(source_id: int) -> dict:
+        with connect() as conn:
+            row = repo.get_source_row(conn, source_id)
+        if row is None:
+            raise HTTPException(404, "Calendar not found")
+        return repo.public_source(row)
+
+    @router.get("/sources")
+    def sources():
+        with connect() as conn:
+            return [repo.public_source(r) for r in repo.list_source_rows(conn)]
+
+    @router.post("/sources", status_code=201)
+    async def add_source(body: SourceIn):
+        if body.url is not None:
+            try:
+                link = normalize_link(body.url.get_secret_value())
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from None
+            with connect() as conn:
+                _check_person(conn, body.person_id)
+                account_id = repo.ics_account(conn, "share_link")
+                source_id = repo.insert_source(conn, account_id, body.person_id, (body.name or "Calendar").strip(),
+                                               secret_box.encrypt(link))
+            syncer.request_sync()
+            return _source(source_id)
+
+        with connect() as conn:
+            _check_person(conn, body.person_id)
+            account = repo.get_account_row(conn, body.account_id)
+        if account is None or account["provider"] != "proton":
+            raise HTTPException(404, "Proton account not found")
+        provider = None
+        try:
+            provider = providers.proton(account)
+            calendars = await provider.calendars()
+        except ProviderError as exc:
+            raise HTTPException(502, str(exc)) from None
+        finally:
+            _save_session_if_changed(provider, body.account_id)
+        match = next((c for c in calendars if c["id"] == body.calendar_id), None)
+        if match is None:
+            raise HTTPException(404, "That calendar isn't in this Proton account")
+        with connect() as conn:
+            source_id = repo.insert_source(conn, account["id"], body.person_id, (body.name or match["name"]).strip(),
+                                           secret_box.encrypt(match["id"]))
+        await syncer.sync_source(source_id)
+        return _source(source_id)
+
+    async def _read_body(request: Request) -> bytes:
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_BYTES:
+                raise HTTPException(413, f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB")
+        return bytes(data)
+
+    @router.post("/sources/import", status_code=201)
+    async def import_file(request: Request, name: str = Query("Imported calendar", max_length=80),
+                          person_id: int | None = Query(None)):
+        data = await _read_body(request)
+        try:
+            check_file(data)
+        except ImportError_ as exc:
+            raise HTTPException(422, str(exc)) from None
+        with connect() as conn:
+            _check_person(conn, person_id)
+            account_id = repo.ics_account(conn, "file")
+            source_id = repo.insert_source(conn, account_id, person_id, name.strip() or "Imported calendar",
+                                           secret_box.encrypt("pending"))
+            file_name = providers.files.save(source_id, data)
+            repo.update_source(conn, source_id, {"remote_ref": secret_box.encrypt(file_name),
+                                                 "imported_at": utc_iso(datetime.now(timezone.utc))})
+        await syncer.sync_source(source_id)
+        return _source(source_id)
+
+    @router.post("/sources/{source_id}/import")
+    async def replace_file(source_id: int, request: Request):
+        data = await _read_body(request)
+        with connect() as conn:
+            row = repo.get_source_row(conn, source_id)
+            if row is None:
+                raise HTTPException(404, "Calendar not found")
+            if row["auth_type"] != "file":
+                raise HTTPException(422, "Only an imported calendar can take a new file")
+            try:
+                file_name = providers.files.save(source_id, data)
+            except ImportError_ as exc:
+                raise HTTPException(422, str(exc)) from None
+            repo.update_source(conn, source_id, {"remote_ref": secret_box.encrypt(file_name),
+                                                 "imported_at": utc_iso(datetime.now(timezone.utc))})
+        await syncer.sync_source(source_id)
+        return _source(source_id)
+
+    @router.patch("/sources/{source_id}")
+    def patch_source(source_id: int, body: SourcePatch):
+        changes = body.model_dump(exclude_unset=True, exclude={"url"})
+        with connect() as conn:
+            row = repo.get_source_row(conn, source_id)
+            if row is None:
+                raise HTTPException(404, "Calendar not found")
+            if "person_id" in changes:
+                _check_person(conn, changes["person_id"])
+            if changes.get("writable") and not repo.can_write(row):
+                raise HTTPException(422, "openCal can only edit Proton calendars you signed in to")
+            if body.url is not None:
+                if row["auth_type"] != "share_link":
+                    raise HTTPException(422, "Only a share link calendar takes a new link")
+                try:
+                    link = normalize_link(body.url.get_secret_value())
+                except ValueError as exc:
+                    raise HTTPException(422, str(exc)) from None
+                changes["remote_ref"] = secret_box.encrypt(link)
+                changes["sync_key"] = None
+            repo.update_source(conn, source_id, changes)
+        if body.url is not None or "enabled" in changes:
+            syncer.request_sync()
+        syncer.bump()
+        return _source(source_id)
+
+    @router.delete("/sources/{source_id}", status_code=204)
+    def delete_source(source_id: int):
+        with connect() as conn:
+            row = repo.get_source_row(conn, source_id)
+            if row is None:
+                raise HTTPException(404, "Calendar not found")
+            if row["auth_type"] == "file":
+                try:
+                    providers.files.remove(secret_box.decrypt(row["remote_ref"]))
+                except Exception:
+                    pass
+            repo.delete_source(conn, source_id)
+        syncer.bump()
+        return Response(status_code=204)
+
+    # ---------------------------------------------------------- accounts
+
+    def _save_session_if_changed(provider, account_id) -> None:
+        if provider is None:
+            return
+        session = providers.changed_session(provider)
+        if session:
+            with connect() as conn:
+                repo.save_account_secret(conn, account_id, session)
+
+    @router.get("/accounts")
+    def accounts():
+        with connect() as conn:
+            return repo.list_accounts(conn)
+
+    def _signin_result(result) -> dict:
+        if result.state != CONNECTED:
+            return {"state": result.state, "attempt_id": result.attempt_id, "account_id": None}
+        secret = secret_box.encrypt(result.session.to_secret())
+        with connect() as conn:
+            existing = next((a for a in repo.list_accounts(conn)
+                             if a["provider"] == "proton" and a["label"] == result.label), None)
+            if existing:
+                repo.save_account_secret(conn, existing["id"], secret)
+                repo.set_account_status(conn, existing["id"], "ok")
+                account_id = existing["id"]
+            else:
+                account_id = repo.add_proton_account(conn, result.label, secret)
+        syncer.request_sync()
+        return {"state": CONNECTED, "attempt_id": None, "account_id": account_id}
+
+    def _signin_error(exc: ProtonApiError) -> HTTPException:
+        return HTTPException(exc.http_status if isinstance(exc, SignInError) else 502, str(exc))
+
+    @router.post("/accounts/proton/connect")
+    async def proton_connect(body: ConnectIn):
+        try:
+            result = await signins.start(
+                body.username,
+                body.password.get_secret_value(),
+                body.mailbox_password.get_secret_value() if body.mailbox_password else None,
+            )
+        except ProtonApiError as exc:
+            raise _signin_error(exc) from None
+        return _signin_result(result)
+
+    @router.post("/accounts/proton/connect/{attempt_id}/2fa")
+    async def proton_2fa(attempt_id: str, body: TwoFactorIn):
+        try:
+            result = await signins.submit_2fa(attempt_id, body.code)
+        except ProtonApiError as exc:
+            raise _signin_error(exc) from None
+        return _signin_result(result)
+
+    @router.get("/accounts/{account_id}/calendars")
+    async def account_calendars(account_id: int):
+        with connect() as conn:
+            account = repo.get_account_row(conn, account_id)
+        if account is None or account["provider"] != "proton":
+            raise HTTPException(404, "Proton account not found")
+        provider = None
+        try:
+            provider = providers.proton(account)
+            return await provider.calendars()
+        except ProviderError as exc:
+            raise HTTPException(502, str(exc)) from None
+        finally:
+            _save_session_if_changed(provider, account_id)
+
+    @router.delete("/accounts/{account_id}", status_code=204)
+    async def delete_account(account_id: int):
+        with connect() as conn:
+            account = repo.get_account_row(conn, account_id)
+        if account is None:
+            raise HTTPException(404, "Account not found")
+        if account["provider"] == "proton":
+            try:
+                await signins.logout(providers.proton(account).session)
+            except ProviderError:
+                pass  # the session may already be gone; delete it here anyway
+        with connect() as conn:
+            if account["auth_type"] == "file":
+                for row in repo.list_source_rows(conn):
+                    if row["account_id"] == account_id:
+                        try:
+                            providers.files.remove(secret_box.decrypt(row["remote_ref"]))
+                        except Exception:
+                            pass
+            repo.delete_account(conn, account_id)
+        syncer.bump()
+        return Response(status_code=204)
+
+    # ---------------------------------------------------------- event writes
+
+    def _write_error(exc: WriteError) -> HTTPException:
+        return HTTPException(exc.status, exc.message)
+
+    @router.post("/events", status_code=201)
+    async def create_event(body: EventIn):
+        try:
+            await writes.create(body.source_id, body.fields())
+        except WriteError as exc:
+            raise _write_error(exc) from None
+        return {"saved": True}
+
+    @router.patch("/events/{event_id}")
+    async def update_event(event_id: int, body: EventPatch):
+        try:
+            await writes.update(event_id, body.fields(), body.scope)
+        except WriteError as exc:
+            raise _write_error(exc) from None
+        return {"saved": True}
+
+    @router.delete("/events/{event_id}", status_code=204)
+    async def delete_event(event_id: int, scope: Literal["this", "series"] = "series"):
+        try:
+            await writes.delete(event_id, scope)
+        except WriteError as exc:
+            raise _write_error(exc) from None
+        return Response(status_code=204)
+
+    # ---------------------------------------------------------- sync and settings
 
     @router.post("/sync", status_code=202)
     def sync_now():
         syncer.request_sync()
         return {"requested": True}
+
+    @router.get("/sync/runs")
+    def sync_runs(source_id: int | None = None):
+        with connect() as conn:
+            return repo.recent_runs(conn, source_id)
 
     @router.get("/settings")
     def get_settings() -> Settings:
@@ -42,11 +502,5 @@ def build_router(config: Config, syncer: Syncer) -> APIRouter:
             save_settings(conn, body)
         syncer.request_sync()
         return body
-
-    @router.get("/theme")
-    def theme():
-        with connect() as conn:
-            s = load_settings(conn)
-        return theme_state(s.theme_mode, s.latitude, s.longitude, datetime.now(timezone.utc), local_tz(s))
 
     return router

@@ -38,6 +38,12 @@ class Occurrence:
     ends_at: str
     range_start: str
     range_end: str
+    recurrence_id: str | None = None  # set for occurrences of a repeating event
+    remote_id: str | None = None  # the service's own event id, when it gives one
+
+
+# Set by providers that know the service's id for an event (Proton).
+REMOTE_ID_PROPERTY = "X-OPENCAL-REMOTE-ID"
 
 
 def utc_iso(dt: datetime) -> str:
@@ -74,6 +80,14 @@ def parse_occurrences(
     except Exception as exc:
         raise CalendarParseError(str(exc)[:200]) from exc
 
+    # The expander also tags some single events with RECURRENCE-ID, so
+    # "repeating" comes from the source: a repeat rule or one-off changes.
+    repeating = {
+        str(c.get("UID", ""))
+        for c in calendar.walk("VEVENT")
+        if "RRULE" in c or "RDATE" in c or "RECURRENCE-ID" in c
+    }
+
     occurrences: list[Occurrence] = []
     for event in components:
         if event.name != "VEVENT":
@@ -107,6 +121,11 @@ def parse_occurrences(
             range_end = utc_iso(datetime.combine(end_date, time(), timezone.utc) + ALL_DAY_PADDING)
             all_day = True
 
+        recurrence_id = None
+        if "RECURRENCE-ID" in event and str(event.get("UID", "")) in repeating:
+            original = event.decoded("RECURRENCE-ID")
+            recurrence_id = utc_iso(_aware(original, local)) if isinstance(original, datetime) else original.isoformat()
+
         occurrences.append(
             Occurrence(
                 uid=str(event.get("UID", "")),
@@ -119,6 +138,8 @@ def parse_occurrences(
                 ends_at=ends_at,
                 range_start=range_start,
                 range_end=range_end,
+                recurrence_id=recurrence_id,
+                remote_id=_text(event, REMOTE_ID_PROPERTY),
             )
         )
 
