@@ -8,6 +8,7 @@ server can't hang the sync loop or fill memory.
 from __future__ import annotations
 
 import asyncio
+import logging
 from urllib.parse import urlsplit
 
 import httpx
@@ -17,6 +18,16 @@ from .base import CalendarProvider, ProviderError, Source
 
 TIMEOUT_SECONDS = 30
 MAX_BYTES = 10 * 1024 * 1024  # 10 MB
+
+# Every error message is one of these or built from a status code or an
+# exception class name. None of them can carry the link.
+INVALID_LINK = "The saved share link is not a valid https or webcal link"
+FALLBACK = "Could not fetch the calendar"
+
+# httpx logs every request at INFO with the full URL, which would write share
+# links into the app's log. Only its warnings and errors get through.
+for _name in ("httpx", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 
 def normalize_link(link: str) -> str:
@@ -48,31 +59,56 @@ class ShareLinkProvider(CalendarProvider):
         self.max_bytes = max_bytes
 
     async def fetch(self, source: Source) -> bytes:
-        link = normalize_link(source.remote_ref)
+        try:
+            link = normalize_link(source.remote_ref)
+        except ValueError:
+            link = None
+        if link is None:
+            raise ProviderError(INVALID_LINK)
         if link == DEMO_URL:
             return demo_ics()
+
+        # httpx puts the URL in its exception text and on `exc.request`, so
+        # no httpx exception may escape. The message is chosen inside the
+        # except blocks and raised after them, which also leaves no
+        # `__context__` pointing back at the original exception.
         try:
             async with asyncio.timeout(self.timeout):
                 return await self._download(link)
+        except _TooLarge:
+            message = f"The calendar is larger than {self.max_bytes // (1024 * 1024)} MB"
         except (TimeoutError, httpx.TimeoutException):
-            raise ProviderError("Timed out fetching the calendar") from None
+            message = "Timed out fetching the calendar"
         except httpx.HTTPStatusError as exc:
-            raise ProviderError(f"Calendar server answered HTTP {exc.response.status_code}") from None
-        except httpx.RequestError as exc:
-            raise ProviderError(f"Could not reach the calendar server ({type(exc).__name__})") from None
+            message = f"Calendar server answered HTTP {exc.response.status_code}"
+        except httpx.TransportError as exc:
+            message = f"Could not reach the calendar server ({type(exc).__name__})"
+        except Exception as exc:  # anything else, such as httpx.InvalidURL
+            message = f"Could not fetch the calendar ({type(exc).__name__})"
+        raise ProviderError(_safe(message, link))
 
     async def _download(self, link: str) -> bytes:
         async with self.client.stream("GET", link, timeout=self.timeout) as response:
             response.raise_for_status()
             declared = response.headers.get("content-length", "")
             if declared.isdigit() and int(declared) > self.max_bytes:
-                raise ProviderError(self._too_large())
+                raise _TooLarge
             body = bytearray()
             async for chunk in response.aiter_bytes():
                 body += chunk
                 if len(body) > self.max_bytes:
-                    raise ProviderError(self._too_large())
+                    raise _TooLarge
             return bytes(body)
 
-    def _too_large(self) -> str:
-        return f"The calendar is larger than {self.max_bytes // (1024 * 1024)} MB"
+
+class _TooLarge(Exception):
+    pass
+
+
+def _safe(message: str, link: str) -> str:
+    """Last line of defence: drop a message that contains any part of the link."""
+    parts = urlsplit(link)
+    pieces = (link, parts.netloc + parts.path, parts.path, parts.query, parts.fragment)
+    if any(len(piece) > 1 and piece in message for piece in pieces):
+        return FALLBACK
+    return message
