@@ -1,10 +1,12 @@
-// openCal settings: people and calendars, and display settings, at 1280 x 800 in light and dark.
+// openCal settings: people and calendars, and device settings, at 1280 x 800 in light and dark.
 // Run from this folder, after lib.js:
 //   node ../../../figma-agent-bridge-master/run.js lib.js settings.js --out out --file openCal
 //
 // Settings opens from the gear in the header. Two tabs share one top bar:
 //   People and calendars  people on the left, the chosen person's calendars on the right
-//   Display               theme, location, week start and how often calendars are checked
+//   Device                Wi-Fi, date and time, location, theme, week start, how often calendars
+//                         are checked
+// Add calendar opens Add a calendar: sign in, a share link, or a file from a USB stick.
 // Tapping a calendar or Edit person opens a sheet from the bottom over the dimmed screen, like
 // event details. Rows come from GET /api/sources (docs/api.md). Share links are never shown back
 // once saved (docs/security.md), so the share link sheet only offers to replace one.
@@ -116,7 +118,7 @@ function settingsBar(parent, tab, ctx, sync) {
   iconButton(l, 'back', 'Back to the calendar', ctx);
   txt(l, 'Settings', { size: 28, weight: 'xbold' }, ctx);
   space(l, 8, 1);
-  segmented(l, ['People and calendars', 'Display'], tab, ctx);
+  segmented(l, ['People and calendars', 'Device'], tab, ctx);
   var r = al(t, { name: 'Sync', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
   syncButton(r, sync, ctx);
   return t;
@@ -452,26 +454,83 @@ function addLinkFrame(name, ctx) {
   return f;
 }
 
-// ---------- Display ----------
+// ---------- Device ----------
+//
+// Everything about this wall: its Wi-Fi, clock and place first, then how the calendar looks.
+// Wi-Fi and Date and time open their own pages (setup.js draws them, as "Device / ..."),
+// the same screens as first run with Settings as the way back.
 
-function displayFrame(name, ctx) {
+// A row whose value opens a page: icon, value words, and Change.
+function valueRow(parent, label, hintText, iconName, value, ctx) {
+  var r = settingRow(parent, label, hintText, ctx, ROW_H);
+  var v = al(r, { name: 'Value', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
+  icon(v, iconName, 22, 'theme/muted', ctx);
+  txt(v, value, { size: 17, weight: 'bold' }, ctx);
+  button(v, 'Change', 'secondary', ctx);
+  return r;
+}
+
+var ROW_H = 102;
+
+function deviceFrame(name, ctx) {
   var f = screen(name, ctx, 20);
-  settingsBar(f, 'Display', ctx);
-  var p = al(f, { name: 'Display', dir: 'V', gap: 0, w: W - PX * 2, fill: 'theme/surface', radius: 20 }, ctx);
+  settingsBar(f, 'Device', ctx);
+  var p = al(f, { name: 'Device', dir: 'V', gap: 0, w: W - PX * 2, fill: 'theme/surface', radius: 20 }, ctx);
   p.paddingLeft = p.paddingRight = 32;
-  p.paddingTop = p.paddingBottom = 8;
+  p.paddingTop = p.paddingBottom = 4;
 
-  segmented(settingRow(p, 'Theme', 'Auto turns dark at sunset (4:38 PM today) and light at sunrise.', ctx, 112), ['Auto', 'Light', 'Dark'], 'Auto', ctx);
+  valueRow(p, 'Wi-Fi', 'Connected. Calendars need it to stay up to date.', 'wifi', 'Park home', ctx);
   divider(p, ctx);
-  var loc = settingRow(p, 'Location', 'Used only to work out sunrise and sunset. It stays on this device.', ctx, 112);
-  var lv = al(loc, { name: 'Value', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
-  icon(lv, 'place', 22, 'theme/muted', ctx);
-  txt(lv, '45.5° N, 122.7° W', { size: 17, weight: 'bold' }, ctx);
-  button(lv, 'Change', 'secondary', ctx);
+  valueRow(p, 'Date and time', 'Set from the internet.', 'time', '9:41 AM, Central Time', ctx);
   divider(p, ctx);
-  segmented(settingRow(p, 'Week starts on', 'For the week and month views.', ctx, 112), ['Sunday', 'Monday'], 'Sunday', ctx);
+  valueRow(p, 'Location', 'Used only to work out sunrise and sunset. It stays on this device.', 'place', '45.5° N, 122.7° W', ctx);
   divider(p, ctx);
-  segmented(settingRow(p, 'Check calendars every', 'Sync now on the top bar checks them right away.', ctx, 112), ['1 min', '5 min', '15 min', '30 min', '1 hour'], '5 min', ctx);
+  segmented(settingRow(p, 'Theme', 'Auto turns dark at sunset (4:29 PM today) and light at sunrise.', ctx, ROW_H), ['Auto', 'Light', 'Dark'], 'Auto', ctx);
+  divider(p, ctx);
+  segmented(settingRow(p, 'Week starts on', 'For the week and month views.', ctx, ROW_H), ['Sunday', 'Monday'], 'Sunday', ctx);
+  divider(p, ctx);
+  segmented(settingRow(p, 'Check calendars every', 'Sync now on the top bar checks them right away.', ctx, ROW_H), ['1 min', '5 min', '15 min', '30 min', '1 hour'], '5 min', ctx);
+  retheme(f, ctx);
+  return f;
+}
+
+// ---------- add a calendar ----------
+//
+// Add calendar on People and calendars opens this, for the person on screen. Every way in that
+// first run has, so accounts, share links and files can be added at any time.
+
+function addChoice(parent, iconName, title, note, first, ctx) {
+  var r = al(parent, { name: title, dir: 'H', gap: 18, px: 20, py: 18, radius: 20, fill: 'theme/surface', align: 'CENTER' }, ctx);
+  stretch(r);
+  var ic = al(r, { name: 'Icon', dir: 'H', w: 56, h: 56, radius: 28, fill: first ? 'theme/accent' : 'theme/raised', align: 'CENTER', justify: 'CENTER' }, ctx);
+  icon(ic, iconName, 26, first ? 'theme/onAccent' : null, ctx);
+  var words = al(r, { name: 'Words', dir: 'V', gap: 4 }, ctx);
+  words.layoutSizingHorizontal = 'FILL';
+  txt(words, title, { size: 20, weight: 'xbold' }, ctx);
+  clip(txt(words, note, { size: 15, weight: 'bold', token: 'theme/muted' }, ctx), 2);
+  icon(r, 'forward', 24, 'theme/muted', ctx);
+  return r;
+}
+
+function addCalendarFrame(name, ctx) {
+  var f = screen(name, ctx, 0);
+  var t = al(f, { name: 'Top bar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
+  stretch(t);
+  var l = al(t, { name: 'Back and title', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
+  iconButton(l, 'back', 'Back', ctx);
+  txt(l, 'Settings', { size: 18, weight: 'xbold', token: 'theme/muted' }, ctx);
+  iconButton(t, 'close', 'Close', ctx);
+
+  var leftW = 430;
+  var b = al(f, { name: 'Body', dir: 'H', gap: 80, w: W - PX * 2, h: H - PY * 2 - 52 }, ctx);
+  b.counterAxisAlignItems = 'CENTER';
+  var left = al(b, { name: 'Words', dir: 'V', gap: 16, w: leftW }, ctx);
+  para(left, 'Add a calendar for Alex', leftW, { size: 36, weight: 'xbold', lineHeight: 44 }, ctx).name = 'Title';
+  para(left, 'Sign in to another account, add a share link, or bring in a file from a USB stick. Its events show in Alex’s color.', leftW, { size: 17, token: 'theme/muted', lineHeight: 26 }, ctx);
+  var list = al(b, { name: 'Choices', dir: 'V', gap: 12, w: W - PX * 2 - leftW - 80 }, ctx);
+  addChoice(list, 'private', 'Sign in to an account', 'Proton, Google, Outlook or iCloud. See and edit your events.', true, ctx);
+  addChoice(list, 'share link', 'Paste a share link', 'Show a calendar from Proton, Google or another app. Read only.', false, ctx);
+  addChoice(list, 'list', 'Import from a USB stick', 'Copy events from a calendar file on a USB stick.', false, ctx);
   retheme(f, ctx);
   return f;
 }
@@ -546,7 +605,7 @@ function switchMotionFrame(name, ctx) {
   var f = screen(name, ctx, 20);
   txt(f, 'Switch motion, every pill switch', { size: 22, weight: 'xbold' }, ctx);
   para(f, 'Tapping a choice stretches the thumb toward it like the view switch: the front edge gets there first, the back edge catches up, 300 ms in all. Only the thumb moves. With reduced motion it jumps.', W - 2 * PX, { size: 15, token: 'theme/muted' }, ctx);
-  switchSteps(f, 'Settings tabs, back to People and calendars', ['People and calendars', 'Display'], 'Display', 'People and calendars', ctx);
+  switchSteps(f, 'Settings tabs, back to People and calendars', ['People and calendars', 'Device'], 'Device', 'People and calendars', ctx);
   switchSteps(f, 'Theme, Auto to Dark', ['Auto', 'Light', 'Dark'], 'Auto', 'Dark', ctx);
   switchSteps(f, 'Week starts on, Sunday to Monday', ['Sunday', 'Monday'], 'Sunday', 'Monday', ctx);
   retheme(f, ctx);
@@ -555,8 +614,8 @@ function switchMotionFrame(name, ctx) {
 
 // ---------- tab slide ----------
 //
-// Switching tabs slides the panel under the top bar like the main views: Display is the later
-// tab, so going to it pushes People and calendars out to the left and Display follows in from
+// Switching tabs slides the panel under the top bar like the main views: Device is the later
+// tab, so going to it pushes People and calendars out to the left and Device follows in from
 // the right. The top bar stays put and the tab thumb stretches across at the same time.
 
 // A screen drawn by `build`, taken off the page and shrunk into a cell of the board.
@@ -567,7 +626,7 @@ function mini(cell, build, ctx) {
   return s;
 }
 
-// The tabs halfway: both panels share the space under the top bar, People leaving, Display coming.
+// The tabs halfway: both panels share the space under the top bar, People leaving, Device coming.
 function halfwayFrame(name, ctx) {
   var f = screen(name, ctx, 20);
   var bar = settingsBar(f, 'People and calendars', ctx);
@@ -576,15 +635,15 @@ function halfwayFrame(name, ctx) {
   var a = old.children[0], b = old.children[1];
   var thumb = [a.x, b.x + b.width - a.x];
   old.remove();
-  thumbSwitch(l, ['People and calendars', 'Display'], 'People and calendars', thumb, ctx);
+  thumbSwitch(l, ['People and calendars', 'Device'], 'People and calendars', thumb, ctx);
 
   var room = W - PX * 2;
   var clip = al(f, { name: 'Panels', dir: 'H', w: room, h: BODY_H }, ctx);
   clip.clipsContent = true;
   var people = peopleFrame(name + ' people', ctx);
-  var display = displayFrame(name + ' display', ctx);
+  var display = deviceFrame(name + ' device', ctx);
   var part = function (frame, layer) { return frame.children.filter(function (n) { return n.name === layer; })[0]; };
-  [[part(people, 'Body'), -room / 2], [part(display, 'Display'), room / 2]].forEach(function (p) {
+  [[part(people, 'Body'), -room / 2], [part(display, 'Device'), room / 2]].forEach(function (p) {
     clip.appendChild(p[0]);
     p[0].layoutPositioning = 'ABSOLUTE';
     p[0].x = p[1];
@@ -603,11 +662,11 @@ function tabSlideFrame(name, ctx) {
   f.primaryAxisSizingMode = 'AUTO';
   figma.currentPage.appendChild(f);
   setMode(f, ctx);
-  txt(f, 'Tab slide, People and calendars to Display', { size: 22, weight: 'xbold' }, ctx);
-  para(f, 'Display is the later tab, so the panel under the top bar slides out to the left and Display follows in from the right, 300 ms, ease-out, like Day, Week and Month. The back button, title, tabs and Sync now stay put while the thumb stretches across. Going back runs it the other way. With reduced motion the panels fade.', W - 2 * PX, { size: 15, token: 'theme/muted' }, ctx);
-  [['1 Tap Display', 'People and calendars is showing.', function (c) { return peopleFrame(name + ' step 1', c); }],
-    ['2 Halfway', 'People and calendars leaves to the left and Display follows it in. The thumb stretches across both tabs.', function (c) { return halfwayFrame(name + ' step 2', c); }],
-    ['3 Settled, 300 ms', 'Display has arrived. Nothing above the panel moved.', function (c) { return displayFrame(name + ' step 3', c); }]].forEach(function (s) {
+  txt(f, 'Tab slide, People and calendars to Device', { size: 22, weight: 'xbold' }, ctx);
+  para(f, 'Device is the later tab, so the panel under the top bar slides out to the left and Device follows in from the right, 300 ms, ease-out, like Day, Week and Month. The back button, title, tabs and Sync now stay put while the thumb stretches across. Going back runs it the other way. With reduced motion the panels fade.', W - 2 * PX, { size: 15, token: 'theme/muted' }, ctx);
+  [['1 Tap Device', 'People and calendars is showing.', function (c) { return peopleFrame(name + ' step 1', c); }],
+    ['2 Halfway', 'People and calendars leaves to the left and Device follows it in. The thumb stretches across both tabs.', function (c) { return halfwayFrame(name + ' step 2', c); }],
+    ['3 Settled, 300 ms', 'Device has arrived. Nothing above the panel moved.', function (c) { return deviceFrame(name + ' step 3', c); }]].forEach(function (s) {
     var row = al(f, { name: s[0], dir: 'H', gap: 32, align: 'MIN' }, ctx);
     var words = al(row, { name: 'Words', dir: 'V', gap: 8, w: W - 2 * PX - 32 - Math.round(W * 0.55) }, ctx);
     txt(words, s[0], { size: 17, weight: 'xbold' }, ctx);
@@ -633,11 +692,12 @@ var steps = [
   ['calendar-share-link', function (n, c, base) { return calendarSheet(n, base, 'link', c); }],
   ['edit-person', function (n, c, base) { return personSheet(n, base, c); }],
   ['add-share-link', function (n, c) { return addLinkFrame(n, c); }],
-  ['display', function (n, c) { return displayFrame(n, c); }],
+  ['device', function (n, c) { return deviceFrame(n, c); }],
   ['reconnect-needed', function (n, c) { return peopleFrame(n, c, true); }],
   ['sync-button', function (n, c) { return syncButtonFrame(n, c); }],
   ['switch-motion', function (n, c) { return switchMotionFrame(n, c); }],
-  ['tab-slide', function (n, c) { return tabSlideFrame(n, c); }]
+  ['tab-slide', function (n, c) { return tabSlideFrame(n, c); }],
+  ['add-calendar', function (n, c) { return addCalendarFrame(n, c); }]
 ];
 var frames = [];
 var outs = [];
