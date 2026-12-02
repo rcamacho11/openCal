@@ -51,7 +51,7 @@ async function loadComponents() {
   await figma.loadAllPagesAsync();
   var icons = ['back', 'forward', 'settings', 'auto theme', 'close', 'done', 'private', 'share link',
     'list', 'sync', 'problem', 'add person', 'time', 'place', 'edit', 'remove', 'repeat', 'notes', 'today', 'add',
-    'search', 'video'];
+    'search', 'video', 'wifi', 'light', 'dark'];
   var want = icons.map(function (i) { return 'Icon / ' + i; }).concat(
     ['Person bubble', 'More chip', 'View switch', 'Logo / App icon', 'Logo / Wordmark',
       'Day header', 'Day header / today']);
@@ -413,10 +413,10 @@ var FOUNDATIONS_PAGE = 'openCal / Foundations';
 
 // Section name, then the frame name prefixes it holds, in order.
 var SECTIONS = [
-  ['1 Start up', ['Start /']],
+  ['1 Start up', ['Start /', 'Setup /']],
   ['2 Main views', ['Main view /']],
   ['3 Event details and editor', ['Event details /', 'Event editor /']],
-  ['4 Settings', ['Settings /']],
+  ['4 Settings', ['Settings /', 'Device /']],
   ['5 Sign in', ['Sign in /']],
   ['6 Import', ['Import /']],
   ['7 Offline and errors', ['States /']],
@@ -442,7 +442,12 @@ var MOTION = {
   none: null
 };
 
-var S_SPLASH = 'Start / 1 splash', S_FIRST = 'Start / 2 first run';
+var S_SPLASH = 'Start / 1 splash', S_FIRST = 'Start / 2 first run', S_OFFLINE = 'Start / 3 first run offline';
+var SU = ['', 'Setup / 1 wifi list', 'Setup / 2 wifi password', 'Setup / 3 wifi connecting', 'Setup / 4 wifi failed',
+  'Setup / 5 clock', 'Setup / 6 time zone'];
+var DV_WIFI = 'Device / 1 wifi', DV_TIME = 'Device / 2 date and time';
+var DV_LOC = ['', '', '', 'Device / 3 location search', 'Device / 4 location results', 'Device / 5 location picked',
+  'Device / 6 location advanced'];
 var M_WEEK = 'Main view / 1 week', M_DAY = 'Main view / 2 day', M_BUSY = 'Main view / 3 busy day', M_MONTH = 'Main view / 4 month';
 var D_EDIT = 'Event details / 1 editable', D_READ = 'Event details / 2 read only';
 var E_NEW = 'Event editor / 1 new', E_EDIT = 'Event editor / 2 edit', E_TIME = 'Event editor / 3 pick time',
@@ -450,7 +455,8 @@ var E_NEW = 'Event editor / 1 new', E_EDIT = 'Event editor / 2 edit', E_TIME = '
   E_DELETE = 'Event editor / 6 delete confirm', E_FAILED = 'Event editor / 7 save failed';
 var SET_PEOPLE = 'Settings / 1 people and calendars', SET_PROTON = 'Settings / 2 calendar proton',
   SET_LINK = 'Settings / 3 calendar share link', SET_PERSON = 'Settings / 4 edit person',
-  SET_ADD_LINK = 'Settings / 5 add share link', SET_DISPLAY = 'Settings / 6 display', SET_RECONNECT = 'Settings / 7 reconnect needed';
+  SET_ADD_LINK = 'Settings / 5 add share link', SET_DEVICE = 'Settings / 6 device', SET_RECONNECT = 'Settings / 7 reconnect needed',
+  SET_ADD_CAL = 'Settings / 11 add calendar';
 var SI = ['', 'Sign in / 1 choose service', 'Sign in / 2 choose service v1', 'Sign in / 3 password', 'Sign in / 4 wrong password',
   'Sign in / 5 2fa', 'Sign in / 6 human check', 'Sign in / 7 human check phone', 'Sign in / 8 signing in',
   'Sign in / 9 pick calendars', 'Sign in / 10 google', 'Sign in / 11 google page', 'Sign in / 12 outlook', 'Sign in / 13 icloud'];
@@ -462,7 +468,7 @@ var SR = ['', 'Search / 1 open', 'Search / 2 by name', 'Search / 3 by day', 'Sea
 // Where the prototype starts. Each name is a flow in Figma's prototype panel.
 // Offline and calendar errors come from the network, not a tap, so they start flows of their own.
 var FLOWS = [['openCal', S_SPLASH + ', light'], ['openCal, dark', S_SPLASH + ', dark'],
-  ['Offline', X_OFFLINE + ', light'], ['Calendar error', X_ERROR + ', light'], ['Sign in for later', SI[1] + ', light'], ['Sign in for later, dark', SI[1] + ', dark']];
+  ['Offline', X_OFFLINE + ', light'], ['Wi-Fi failed', SU[4] + ', light'], ['Wi-Fi failed, dark', SU[4] + ', dark'], ['Calendar error', X_ERROR + ', light'], ['Sign in for later', SI[1] + ', light'], ['Sign in for later, dark', SI[1] + ', dark']];
 
 // Boards that show pieces side by side. They are laid out with their flow but are not screens.
 var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Event editor / 8 keyboard', 'States / 3 problem words', 'Settings / 8 sync button', 'Settings / 9 switch motion', 'Settings / 10 tab slide'];
@@ -477,15 +483,29 @@ var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR, SR[7]];
 var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR, SR[7]];
 var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR, SR[7]];
 var SHEETS = [SET_PROTON, SET_LINK, SET_PERSON];
-var TOP_BAR = [SET_ADD_LINK].concat(SI.slice(1).filter(function (n) { return n !== SI[6] && n !== SI[11]; }), IM.slice(1));
+var TOP_BAR = [SET_ADD_LINK, SET_ADD_CAL].concat(SI.slice(1).filter(function (n) { return n !== SI[6] && n !== SI[11]; }), IM.slice(1));
 var CALENDAR_ROWS = [SET_PEOPLE, SET_RECONNECT];
 
 var LINKS = [
   // Start up
-  [S_SPLASH, '', S_FIRST, 'page', 1.5],
+  // The prototype starts offline, so first run opens on Wi-Fi.
+  [S_SPLASH, '', SU[1], 'page', 1.5],
+  [SU[1], 'Networks > Park home', SU[2], 'page'],
+  [SU[1], 'Button: Skip for now', SU[5], 'page'],
+  [[SU[2], SU[3], SU[4], SU[5], SU[6]], 'Top bar > Back', 'BACK'],
+  [SU[2], 'Keyboard > Connect', SU[3], 'page'],
+  [SU[3], '', S_FIRST, 'page', 2],
+  [SU[4], 'Button: Type the password again', SU[2], 'page'],
+  [SU[4], 'Button: Other networks', SU[1], 'page'],
+  [SU[5], 'Time zone > Change', SU[6], 'page'],
+  [SU[5], 'Button: Continue', S_OFFLINE, 'page'],
+  [SU[6], 'Keyboard > Done', 'BACK'],
   [S_FIRST, 'Sign in to your calendar', SI[2], 'page'],
   [S_FIRST, 'Paste a share link', SET_ADD_LINK, 'page'],
   [S_FIRST, 'Import a calendar file', IM[1], 'page'],
+  [S_OFFLINE, 'Import a calendar file', IM[1], 'page'],
+  [S_OFFLINE, 'Add events yourself', E_NEW, 'page'],
+  [S_OFFLINE, 'Button: Connect to Wi-Fi', SU[1], 'page'],
 
   // Header on every main screen. The view switch slides toward the view picked (see VIEW_LINKS).
   [MAIN_SCREENS, 'View, theme, settings > Theme', 'THEME', 'theme'],
@@ -527,17 +547,32 @@ var LINKS = [
   [E_DELETE, 'Dim (tap to cancel)', 'BACK'],
 
   // Settings
-  [[SET_PEOPLE, SET_DISPLAY, SET_RECONNECT], 'Back to the calendar', M_WEEK, 'page'],
-  // The tabs slide like Day, Week and Month: Display is later, so it pushes in from the right.
-  [[SET_PEOPLE, SET_RECONNECT], 'Switch > Display', SET_DISPLAY, 'later'],
-  [SET_DISPLAY, 'Switch > People and calendars', SET_PEOPLE, 'earlier'],
-  [SET_DISPLAY, 'Theme > Switch > Light', 'LIGHT', 'theme'],
-  [SET_DISPLAY, 'Theme > Switch > Dark', 'DARK', 'theme'],
+  [[SET_PEOPLE, SET_DEVICE, SET_RECONNECT], 'Back to the calendar', M_WEEK, 'page'],
+  // The tabs slide like Day, Week and Month: Device is later, so it pushes in from the right.
+  [[SET_PEOPLE, SET_RECONNECT], 'Switch > Device', SET_DEVICE, 'later'],
+  [SET_DEVICE, 'Switch > People and calendars', SET_PEOPLE, 'earlier'],
+  [SET_DEVICE, 'Theme > Switch > Light', 'LIGHT', 'theme'],
+  [SET_DEVICE, 'Theme > Switch > Dark', 'DARK', 'theme'],
   [CALENDAR_ROWS, 'Calendars > Alex', SET_PROTON, 'sheet'],
   [CALENDAR_ROWS, 'Calendars > Work', SET_PROTON, 'sheet'],
   [CALENDAR_ROWS, 'Calendars > Soccer club', SET_LINK, 'sheet'],
   [CALENDAR_ROWS, 'Button: Edit person', SET_PERSON, 'sheet'],
-  [CALENDAR_ROWS, 'Button: Add calendar', SI[2], 'page'],
+  [CALENDAR_ROWS, 'Button: Add calendar', SET_ADD_CAL, 'page'],
+  [SET_ADD_CAL, 'Sign in to an account', SI[1], 'page'],
+  [SET_ADD_CAL, 'Paste a share link', SET_ADD_LINK, 'page'],
+  [SET_ADD_CAL, 'Import from a USB stick', IM[1], 'page'],
+  [SET_DEVICE, 'Wi-Fi > Button: Change', DV_WIFI, 'page'],
+  [SET_DEVICE, 'Date and time > Button: Change', DV_TIME, 'page'],
+  [[DV_WIFI, DV_TIME], 'Top bar > Back', SET_DEVICE, 'page'],
+  [DV_TIME, 'Time zone > Change', SU[6], 'page'],
+  [SET_DEVICE, 'Location > Button: Change', DV_LOC[3], 'page'],
+  [DV_LOC.slice(3), 'Top bar > Back', 'BACK'],
+  [DV_LOC[3], 'Keyboard > Row 1 > p', DV_LOC[4], 'none'],
+  [[DV_LOC[3], DV_LOC[4]], 'Button: Type latitude and longitude', DV_LOC[6], 'page'],
+  [DV_LOC[4], 'Cities > Portland, Oregon', DV_LOC[5], 'page'],
+  [DV_LOC[5], 'Button: Save location', SET_DEVICE, 'page'],
+  [DV_LOC[5], 'Button: Search again', DV_LOC[3], 'page'],
+  [DV_LOC[6], 'Button: Save location', SET_DEVICE, 'page'],
   [SET_RECONNECT, 'Button: Reconnect', SI[3], 'page'],
   [SHEETS, 'Sheet > Close', 'BACK'],
   [SHEETS, 'Dim (tap to close)', 'BACK'],
