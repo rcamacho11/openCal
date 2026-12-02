@@ -1,4 +1,4 @@
-// openCal Proton sign-in: every step on the wall, at 1280 x 800 in light and dark.
+// openCal sign-in (Proton, Outlook, iCloud, and Google by share link): every step on the wall, at 1280 x 800 in light and dark.
 // Run from this folder, after lib.js:
 //   node ../../../figma-agent-bridge-master/run.js lib.js signin.js --out out --file openCal
 //
@@ -254,8 +254,8 @@ function humanFrame(name, ctx) {
 
 // ---------- service window ----------
 //
-// A window on the wall that shows a service's own page: Proton's human check, Google's
-// sign-in, or any check a service asks for later. The person solves it here with touch and
+// A window on the wall that shows a service's own page: Proton's human check, or any check a
+// service asks for later. The person solves it here with touch and
 // openCal's keyboard. openCal only shows the page. It never fills in, reads or solves it.
 // The address bar shows the real domain so people can see whose page it is, never the token.
 // Phone stays available as a fallback, for when the page won't load inside openCal.
@@ -320,16 +320,6 @@ function protonCheckWindow(name, ctx) {
     service: 'Proton', title: 'Check that you’re a person', domain: 'verify.proton.me',
     inside: 'Proton’s puzzle shows here, full size. Solve it with your finger, then tap Done.',
     note: 'This sign-in waits 5 minutes.', done: true, phone: true, page: [560, 360]
-  });
-}
-
-// Google's sign-in, with any check Google adds, in the same window and with openCal's keyboard.
-// It closes by itself when Google hands back.
-function googlePageWindow(name, ctx) {
-  return serviceWindow(name, ctx, {
-    service: 'Google', title: 'Sign in with Google', domain: 'accounts.google.com',
-    inside: 'Google’s sign-in shows here, including any check Google asks for. This window closes by itself when you’re done.',
-    note: '', done: false, phone: false, keys: true, page: [520, 250]
   });
 }
 
@@ -418,16 +408,17 @@ function pickFrame(name, ctx) {
 // Each service signs in its own way, so each gets its own middle step. All of them end on the
 // same "Choose calendars to show" step as Proton.
 //   Proton   password, 2FA, human check (built in version 1)
-//   Google   Google's own sign-in page, opened on this screen (OAuth). Google's TV-style device
-//            sign-in doesn't allow calendar access, so it can't use a code like Outlook.
-//   Outlook  a code to enter on a phone (Microsoft's device sign-in), with a QR shortcut
+//   Google   no sign-in: the steps to copy the calendar's secret address, then Paste a share link.
+//            Google's code sign-in doesn't allow calendars, and its page can't load inside openCal.
+//   Outlook  no sign-in either: the steps to publish the calendar and copy its ICS link. Signing
+//            in would need openCal registered with Microsoft.
 //   iCloud   Apple ID email and an app-specific password, made at account.apple.com (CalDAV)
 
 // name, what it covers, built in version 1
 var SERVICES = [
   ['Proton', 'Proton Calendar. Works on the free plan.', true],
-  ['Google', 'Google Calendar, for Gmail and Google Workspace accounts.', false],
-  ['Outlook', 'Outlook.com, Hotmail and Microsoft 365 calendars.', false],
+  ['Google', 'Google Calendar, added with its share link. Read only.', false],
+  ['Outlook', 'Outlook.com, Hotmail and Microsoft 365, added with its share link. Read only.', false],
   ['iCloud', 'Apple Calendar from your iPhone, iPad or Mac.', false]
 ];
 
@@ -465,52 +456,71 @@ function serviceFrame(name, ctx, v1) {
   return f;
 }
 
-// Google: openCal opens Google's own sign-in page on this screen, with the on-screen keyboard.
-function googleFrame(name, ctx) {
-  var f = stepFrame(name, ctx, 'Google');
+// A service openCal adds by its link instead of a sign-in (Google, Outlook): the steps to
+// copy the link on a computer, then on to Paste a share link. These calendars show read only.
+// o: service, title, lead, head, steps, note
+function linkStepsFrame(name, ctx, o) {
+  var f = stepFrame(name, ctx, o.service);
   var b = body(f, H - PY * 2 - 52, ctx);
-  words(b.left, 'Sign in with Google', 'Google’s own sign-in page opens next. Sign in there and allow openCal to see your calendars. openCal never sees your Google password.', ctx);
+  words(b.left, o.title, o.lead, ctx);
+  space(b.left, 1, 4);
+  hint(b.left, 'private', 'Keep the link private. Anyone who has it can see the calendar.', 'theme/muted', ctx);
   space(b.left, 1, 8);
-  buttons(b.left, [['Continue to Google', 'primary'], ['Cancel', 'secondary']], ctx);
+  buttons(b.left, [['Paste the link', 'primary'], ['Cancel', 'secondary']], ctx);
 
-  var card = al(b.right, { name: 'What openCal asks for', dir: 'V', gap: 0, px: 12, py: 12, radius: 24, fill: 'theme/surface' }, ctx);
+  var card = al(b.right, { name: 'Steps', dir: 'V', gap: 0, px: 12, py: 12, radius: 24, fill: 'theme/surface' }, ctx);
   card.layoutAlign = 'STRETCH';
   var head = al(card, { name: 'Head', dir: 'H', px: 16, h: 56, align: 'CENTER' }, ctx);
-  txt(head, 'Google will ask you to allow', { size: 15, weight: 'xbold', token: 'theme/muted' }, ctx);
-  [['list', 'See your calendars and events'], ['sync', 'Keep them up to date on this screen'], ['private', 'Add and change events, only if you turn editing on']].forEach(function (p) {
-    var r = al(card, { name: p[1], dir: 'H', gap: 16, px: 16, h: 68, align: 'CENTER' }, ctx);
+  txt(head, o.head, { size: 15, weight: 'xbold', token: 'theme/muted' }, ctx);
+  o.steps.forEach(function (s, i) {
+    var r = al(card, { name: 'Step ' + (i + 1), dir: 'H', gap: 16, px: 16, h: 72, align: 'CENTER' }, ctx);
     stretch(r);
     r.counterAxisSizingMode = 'FIXED';
-    var m = al(r, { name: 'Mark', dir: 'H', w: 40, h: 40, radius: 20, fill: 'theme/raised', align: 'CENTER', justify: 'CENTER' }, ctx);
-    icon(m, p[0], 20, null, ctx);
-    txt(r, p[1], { size: 18, weight: 'bold' }, ctx);
+    var m = al(r, { name: 'Number', dir: 'H', w: 40, h: 40, radius: 20, fill: 'theme/raised', align: 'CENTER', justify: 'CENTER' }, ctx);
+    txt(m, String(i + 1), { size: 17, weight: 'xbold' }, ctx);
+    para(r, s, RIGHT_W - 24 - 32 - 56, { size: 18, weight: 'bold', lineHeight: 24 }, ctx);
   });
+  var sub = al(card, { name: 'Note', dir: 'H', gap: 10, px: 16, py: 14, align: 'MIN' }, ctx);
+  stretch(sub);
+  icon(sub, o.noteIcon || 'share link', 18, 'theme/muted', ctx);
+  para(sub, o.note, RIGHT_W - 24 - 32 - 28, { size: 15, weight: 'bold', token: 'theme/muted', lineHeight: 22 }, ctx);
   retheme(f, ctx);
   return f;
 }
 
-// Outlook: Microsoft's device sign-in. Type the code at microsoft.com/devicelogin on a phone,
-// or scan to open that page with the code filled in.
-function outlookFrame(name, ctx) {
-  var f = stepFrame(name, ctx, 'Outlook');
-  var b = body(f, H - PY * 2 - 52, ctx);
-  words(b.left, 'Sign in to Outlook on your phone', 'Scan the code, or go to microsoft.com/devicelogin and type the code below. This screen moves on by itself once you’re signed in.', ctx);
-  space(b.left, 1, 4);
-  var code = al(b.left, { name: 'Code', dir: 'H', px: 24, h: 76, radius: 16, fill: 'theme/surface', align: 'CENTER' }, ctx);
-  code.counterAxisSizingMode = 'FIXED';
-  var ct = txt(code, 'K7PM 4XQD', { size: 36, weight: 'xbold' }, ctx);
-  ct.letterSpacing = { unit: 'PIXELS', value: 4 };
-  hint(b.left, 'time', 'The code works for 15 minutes.', 'theme/muted', ctx);
-  space(b.left, 1, 4);
-  buttons(b.left, [['Cancel', 'secondary']], ctx);
+// Google: its code sign-in doesn't allow calendars. Subscribed calendars (sports, holidays)
+// belong to someone else, so Google shows them no secret address.
+function googleFrame(name, ctx) {
+  return linkStepsFrame(name, ctx, {
+    service: 'Google', title: 'Add Google with its share link',
+    lead: 'Google doesn’t let openCal sign in to calendars, so each calendar is added with its secret address. It shows here read only.',
+    head: 'On a computer, at calendar.google.com',
+    steps: [
+      'Click the gear, then Settings',
+      'Under Settings for my calendars, click your name, then Integrate calendar',
+      'Copy Secret address in iCal format, the one with dots, not the public one',
+      'Back here, tap Paste the link and add it'
+    ],
+    note: 'Calendars you subscribed to, like sports or holidays, have no secret address. Use the link you subscribed with.'
+  });
+}
 
-  b.right.counterAxisAlignItems = 'CENTER';
-  var card = al(b.right, { name: 'Scan card', dir: 'V', gap: 18, px: 32, py: 32, radius: 24, fill: 'theme/surface', align: 'CENTER' }, ctx);
-  qr(card, 248);
-  txt(card, 'Scan with your phone camera', { size: 17, weight: 'xbold' }, ctx);
-  txt(card, 'Opens microsoft.com/devicelogin', { size: 14, weight: 'bold', token: 'theme/muted' }, ctx);
-  retheme(f, ctx);
-  return f;
+// Outlook: signing in needs openCal registered with Microsoft, so Outlook is added by its
+// published link instead. Work accounts may have publishing turned off by their admin.
+function outlookFrame(name, ctx) {
+  return linkStepsFrame(name, ctx, {
+    service: 'Outlook', title: 'Add Outlook with its share link',
+    lead: 'Outlook gives each calendar a link you can publish, so there’s nothing to sign in to. It shows here read only.',
+    head: 'On a computer, at outlook.com',
+    steps: [
+      'Click the gear, then Calendar, then Shared calendars',
+      'Under Publish a calendar, pick the calendar and Can view all details, then Publish',
+      'Copy the ICS link, not the HTML one',
+      'Back here, tap Paste the link and add it'
+    ],
+    noteIcon: 'problem',
+    note: 'Work and school accounts may have publishing turned off. Ask whoever runs your Microsoft 365.'
+  });
 }
 
 // iCloud: Apple ID email and an app-specific password, never the Apple ID password.
@@ -546,7 +556,6 @@ var steps = [
   ['signing-in', unlockingFrame],
   ['pick-calendars', pickFrame],
   ['google', googleFrame],
-  ['google-page', googlePageWindow],
   ['outlook', outlookFrame],
   ['icloud', icloudFrame, false]
 ];

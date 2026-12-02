@@ -456,10 +456,11 @@ var E_NEW = 'Event editor / 1 new', E_EDIT = 'Event editor / 2 edit', E_TIME = '
 var SET_PEOPLE = 'Settings / 1 people and calendars', SET_PROTON = 'Settings / 2 calendar proton',
   SET_LINK = 'Settings / 3 calendar share link', SET_PERSON = 'Settings / 4 edit person',
   SET_ADD_LINK = 'Settings / 5 add share link', SET_DEVICE = 'Settings / 6 device', SET_RECONNECT = 'Settings / 7 reconnect needed',
-  SET_ADD_CAL = 'Settings / 11 add calendar';
+  SET_ADD_CAL = 'Settings / 11 add calendar', SET_ADD_PUBLIC = 'Settings / 12 add share link google public',
+  SET_NOT_PUBLIC = 'Settings / 13 calendar google not public';
 var SI = ['', 'Sign in / 1 choose service', 'Sign in / 2 choose service v1', 'Sign in / 3 password', 'Sign in / 4 wrong password',
   'Sign in / 5 2fa', 'Sign in / 6 human check', 'Sign in / 7 human check phone', 'Sign in / 8 signing in',
-  'Sign in / 9 pick calendars', 'Sign in / 10 google', 'Sign in / 11 google page', 'Sign in / 12 outlook', 'Sign in / 13 icloud'];
+  'Sign in / 9 pick calendars', 'Sign in / 10 google', 'Sign in / 11 outlook', 'Sign in / 12 icloud'];
 var IM = ['', 'Import / 1 plug in', 'Import / 2 pick file', 'Import / 3 name', 'Import / 4 cant read'];
 var X_OFFLINE = 'States / 1 offline', X_ERROR = 'States / 2 calendar error';
 var SR = ['', 'Search / 1 open', 'Search / 2 by name', 'Search / 3 by day', 'Search / 4 video calls',
@@ -468,7 +469,9 @@ var SR = ['', 'Search / 1 open', 'Search / 2 by name', 'Search / 3 by day', 'Sea
 // Where the prototype starts. Each name is a flow in Figma's prototype panel.
 // Offline and calendar errors come from the network, not a tap, so they start flows of their own.
 var FLOWS = [['openCal', S_SPLASH + ', light'], ['openCal, dark', S_SPLASH + ', dark'],
-  ['Offline', X_OFFLINE + ', light'], ['Wi-Fi failed', SU[4] + ', light'], ['Wi-Fi failed, dark', SU[4] + ', dark'], ['Calendar error', X_ERROR + ', light'], ['Sign in for later', SI[1] + ', light'], ['Sign in for later, dark', SI[1] + ', dark']];
+  ['Offline', X_OFFLINE + ', light'], ['Wi-Fi failed', SU[4] + ', light'], ['Wi-Fi failed, dark', SU[4] + ', dark'], ['Calendar error', X_ERROR + ', light'], ['Sign in for later', SI[1] + ', light'], ['Sign in for later, dark', SI[1] + ', dark'],
+  ['Google public link', SET_ADD_PUBLIC + ', light'], ['Google calendar not public', SET_NOT_PUBLIC + ', light'],
+  ['Google public link, dark', SET_ADD_PUBLIC + ', dark'], ['Google calendar not public, dark', SET_NOT_PUBLIC + ', dark']];
 
 // Boards that show pieces side by side. They are laid out with their flow but are not screens.
 var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Event editor / 8 keyboard', 'States / 3 problem words', 'Settings / 8 sync button', 'Settings / 9 switch motion', 'Settings / 10 tab slide'];
@@ -483,7 +486,7 @@ var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR, SR[7]];
 var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR, SR[7]];
 var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR, SR[7]];
 var SHEETS = [SET_PROTON, SET_LINK, SET_PERSON];
-var TOP_BAR = [SET_ADD_LINK, SET_ADD_CAL].concat(SI.slice(1).filter(function (n) { return n !== SI[6] && n !== SI[11]; }), IM.slice(1));
+var TOP_BAR = [SET_ADD_LINK, SET_ADD_PUBLIC, SET_ADD_CAL].concat(SI.slice(1).filter(function (n) { return n !== SI[6]; }), IM.slice(1));
 var CALENDAR_ROWS = [SET_PEOPLE, SET_RECONNECT];
 
 var LINKS = [
@@ -578,15 +581,17 @@ var LINKS = [
   [SHEETS, 'Dim (tap to close)', 'BACK'],
   [SET_LINK, 'Button: Replace link', SET_ADD_LINK, 'page'],
   [SET_ADD_LINK, 'Button: Add calendar', SET_PEOPLE, 'page'],
+  [SET_ADD_PUBLIC, 'Button: Add calendar', SET_PEOPLE, 'page'],
+  [SET_NOT_PUBLIC, 'Button: Replace link', SET_ADD_LINK, 'page'],
 
   // Sign in. "Back" and "Close" in the top bar step back.
   [TOP_BAR, 'Top bar > Back', 'BACK'],
   [TOP_BAR, 'Top bar > Close', 'BACK'],
-  [[SI[6], SI[11]], 'Window bar > Close', 'BACK'],
+  [SI[6], 'Window bar > Close', 'BACK'],
   [SI[1], 'Services > Proton', SI[3], 'page'],
   [SI[1], 'Services > Google', SI[10], 'page'],
-  [SI[1], 'Services > Outlook', SI[12], 'page'],
-  [SI[1], 'Services > iCloud', SI[13], 'page'],
+  [SI[1], 'Services > Outlook', SI[11], 'page'],
+  [SI[1], 'Services > iCloud', SI[12], 'page'],
   [SI[2], 'Services > Proton', SI[3], 'page'],
   [SI[3], 'Button: Sign in', SI[4], 'state'],
   [SI[4], 'Button: Sign in', SI[5], 'page'],
@@ -597,9 +602,10 @@ var LINKS = [
   [SI[7], 'Button: Solve it here', SI[6], 'page'],
   [SI[8], '', SI[9], 'state', 2],
   [SI[9], 'Button: Add 4 calendars', M_WEEK, 'page'],
-  [SI[10], 'Button: Continue to Google', SI[11], 'page'],
-  [[SI[10], SI[12]], 'Button: Cancel', 'BACK'],
-  [SI[13], 'Button: Sign in', SI[8], 'page'],
+  [SI[10], 'Button: Paste the link', SET_ADD_LINK, 'page'],
+  [[SI[10], SI[11]], 'Button: Cancel', 'BACK'],
+  [SI[11], 'Button: Paste the link', SET_ADD_LINK, 'page'],
+  [SI[12], 'Button: Sign in', SI[8], 'page'],
 
   // Search. The button grows into a pill and the week slides down under the results.
   // Close or picking a result closes it the same way back.

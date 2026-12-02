@@ -302,17 +302,22 @@ function overlay(name, baseName, s, ctx) {
   return f;
 }
 
-// kind: 'proton' (can write, editing switch) or 'link' (read only, link kept private).
+// kind: 'proton' (can write, editing switch), 'link' (read only, link kept private, can't be
+// reached) or 'google-public' (a Google public address for a calendar that isn't public, so
+// Google answers "not found").
 function calendarSheet(name, baseName, kind, ctx) {
-  var link = kind === 'link';
-  var s = sheetShell(link ? 'Soccer club' : 'Work', ctx, link ? 'Share link' : 'Proton');
+  var link = kind !== 'proton';
+  var gp = kind === 'google-public';
+  var s = sheetShell(gp ? 'Formula 1' : link ? 'Soccer club' : 'Work', ctx, link ? 'Share link' : 'Proton');
   var st = al(s, { name: 'Status', dir: 'H', gap: 10, align: 'MIN' }, ctx);
   stretch(st);
   st.paddingTop = 8;
   st.paddingBottom = 12;
   var dot = al(st, { name: 'Dot', dir: 'H', w: 10, h: 22, align: 'CENTER' }, ctx);
   circle(dot, 10, link ? 'theme/error' : 'theme/success', ctx);
-  var stw = para(st, link
+  var stw = para(st, gp
+    ? 'Google says this calendar isn’t public, so openCal can’t read it. Replace the link with its Secret address in iCal format, or the link you subscribed with.'
+    : link
     ? 'Could not reach this link since Nov 30, 6:05 PM. Its events from then stay on the wall. If the link was turned off, replace it.'
     : 'Synced 2 min ago. 52 events coming up.', SHEET_W - 64 - 20, { size: 15, weight: 'bold', lineHeight: 22, token: link ? 'theme/text' : 'theme/muted' }, ctx);
   stw.layoutGrow = 1;
@@ -420,7 +425,8 @@ function field(parent, label, value, focus, ctx) {
   return g;
 }
 
-function addLinkFrame(name, ctx) {
+// warn: a Google public address was pasted, so a line under the field says it may not work.
+function addLinkFrame(name, ctx, warn) {
   var f = screen(name, ctx, 0);
   var t = al(f, { name: 'Top bar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
   stretch(t);
@@ -441,8 +447,14 @@ function addLinkFrame(name, ctx) {
   icon(h, 'private', 20, 'theme/muted', ctx);
   txt(h, 'Only shows events. It can’t change them.', { size: 15, weight: 'bold', token: 'theme/muted' }, ctx);
 
-  field(right, 'Name', 'Soccer club', false, ctx);
-  field(right, 'Share link', 'https://calendar.proton.me/api/calendar/v1/url/', true, ctx);
+  field(right, 'Name', warn ? 'Formula 1' : 'Soccer club', false, ctx);
+  var linkField = field(right, 'Share link', warn ? 'https://calendar.google.com/calendar/ical/…/public/basic.ics' : 'https://calendar.proton.me/api/calendar/v1/url/', true, ctx);
+  if (warn) {
+    var wl = al(linkField, { name: 'Warning', dir: 'H', gap: 8, align: 'MIN' }, ctx);
+    stretch(wl);
+    icon(wl, 'problem', 18, 'theme/error', ctx);
+    para(wl, 'This is Google’s public address. It only works if the calendar is public. Use Secret address in iCal format, or the link you subscribed with.', W - PX * 2 - 430 - 80 - 26, { size: 14, weight: 'bold', token: 'theme/error', lineHeight: 20 }, ctx);
+  }
   var who = al(right, { name: 'Whose calendar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
   stretch(who);
   var whoL = al(who, { name: 'Actions', dir: 'H', gap: 12, align: 'CENTER' }, ctx);
@@ -697,7 +709,9 @@ var steps = [
   ['sync-button', function (n, c) { return syncButtonFrame(n, c); }],
   ['switch-motion', function (n, c) { return switchMotionFrame(n, c); }],
   ['tab-slide', function (n, c) { return tabSlideFrame(n, c); }],
-  ['add-calendar', function (n, c) { return addCalendarFrame(n, c); }]
+  ['add-calendar', function (n, c) { return addCalendarFrame(n, c); }],
+  ['add-share-link-google-public', function (n, c) { return addLinkFrame(n, c, true); }],
+  ['calendar-google-not-public', function (n, c, base) { return calendarSheet(n, base, 'google-public', c); }]
 ];
 var frames = [];
 var outs = [];
