@@ -81,6 +81,7 @@ Friendly and rounded, readable from across the room, with one color per person. 
 - [x] Day by person
 - [x] Month view
 - [x] Event details, with Edit and Delete for writable calendars
+- [x] Search: open with examples, by name, by day, video calls, nothing found, and the found event outlined
 - [ ] Event editor and on-screen keyboard
 - [x] Choose a service: Proton, Google, Outlook, iCloud (only Proton is built in version 1, the rest show "Coming later")
 - [x] Proton sign-in: password, 2FA code, human check in a window on the device (phone as fallback), pick calendars

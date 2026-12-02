@@ -224,6 +224,7 @@ Commits per step: the script in `design/figma/`, then the PNG exports in `design
 | 21 | `frontend/idle-and-settings` | 12 | Idle return to today (FR-25), people and calendars settings, display settings | Leave it 2 minutes and it returns to today. Add a link from the screen and it syncs. |
 | 21a | `frontend/keyboard` | 12b | On-screen keyboard used by every text field | Type a title and a link with touch only |
 | 21b | `frontend/import-and-signin` | 12a | Import a file, Proton sign-in with 2FA, pick calendars (FR-7, FR-30) | Sign in on the wall and see that account's calendars |
+| 21d | `frontend/search` | 21a | Search button and field, results, go to a day, found event outlined, `GET /api/events/search` | Find an event by name, day, time and video call, and land on its day |
 | 21c | `frontend/event-editor` | 12b | Add, edit and delete, Edit only on writable calendars (FR-15, FR-16) | An event added on the wall shows up in Proton's app |
 
 Each view branch also passes the visual check against Figma in both themes before merging.
