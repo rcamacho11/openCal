@@ -11,14 +11,16 @@ frontend/
   vite.config.js        # proxies /api to :8000 in dev, builds into backend/opencal/static
   src/
     main.js
-    App.svelte          # shell: header, view switch, polling, idle timer, theme
+    App.svelte          # shell: header, view switch, polling, idle timer, theme, settings, first run
     lib/api.js          # fetch wrappers for docs/api.md, and polling
     lib/clock.js        # header clock and date
     lib/dates.js        # week start, ranges, moving a month, which events fall on which day
     lib/details.js      # event details: the day and hours, person, calendar and notes
+    lib/idle.js         # back to today after 2 minutes with no touch
     lib/day.js          # day view: title, columns, hours, side by side events, the later chip
     lib/month.js        # month view: title, weekday names, each day's events and the more chip
     lib/people.js       # bubble letter and color, and the events left once people are hidden
+    lib/settings.js     # settings words: calendar status, place on the people bar, display choices
     lib/swipe.js        # swipe left or right to move a day, a week or a month
     lib/syncStatus.js   # the dot color and words for the sync status
     lib/theme.js        # applies light or dark from /api/theme
@@ -28,7 +30,11 @@ frontend/
     views/DayView.svelte
     views/WeekView.svelte
     views/MonthView.svelte
+    views/FirstRun.svelte         # no calendars yet: three ways to add the first one
     components/Header.svelte      # clock, date, sync status, view switch, theme and settings buttons
+    components/Bubble.svelte      # a person's letter on their color
+    components/Segmented.svelte   # a row of choices, like the view switch
+    components/Toggle.svelte      # the on and off switch
     components/Toolbar.svelte     # back, Today, forward and the range title
     components/DayColumn.svelte   # one day of the week view
     components/DayEvent.svelte    # a timed event on the day grid, sized by its length
@@ -40,10 +46,18 @@ frontend/
     components/EventEditor.svelte
     components/Keyboard.svelte    # on-screen keyboard
     components/SyncStatus.svelte
+    settings/Settings.svelte      # top bar with back, tabs, sync status and Sync now
     settings/PeopleAndCalendars.svelte
+    settings/PersonSheet.svelte   # name, color, place on the people bar, remove
+    settings/CalendarSheet.svelte # on or off, whose, color, editing, replace link, remove
+    settings/AddShareLink.svelte  # add a share link, or replace one
+    settings/Display.svelte
+    settings/Sheet.svelte         # the sheet that slides up over the dimmed screen
+    settings/Swatches.svelte      # person colors to pick from
+    settings/PersonPicker.svelte  # "Whose calendar"
+    settings/controls.css         # buttons, chips, setting rows and fields the settings share
     settings/ImportFile.svelte
     settings/ProtonSignIn.svelte
-    settings/Display.svelte
 ```
 
 Names match the Figma components where they overlap (Person bubble, Event card, View switch).
@@ -61,7 +75,13 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 - **Event details.** Tapping an event in any view opens the details sheet from the bottom, over the dimmed screen. It shows the title, the person, the day and hours ("3:30 to 5:00 PM", "All day", or two days for an event across midnight), "Repeats" for a repeating event, the place, the notes, and the calendar's name with its service. Notes keep their line breaks and are shown as text, so any HTML in them shows as written. Long notes scroll inside the sheet. Edit and Delete show only when the event is writable, and "Read only" shows otherwise. Tapping outside the sheet, Close or Escape closes it. With reduced motion it fades instead of sliding.
 - **Colors.** An event's `color` is a person color key or a calendar's `#rrggbb` override. A key uses the person dot and tint tokens, a hex color is mixed into a tint, and anything else (or no person) uses slate.
 - **Times.** Timed events arrive in UTC and are shown in the device's time zone. All-day events arrive as dates with an exclusive end.
-- **Idle.** After 2 minutes with no touch, the view jumps to today and any open sheet closes.
+- **Idle.** After 2 minutes with no touch (a tap, a key or a scroll), the screen jumps to today in the view it was on, and any open sheet and the settings screen close. It does this once, then waits for the next touch.
+- **Header buttons.** The theme button goes round Auto, Light and Dark, saved with `PUT /api/settings`, and shows the mode in use. The settings button opens settings. When a calendar can't be reached, tapping the date and status opens settings on the person whose calendar failed.
+- **Settings.** Two tabs share a top bar with back, the sync status and Sync now (`POST /api/sync`). Every change saves at once, then people and sources are fetched again. If a save fails, the sheet stays open with the server's plain words, or "openCal could not save that. Try again." The server's error text for a calendar is never shown, since it could name the link.
+- **People and calendars.** People are on the left, with an "Unassigned" row when some calendars have no person. The right side lists the chosen person's calendars with a status dot, "Can edit" when writing is on, and a switch to turn the calendar off. Add person adds "New person" in the first color nobody has and opens its sheet. The person sheet changes the name, the color and the place on the people bar (Move left and Move right renumber `sort_order`), and removes the person, whose calendars stay unassigned. The calendar sheet turns it on or off, gives it to a person, sets its color (the person's own color means no override), turns writing on for Proton calendars openCal can edit, replaces a share link, and removes it. A reconnect banner shows for each account that needs signing in again.
+- **Add a share link.** Name, link and whose calendar. The link is sent once with `POST /api/sources` (or `PATCH` with `url` to replace one), the field is cleared, and the server syncs it at once. The link is never shown again. Until the on-screen keyboard lands (step 21a) the fields use the device's keyboard.
+- **Display.** Theme, location, week start and how often calendars are checked. Each saves at once with `PUT /api/settings`, sending the whole object since PUT replaces it. The location is typed as latitude and longitude, and both empty clears it.
+- **First run.** When `/api/sources` answers with no calendars, the wall shows first run instead of an empty week. Paste a share link opens the add a share link screen. Sign in and import a file show at 40% until step 21b.
 - **Person filter.** The people bar sits on the right of the toolbar, in the order from `GET /api/people`. A tap on a bubble shows or hides that person's events in every view. A shown bubble has a ring in the person's color, and a hidden one is at 40% with no ring. The choice is saved with `PATCH /api/people/{id}` (`person.visible`), so it survives a reboot. The bubble changes at once and goes back if saving fails. Events with no person always show. People are fetched again whenever `sync_version` changes.
 - **Offline.** If `/api/status` fails or takes over 10 seconds, the screen keeps the last data and shows "Offline. Showing events from 9:12 AM", using the last sync it heard about. So "Offline" shows within 30 seconds of the backend stopping.
 - **Editing.** Edit and Delete show only for writable sources. After a save, the screen waits for the next `sync_version` instead of changing events itself. If saving fails, the editor stays open with the changes and a plain message.

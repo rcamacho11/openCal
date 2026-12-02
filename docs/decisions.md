@@ -100,3 +100,15 @@ The Figma day view runs from 7 AM to 8 PM. An event before 7 AM moves the grid's
 
 ### 2026-12-01: Event details say "Repeats" without the rule
 The Figma sheet says "Repeats every Tuesday and Wednesday", but `GET /api/events` only sends `repeating` as true or false. For now the sheet shows the repeat icon and "Repeats". Wording the rule needs the backend to send it, which is a data change that gets designed in the diagrams first, so it is left for its own issue.
+
+### 2026-12-01: Settings save each change at once
+The settings design has no Save button, so every switch, color, person and move is sent as soon as it is tapped, and a typed name saves when the field loses focus or the sheet closes. A failed save keeps the sheet open with plain words. This matches how a wall is used: someone changes one thing and walks away.
+
+### 2026-12-01: The theme button goes round Auto, Light and Dark
+The header's one theme button now changes the theme instead of opening settings: each tap moves to the next mode and saves it, and its icon shows the mode in use. The full switch stays in display settings.
+
+### 2026-12-01: Idle closes settings too
+After 2 minutes with no touch the wall goes back to today and also leaves settings, so a half done change never sits on the family's screen. It returns once and then waits for the next touch, so the views aren't redrawn every 2 minutes all night.
+
+### 2026-12-01: First run shows sign in and import before they work
+First run is designed with three ways in, but Proton sign-in and file import on the wall come in step 21b. Until then those two show at 40% and do nothing, and Paste a share link works. Add person adds "New person" in an unused color and opens its sheet, since there is no separate design for adding a person.
