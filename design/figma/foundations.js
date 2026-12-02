@@ -71,7 +71,9 @@ var ICONS = [
   ['repeat', '<path d="M4.5 11.5V10a3 3 0 0 1 3-3h12M16.5 4l3 3-3 3M19.5 12.5V14a3 3 0 0 1-3 3h-12M7.5 20l-3-3 3-3"/>'],
   ['notes', '<path d="M5 6.5h14M5 11h14M5 15.5h14M5 20h8"/>'],
   ['search', '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L20 20"/>'],
-  ['video', '<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/>']
+  ['video', '<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/>'],
+  // Arcs are separate paths, outer first, so a weak signal can fade the outer ones.
+  ['wifi', '<path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.6 12.7a9.5 9.5 0 0 1 12.8 0"/><path d="M8.8 16.1a5 5 0 0 1 6.4 0"/><circle cx="12" cy="19.4" r="1.1" fill="#16181D"/>']
 ];
 
 var MARK_SVG = '<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
@@ -774,7 +776,7 @@ buildPeople(people, LIGHT_CTX);
 var typeL = board('Type and shape', 'Type and shape', 'Friendly, rounded, easy to read from across the room', LIGHT_CTX, false);
 buildType(typeL, LIGHT_CTX);
 
-var iconsL = board('Light icons', 'Light icons', '27 components', LIGHT_CTX, false);
+var iconsL = board('Light icons', 'Light icons', ICONS.length + ' components', LIGHT_CTX, false);
 buildIcons(iconsL, LIGHT_CTX, false);
 var iconsD = board('Dark icons', 'Dark icons', DARK_NOTE, DARK_CTX, true);
 buildIcons(iconsD, DARK_CTX, true);
