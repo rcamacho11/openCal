@@ -20,6 +20,15 @@ export const getTheme = (fetcher) => getJSON('/api/theme', fetcher);
 export const getSources = (fetcher) => getJSON('/api/sources', fetcher);
 export const getSettings = (fetcher) => getJSON('/api/settings', fetcher);
 
+// "2026-11-29T08:00:00Z": the UTC time of a local midnight, without milliseconds.
+const utc = (date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+/** Events in [start, end), two Dates. The server allows at most 62 days. */
+export function getEvents(start, end, fetcher) {
+  const query = new URLSearchParams({ start: utc(start), end: utc(end) });
+  return getJSON(`/api/events?${query}`, fetcher);
+}
+
 // Runs task now and then every `ms`, never two at once. Returns a stop function.
 export function poll(task, ms) {
   let timer = null;
