@@ -1,11 +1,16 @@
 <script>
-  // Sign in to a calendar account (Figma "Sign in / 1 choose service" to "8 pick calendars").
-  // Only Proton works in V1. The password lives only in its field until Sign in, is sent once
-  // and the field is cleared at once, so it is never kept in the page, browser storage or the
-  // URL (docs/security.md). Proton may then ask for a 2FA code or a human check. Proton's check
-  // page won't load inside openCal, so it is solved on a phone through a QR code, or off the
-  // kiosk in Proton's own window (lib/humanCheck.js). Last, the account's calendars are picked
-  // and given to people.
+  // Sign in to a calendar account (Figma "Sign in / 1 choose service" to "12 icloud").
+  //   Proton   email and password, then maybe a 2FA code or a human check. Proton's check page
+  //            won't load inside openCal, so it is solved on a phone through a QR code, or off
+  //            the kiosk in Proton's own window (lib/humanCheck.js).
+  //   Google   no sign-in: the steps to copy a calendar's secret address, then Paste a share link.
+  //   Outlook  no sign-in either: the steps to publish a calendar and copy its ICS link. The
+  //            backend can sign in with a code (page 12 of the diagrams), but that needs openCal
+  //            registered with Microsoft, so the screen doesn't offer it.
+  //   iCloud   the Apple ID email and an app-specific password, never the Apple ID password.
+  // A password lives only in its field until Sign in, is sent once and the field is cleared at
+  // once, so it is never kept in the page, browser storage or the URL (docs/security.md). Last,
+  // the account's calendars are picked and given to people.
   import { onMount, tick } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import Toggle from '../components/Toggle.svelte';
@@ -13,12 +18,13 @@
   import PersonPicker from './PersonPicker.svelte';
   import Steps from './Steps.svelte';
   import {
-    addProtonCalendar,
+    addAccountCalendar,
     getAccountCalendars,
+    getAccounts,
+    icloudConnect,
     protonConnect,
     protonTwoFactor,
-    protonVerified,
-    updateSource
+    protonVerified
   } from '../lib/api.js';
   import { checkWays, isKiosk, openCheckWindow, qrCode } from '../lib/humanCheck.js';
   import { keyboardState } from '../lib/keyboardState.svelte.js';
@@ -27,18 +33,23 @@
     CODE_LENGTH,
     codeReady,
     deleteDigit,
+    LINK_STEPS,
     plainError,
+    serviceOf,
     SERVICES,
+    signingSteps,
     startPicks,
     typeDigit
   } from '../lib/signin.js';
 
-  // username: set when reconnecting an account, which skips the service list.
-  // ondone(added) runs once the calendars are added (or none were left to add).
-  let { people, personId = null, sources = [], username: knownName = '', onback, onclose, ondone } = $props();
+  // account: set when reconnecting, which skips the service list and fills in the name.
+  // onsharelink: Google's Paste the link. ondone(added) runs once the calendars are added.
+  let { people, personId = null, sources = [], account = null, onback, onclose, onsharelink, ondone } = $props();
 
-  // 'service', 'password', 'signing', 'verify', 'code' or 'pick'.
+  // 'service', 'password', 'signing', 'verify', 'code', 'link', 'icloud' or 'pick'.
   let screen = $state('service');
+  // Which service: 'proton' or 'icloud' to sign in, 'google' or 'outlook' for the link steps.
+  let service = $state('proton');
   let username = $state('');
   let password = $state('');
   let showPassword = $state(false);
@@ -50,10 +61,11 @@
   let accountId = null;
   let picks = $state([]);
   let writable = $state(false);
-  // Which steps of "Signing in" are done: 0 while the password is checked, 2 while calendars load.
+  // How many steps of "Signing in" are done.
   let progress = $state(0);
 
   let signedInAs = $state('');
+  let serviceName = $derived(SERVICES.find((s) => s.key === service)?.name ?? 'Proton');
   let chosen = $derived(picks.filter((p) => p.on));
   let verifyHost = $derived.by(() => {
     try {
@@ -64,29 +76,32 @@
   });
   let ways = checkWays({ kiosk: isKiosk(typeof location === 'undefined' ? '' : location.search) });
   let qr = $derived(verifyUrl ? qrCode(verifyUrl) : null);
-  let signingSteps = $derived(
-    [
-      ['password', 'Password checked', 'Checking your password'],
-      ['unlock', 'Calendars unlocked', 'Unlocking your calendars'],
-      ['find', 'Calendars found', 'Finding your calendars']
-    ].map(([key, done, doing], i) => ({
-      key,
-      state: i < progress ? 'done' : i === progress ? 'active' : 'waiting',
-      words: i < progress ? done : doing
-    }))
-  );
+  let linkSteps = $derived(LINK_STEPS[service]);
+  let steps = $derived(signingSteps(service, progress));
 
   async function focus(id) {
     await tick();
     document.getElementById(id)?.focus();
   }
 
-  function choose(service) {
-    if (!service.ready) return;
+  function choose(key) {
     problem = '';
-    screen = 'password';
-    focus(username ? 'proton-password' : 'proton-username');
+    service = key;
+    if (LINK_STEPS[key]) {
+      screen = 'link';
+      return;
+    }
+    screen = key === 'icloud' ? 'icloud' : 'password';
+    focus(key === 'icloud' ? (username ? 'icloud-password' : 'icloud-email') : username ? 'proton-password' : 'proton-username');
   }
+
+  function toServices() {
+    screen = 'service';
+    problem = '';
+    password = '';
+  }
+
+  // ---------- Proton
 
   async function signIn(e) {
     e.preventDefault();
@@ -123,21 +138,6 @@
     } else {
       verifyUrl = result.verify_url ?? '';
       screen = 'verify';
-    }
-  }
-
-  async function loadCalendars() {
-    screen = 'signing';
-    progress = 2;
-    try {
-      const calendars = await getAccountCalendars(accountId);
-      picks = startPicks(calendars, people, personId, sources, accountId);
-      if (picks.length === 0) return ondone([]);
-      progress = 3;
-      screen = 'pick';
-    } catch (error) {
-      screen = 'password';
-      problem = plainError(error);
     }
   }
 
@@ -180,6 +180,53 @@
     }
   }
 
+  // ---------- iCloud
+
+  async function signInICloud(e) {
+    e.preventDefault();
+    if (busy || !username.trim() || !password) return;
+    const secret = password;
+    password = '';
+    showPassword = false;
+    problem = '';
+    busy = true;
+    progress = 0;
+    screen = 'signing';
+    try {
+      const result = await icloudConnect(username.trim(), secret);
+      accountId = result.account_id;
+      signedInAs = username.trim();
+      progress = 1;
+      await loadCalendars();
+    } catch (error) {
+      screen = 'icloud';
+      problem =
+        error.status === 401
+          ? 'Apple didn’t accept that. Check the email, and use an app-specific password.'
+          : plainError(error);
+      focus('icloud-password');
+    } finally {
+      busy = false;
+    }
+  }
+
+  // ---------- every service
+
+  async function loadCalendars() {
+    screen = 'signing';
+    progress = service === 'proton' ? 2 : 1;
+    try {
+      const calendars = await getAccountCalendars(accountId);
+      picks = startPicks(calendars, people, personId, sources, accountId);
+      if (picks.length === 0) return ondone([]);
+      progress += 1;
+      screen = 'pick';
+    } catch (error) {
+      screen = service === 'icloud' ? 'icloud' : 'password';
+      problem = plainError(error);
+    }
+  }
+
   async function addCalendars() {
     if (busy || !chosen.length) return;
     busy = true;
@@ -187,15 +234,15 @@
     const added = [];
     try {
       for (const pick of chosen) {
-        const source = await addProtonCalendar({
+        const source = await addAccountCalendar({
           account_id: accountId,
           calendar_id: pick.id,
           person_id: pick.person,
-          name: pick.name
+          name: pick.name,
+          writable: writable && pick.canWrite
         });
         added.push(source);
         picks = picks.map((p) => (p.id === pick.id ? { ...p, on: false, added: true } : p));
-        if (writable && source.can_write) await updateSource(source.id, { writable: true });
       }
       ondone(added);
     } catch (error) {
@@ -211,10 +258,9 @@
   }
 
   onMount(() => {
-    if (knownName) {
-      username = knownName;
-      screen = 'password';
-      focus('proton-password');
+    if (account) {
+      username = account.label ?? '';
+      choose(serviceOf(account));
     }
     return () => {
       password = '';
@@ -233,21 +279,96 @@
     lead="Sign in once and openCal keeps your events up to date. You can add more accounts later in Settings."
   >
     {#snippet hint()}<Icon name="private" size={20} />openCal never keeps your account password.{/snippet}
-    {#each SERVICES as service (service.key)}
-      <button class="service" disabled={!service.ready} onclick={() => choose(service)}>
+    {#each SERVICES as item (item.key)}
+      <button class="service" disabled={!item.ready} onclick={() => choose(item.key)}>
         <span class="service-words">
-          <span class="service-name">{service.name}</span>
-          <span class="setting-hint">{service.ready ? service.note : `${service.note} Coming later.`}</span>
+          <span class="service-name">{item.name}</span>
+          <span class="setting-hint">{item.ready ? item.note : `${item.note} Coming later.`}</span>
         </span>
         <span class="chevron"><Icon name="forward" size={22} /></span>
       </button>
     {/each}
   </Flow>
+{:else if screen === 'link'}
+  <Flow
+    where="Add a calendar"
+    tag={linkSteps.name}
+    onback={account ? onback : toServices}
+    {onclose}
+    title={linkSteps.title}
+    lead={linkSteps.lead}
+  >
+    {#snippet hint()}<Icon name="private" size={20} />Keep the link private. Anyone who has it can see the calendar.{/snippet}
+    {#snippet actions()}
+      <button class="pill-button primary" onclick={onsharelink}>Paste the link</button>
+      <button class="pill-button" onclick={account ? onback : toServices}>Cancel</button>
+    {/snippet}
+    <div class="link-steps">
+      <span class="link-head">{linkSteps.head}</span>
+      {#each linkSteps.steps as words, i (i)}
+        <div class="link-step">
+          <span class="step-number">{i + 1}</span>
+          <span>{words}</span>
+        </div>
+      {/each}
+      <p class="link-note"><Icon name={linkSteps.noteIcon} size={18} />{linkSteps.note}</p>
+    </div>
+  </Flow>
+{:else if screen === 'icloud'}
+  <Flow
+    where="Add a calendar"
+    tag="iCloud"
+    onback={account ? onback : toServices}
+    {onclose}
+    title="Sign in to iCloud"
+    lead="Use an app-specific password, not your Apple ID password. Make one at account.apple.com under Sign-In and Security."
+  >
+    {#snippet hint()}<Icon name="private" size={20} />The app password is kept encrypted on this device.{/snippet}
+    <form class="signin-form" onsubmit={signInICloud}>
+      <div class="field">
+        <label class="field-label" for="icloud-email">Apple ID email</label>
+        <input
+          id="icloud-email"
+          class="field-input"
+          inputmode="email"
+          maxlength="200"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          bind:value={username}
+        />
+      </div>
+      <div class="field">
+        <label class="field-label" for="icloud-password">App-specific password</label>
+        <div class="secret">
+          <input
+            id="icloud-password"
+            class="field-input"
+            class:wrong={!!problem}
+            type={showPassword ? 'text' : 'password'}
+            maxlength="100"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            data-keyboard-action="Sign in"
+            bind:value={password}
+          />
+          <button type="button" class="show" onpointerdown={(e) => e.preventDefault()} onclick={() => (showPassword = !showPassword)}>
+            {showPassword ? 'Hide' : 'Show'}
+          </button>
+        </div>
+        {#if problem}<p class="problem-text wrong-line" role="alert"><Icon name="problem" size={18} />{problem}</p>{/if}
+      </div>
+      {#if !keyboardState.up}
+        <button class="pill-button primary sign-in" type="submit" disabled={busy || !username.trim() || !password}>Sign in</button>
+      {/if}
+    </form>
+  </Flow>
 {:else if screen === 'password'}
   <Flow
     where="Add a calendar"
     tag="Proton"
-    onback={knownName ? onback : () => ((screen = 'service'), (problem = ''))}
+    onback={account ? onback : toServices}
     {onclose}
     title="Sign in to Proton"
     lead="Use the Proton account that has your calendars. openCal uses your password once to sign in, then forgets it."
@@ -295,12 +416,20 @@
 {:else if screen === 'signing'}
   <Flow
     where="Add a calendar"
-    tag="Proton"
+    tag={serviceName}
     title="Signing in"
-    lead="openCal is opening your Proton calendars. Proton keeps them encrypted, so this takes a few seconds."
+    lead={service === 'proton'
+      ? 'openCal is opening your Proton calendars. Proton keeps them encrypted, so this takes a few seconds.'
+      : `openCal is finding your ${serviceName} calendars.`}
   >
-    {#snippet hint()}<Icon name="private" size={20} />openCal forgets your password when this finishes.{/snippet}
-    <Steps steps={signingSteps} />
+    {#snippet hint()}
+      <Icon name="private" size={20} />{service === 'proton'
+        ? 'openCal forgets your password when this finishes.'
+        : service === 'icloud'
+          ? 'The app password is kept encrypted on this device.'
+          : ''}
+    {/snippet}
+    <Steps {steps} />
   </Flow>
 {:else if screen === 'verify'}
   <Flow
@@ -369,7 +498,7 @@
 {:else}
   <Flow
     where="Add a calendar"
-    tag="Proton"
+    tag={serviceName}
     {onclose}
     title="Choose calendars to show"
     lead="Tap a person to say whose calendar it is. Their color goes on every event from it."
@@ -414,6 +543,60 @@
 {/if}
 
 <style>
+  .link-steps {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    border-radius: 24px;
+    background: var(--theme-surface);
+  }
+
+  .link-head {
+    padding: 18px 16px;
+    color: var(--theme-muted);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .link-step {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 72px;
+    padding: 0 16px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .step-number {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--theme-raised);
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .link-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 14px 16px;
+    color: var(--theme-muted);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 22px;
+  }
+
+  .link-note :global(svg) {
+    flex: none;
+    margin-top: 2px;
+  }
+
   .service {
     flex: none;
     display: flex;

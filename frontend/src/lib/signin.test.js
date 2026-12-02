@@ -1,9 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { addLabel, codeReady, deleteDigit, plainError, SERVICES, startPicks, typeDigit } from './signin.js';
+import {
+  addLabel,
+  codeReady,
+  deleteDigit,
+  LINK_STEPS,
+  plainError,
+  serviceOf,
+  SERVICES,
+  signingSteps,
+  startPicks,
+  typeDigit
+} from './signin.js';
 
 describe('sign in', () => {
-  it('only Proton works for now', () => {
-    expect(SERVICES.filter((s) => s.ready).map((s) => s.key)).toEqual(['proton']);
+  it('every service can be picked, and Google says it is a share link', () => {
+    expect(SERVICES.filter((s) => s.ready).map((s) => s.key)).toEqual(['proton', 'google', 'outlook', 'icloud']);
+    expect(SERVICES.find((s) => s.key === 'google').note).toMatch(/share link\. Read only/);
+  });
+
+  it('reconnects an account on its own service', () => {
+    expect(serviceOf({ provider: 'microsoft' })).toBe('outlook');
+    expect(serviceOf({ provider: 'icloud' })).toBe('icloud');
+    expect(serviceOf({ provider: 'proton' })).toBe('proton');
+    expect(serviceOf(null)).toBe('proton');
+  });
+
+  it('adds Google and Outlook by their share link', () => {
+    expect(Object.keys(LINK_STEPS)).toEqual(['google', 'outlook']);
+    expect(SERVICES.find((s) => s.key === 'outlook').note).toMatch(/share link\. Read only/);
+    expect(LINK_STEPS.outlook.steps[2]).toBe('Copy the ICS link, not the HTML one');
+    for (const service of Object.values(LINK_STEPS)) {
+      expect(service.steps.at(-1)).toBe('Back here, tap Paste the link and add it');
+    }
+  });
+
+  it('has fewer signing in steps when there is nothing to unlock', () => {
+    expect(signingSteps('proton', 2).map((s) => s.state)).toEqual(['done', 'done', 'active']);
+    expect(signingSteps('icloud', 1).map((s) => s.words)).toEqual(['Signed in', 'Finding your calendars']);
   });
 
   it('types a 6 digit code on the pad', () => {
@@ -28,11 +61,16 @@ describe('sign in', () => {
     ];
     const people = [{ id: 1 }, { id: 2 }];
     expect(startPicks(calendars, people, 2)).toEqual([
-      { id: 'a', name: 'Alex', color: '#2F6FEB', on: true, person: 2 },
-      { id: 'w', name: 'Work', color: null, on: true, person: 2 }
+      { id: 'a', name: 'Alex', color: '#2F6FEB', canWrite: true, on: true, person: 2 },
+      { id: 'w', name: 'Work', color: null, canWrite: true, on: true, person: 2 }
     ]);
     expect(startPicks(calendars, people, null)[0].person).toBe(1);
     expect(startPicks(calendars, [], null)[0].person).toBeNull();
+  });
+
+  it('remembers which calendars the service lets openCal change', () => {
+    const picks = startPicks([{ id: 'h', name: 'Holidays', can_write: false }, { id: 'c', name: 'Calendar', can_write: true }], [], null);
+    expect(picks.map((p) => p.canWrite)).toEqual([false, true]);
   });
 
   it('leaves out calendars this account already shows', () => {

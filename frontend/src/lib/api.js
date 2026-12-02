@@ -131,7 +131,13 @@ export const protonTwoFactor = (attemptId, code, fetcher) =>
 export const protonVerified = (attemptId, fetcher) =>
   send('POST', `/api/accounts/proton/connect/${encodeURIComponent(attemptId)}/verify`, {}, fetcher, SLOW_MS);
 
-/** The calendars a signed in account can see: `[{id, name, color}]`. */
+// ---------- iCloud sign-in
+
+/** Sign in to iCloud with an app-specific password. Answers `{state, account_id}`, or 401. */
+export const icloudConnect = (appleId, appPassword, fetcher) =>
+  send('POST', '/api/accounts/icloud/connect', { apple_id: appleId, app_password: appPassword }, fetcher, SLOW_MS);
+
+/** The calendars a signed in account can see: `[{id, name, color, can_write}]`. */
 export async function getAccountCalendars(accountId, fetcher = fetch) {
   const path = `/api/accounts/${encodeURIComponent(accountId)}/calendars`;
   const response = await fetcher(path, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SLOW_MS) });
@@ -139,8 +145,8 @@ export async function getAccountCalendars(accountId, fetcher = fetch) {
   return response.json();
 }
 
-/** Add one Proton calendar: `{account_id, calendar_id, person_id, name}`. */
-export const addProtonCalendar = (body, fetcher) => send('POST', '/api/sources', body, fetcher, SLOW_MS);
+/** Add one calendar from a signed-in account: `{account_id, calendar_id, person_id, name, writable}`. */
+export const addAccountCalendar = (body, fetcher) => send('POST', '/api/sources', body, fetcher, SLOW_MS);
 
 // "2026-11-29T08:00:00Z": the UTC time of a local midnight, without milliseconds.
 const utc = (date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');

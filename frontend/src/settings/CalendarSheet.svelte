@@ -38,13 +38,17 @@
   const READ_ONLY = {
     'Share link': 'A share link can only be read.',
     File: 'An imported file can only be read.',
-    Proton: 'openCal can only edit Proton calendars you signed in to.'
+    Proton: 'openCal can only edit Proton calendars you signed in to.',
+    Outlook: 'openCal can only edit Outlook calendars you signed in to.',
+    iCloud: 'openCal can only edit iCloud calendars you signed in to.'
   };
 
   const LEAVES = {
     'Share link': 'Nothing changes in the calendar the link points to.',
     File: 'Its events leave the wall with it.',
-    Proton: 'Nothing changes in Proton.'
+    Proton: 'Nothing changes in Proton.',
+    Outlook: 'Nothing changes in Outlook.',
+    iCloud: 'Nothing changes in iCloud.'
   };
 </script>
 
