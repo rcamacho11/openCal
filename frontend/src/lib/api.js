@@ -21,18 +21,66 @@ export const getSources = (fetcher) => getJSON('/api/sources', fetcher);
 export const getSettings = (fetcher) => getJSON('/api/settings', fetcher);
 export const getPeople = (fetcher) => getJSON('/api/people', fetcher);
 
-/** Show or hide a person's events. Saved on the server, so it survives a reboot. */
-export async function setPersonVisible(id, visible, fetcher = fetch) {
-  const path = `/api/people/${encodeURIComponent(id)}`;
+// A plain message for a failed change: the server's own words when it sent some, since they are
+// written for people and never quote the value sent (docs/api.md, Errors).
+const FAILED = 'openCal could not save that. Try again.';
+
+async function failure(path, response) {
+  let detail = null;
+  try {
+    detail = (await response.json())?.detail;
+  } catch {
+    // No JSON body.
+  }
+  const error = new Error(typeof detail === 'string' && detail ? detail : FAILED);
+  error.status = response.status;
+  error.path = path;
+  return error;
+}
+
+/** POST, PATCH, PUT or DELETE with a JSON body. Returns the answer, or null for 204. */
+export async function send(method, path, body, fetcher = fetch) {
   const response = await fetcher(path, {
-    method: 'PATCH',
+    method,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ visible }),
+    body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });
-  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
-  return response.json();
+  if (!response.ok) throw await failure(path, response);
+  return response.status === 204 ? null : response.json();
 }
+
+const personPath = (id) => `/api/people/${encodeURIComponent(id)}`;
+const sourcePath = (id) => `/api/sources/${encodeURIComponent(id)}`;
+
+export const getAccounts = (fetcher) => getJSON('/api/accounts', fetcher);
+
+/** Show or hide a person's events. Saved on the server, so it survives a reboot. */
+export const setPersonVisible = (id, visible, fetcher) => send('PATCH', personPath(id), { visible }, fetcher);
+
+/** Add a person: { name, color }. */
+export const addPerson = (person, fetcher) => send('POST', '/api/people', person, fetcher);
+
+/** Change a person: name, color, avatar or sort_order. */
+export const updatePerson = (id, changes, fetcher) => send('PATCH', personPath(id), changes, fetcher);
+
+/** Remove a person. Their calendars stay, with no one assigned. */
+export const removePerson = (id, fetcher) => send('DELETE', personPath(id), undefined, fetcher);
+
+/** Add a share link: { name, url, person_id }. The server syncs it right away. */
+export const addShareLink = (source, fetcher) => send('POST', '/api/sources', source, fetcher);
+
+/** Change a calendar: name, person_id, color_override, enabled, writable, or a new url. */
+export const updateSource = (id, changes, fetcher) => send('PATCH', sourcePath(id), changes, fetcher);
+
+/** Remove a calendar and its events from openCal. */
+export const removeSource = (id, fetcher) => send('DELETE', sourcePath(id), undefined, fetcher);
+
+/** Wake the sync loop so every calendar is checked now. */
+export const syncNow = (fetcher) => send('POST', '/api/sync', {}, fetcher);
+
+/** Replace the settings. Send them all, since PUT replaces. */
+export const saveSettings = (settings, fetcher) => send('PUT', '/api/settings', settings, fetcher);
 
 // "2026-11-29T08:00:00Z": the UTC time of a local midnight, without milliseconds.
 const utc = (date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
