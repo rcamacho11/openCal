@@ -1,0 +1,40 @@
+// Fetch wrappers for docs/api.md, and the polling the shell runs.
+
+const TIMEOUT_MS = 10_000;
+
+export const STATUS_EVERY_MS = 30_000;
+export const THEME_EVERY_MS = 60_000;
+
+// Any failure (no answer, a timeout, a proxy error) throws, so callers can show "Offline".
+export async function getJSON(path, fetcher = fetch) {
+  const response = await fetcher(path, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(TIMEOUT_MS)
+  });
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+  return response.json();
+}
+
+export const getStatus = (fetcher) => getJSON('/api/status', fetcher);
+export const getTheme = (fetcher) => getJSON('/api/theme', fetcher);
+export const getSources = (fetcher) => getJSON('/api/sources', fetcher);
+export const getSettings = (fetcher) => getJSON('/api/settings', fetcher);
+
+// Runs task now and then every `ms`, never two at once. Returns a stop function.
+export function poll(task, ms) {
+  let timer = null;
+  let stopped = false;
+  async function tick() {
+    try {
+      await task();
+    } catch {
+      // The task shows its own failure. Keep polling so the screen recovers.
+    }
+    if (!stopped) timer = setTimeout(tick, ms);
+  }
+  tick();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
