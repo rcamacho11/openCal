@@ -108,10 +108,31 @@ export function rowStatus(source, now = new Date()) {
   return { tone: 'muted', words: 'Syncing…' };
 }
 
+// The backend's exact words when Google refuses a calendar's public address (share_link.py).
+// The screen never shows the server's words, only its own for the ones it knows.
+const GOOGLE_NOT_PUBLIC = "Google says this calendar isn't public";
+
+/** Whether a pasted link is Google's public address, which only works for a public calendar. */
+export function googlePublic(link) {
+  try {
+    const url = new URL(link.trim().replace(/^webcal:\/\//i, 'https://'));
+    return url.hostname.toLowerCase() === 'calendar.google.com' && url.pathname.includes('/public/');
+  } catch {
+    return false;
+  }
+}
+
 /** The longer status at the top of a calendar's sheet: { tone, words }. */
 export function sheetStatus(source, now = new Date()) {
   const row = rowStatus(source, now);
   if (!source.enabled || source.account_status === 'reconnect_needed') return row;
+  if (source.last_error === GOOGLE_NOT_PUBLIC) {
+    return {
+      tone: 'error',
+      words:
+        'Google says this calendar isn’t public, so openCal can’t read it. Replace the link with its Secret address in iCal format, or the link you subscribed with.'
+    };
+  }
   if (source.last_error) {
     const what = isLink(source) ? 'this link' : 'this calendar';
     const since = source.last_synced_at
