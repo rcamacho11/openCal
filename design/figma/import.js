@@ -236,7 +236,7 @@ function nameFrame(name, ctx) {
 // ---------- run ----------
 
 await start();
-figma.currentPage.children.filter(function (n) { return n.name.indexOf('Import /') === 0; }).forEach(function (n) { n.remove(); });
+removePrefix('Import /');
 
 var steps = [
   ['plug-in', plugInFrame],
@@ -253,7 +253,7 @@ steps.forEach(function (s, i) {
   frames.push(l, d);
   outs.push([l, 'import-' + s[0] + '-light.png'], [d, 'import-' + s[0] + '-dark.png']);
 });
-place(frames, bottomOfOthers('Import /'));
 var saved = await exportAll(outs);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };

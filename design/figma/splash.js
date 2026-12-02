@@ -96,15 +96,15 @@ function firstRunFrame(name, ctx) {
 await start();
 
 var frames = [
-  splashFrame('Start / splash, light', LIGHT_CTX),
-  splashFrame('Start / splash, dark', DARK_CTX),
-  firstRunFrame('Start / first run, light', LIGHT_CTX),
-  firstRunFrame('Start / first run, dark', DARK_CTX)
+  splashFrame('Start / 1 splash, light', LIGHT_CTX),
+  splashFrame('Start / 1 splash, dark', DARK_CTX),
+  firstRunFrame('Start / 2 first run, light', LIGHT_CTX),
+  firstRunFrame('Start / 2 first run, dark', DARK_CTX)
 ];
-place(frames, bottomOfOthers('Start /'));
 var saved = await exportAll([
   [frames[0], 'splash-light.png'], [frames[1], 'splash-dark.png'],
   [frames[2], 'first-run-light.png'], [frames[3], 'first-run-dark.png']
 ]);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };

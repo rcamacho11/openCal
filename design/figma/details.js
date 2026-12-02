@@ -108,7 +108,7 @@ function sheet(ev, ctx) {
 
 function detailsFrame(name, weekName, ev, ctx) {
   removeNode(name);
-  var week = figma.currentPage.findOne(function (n) { return n.name === weekName && n.parent === figma.currentPage; });
+  var week = findScreen(weekName);
   if (!week) throw new Error('No frame "' + weekName + '". Run week.js first.');
   var f = week.clone();
   f.name = name;
@@ -138,15 +138,15 @@ function detailsFrame(name, weekName, ev, ctx) {
 await start();
 
 var frames = [
-  detailsFrame('Event details / light', 'Week view / light', EVENTS.writable, LIGHT_CTX),
-  detailsFrame('Event details / dark', 'Week view / dark', EVENTS.writable, DARK_CTX),
-  detailsFrame('Event details / read only, light', 'Week view / light', EVENTS.readOnly, LIGHT_CTX),
-  detailsFrame('Event details / read only, dark', 'Week view / dark', EVENTS.readOnly, DARK_CTX)
+  detailsFrame('Event details / 1 editable, light', 'Main view / 1 week, light', EVENTS.writable, LIGHT_CTX),
+  detailsFrame('Event details / 1 editable, dark', 'Main view / 1 week, dark', EVENTS.writable, DARK_CTX),
+  detailsFrame('Event details / 2 read only, light', 'Main view / 1 week, light', EVENTS.readOnly, LIGHT_CTX),
+  detailsFrame('Event details / 2 read only, dark', 'Main view / 1 week, dark', EVENTS.readOnly, DARK_CTX)
 ];
-place(frames, bottomOfOthers('Event details'));
 var saved = await exportAll([
   [frames[0], 'event-details-light.png'], [frames[1], 'event-details-dark.png'],
   [frames[2], 'event-details-read-only-light.png'], [frames[3], 'event-details-read-only-dark.png']
 ]);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };
