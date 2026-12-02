@@ -1,8 +1,10 @@
 <script>
-  // The search panel under the header (Figma "Search"). It asks the server a moment after the
+  // The search panel under the header (Figma "Search"). It slides open and pushes the view below
+  // it down: down to the keyboard while that is up, 380 px after Done. It asks the server a moment after the
   // last key, shows examples before anything is typed, results grouped into coming up and
   // earlier, a "Go to" row when the words name a day, or a plain line when nothing matches.
   // Touches here keep the focus in the field, so the keyboard stays up until Done.
+  import { slide } from 'svelte/transition';
   import Bubble from './Bubble.svelte';
   import Icon from './Icon.svelte';
   import { searchEvents } from '../lib/api.js';
@@ -47,9 +49,17 @@
   function hold(e) {
     e.preventDefault();
   }
+
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 </script>
 
-<div class="results" role="region" aria-label="Search results" onpointerdown={hold}>
+<div
+  class="results"
+  role="region"
+  aria-label="Search results"
+  onpointerdown={hold}
+  transition:slide|global={{ duration: still ? 0 : 250 }}
+>
   {#if !typed}
     <div class="message">
       <p class="lead">Type a name, place, person, day, date or time.</p>
@@ -103,8 +113,9 @@
 
 <style>
   .results {
-    flex: 1;
-    min-height: 0;
+    flex: none;
+    height: 380px;
+    margin-bottom: 16px;
     overflow-y: auto;
     overscroll-behavior: contain;
     display: flex;
@@ -113,6 +124,18 @@
     padding: 12px;
     border-radius: 20px;
     background: var(--theme-surface);
+    transition: height 250ms ease-out;
+  }
+
+  /* With the keyboard up the panel ends 16 px above it. */
+  :global(html.keyboard-up) .results {
+    height: calc(100% - var(--keyboard-height) + 8px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .results {
+      transition: none;
+    }
   }
 
   .message {

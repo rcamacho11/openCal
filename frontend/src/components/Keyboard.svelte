@@ -4,7 +4,8 @@
   // focus, so the field keeps its caret. Each key writes into the field and sends an `input`
   // event, so `bind:value` sees it like normal typing. Next moves to the next field in the form,
   // Done closes the keyboard. While it is up, --keyboard-height and --keyboard-space tell the
-  // screen how much room it takes. Nothing typed is kept or logged here.
+  // screen how much room it takes, and <html> has the keyboard-up class. Nothing typed is kept
+  // or logged here.
   import { onMount } from 'svelte';
   import {
     KEYBOARD_HEIGHT,
@@ -88,6 +89,7 @@
 
   $effect(() => {
     const root = document.documentElement.style;
+    document.documentElement.classList.toggle('keyboard-up', !!target);
     if (target) {
       root.setProperty('--keyboard-height', `${KEYBOARD_HEIGHT}px`);
       root.setProperty('--keyboard-space', `${KEYBOARD_HEIGHT + 16}px`);

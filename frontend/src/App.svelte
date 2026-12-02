@@ -71,9 +71,11 @@
   let anchor = $state(new Date());
   // The event whose details sheet is open, or null.
   let picked = $state(null);
-  // Search turns the header tools into a field and the calendar into results.
+  // Search grows the search button into a pill and slides the calendar down under the results.
   let searching = $state(false);
   let query = $state('');
+  // The event a search result opened. Closing its sheet outlines it on the calendar.
+  let foundAfter = null;
 
   let sync = $derived(syncStatus({ online, status, sources, refreshMinutes, now }));
   let week = $derived(weekRange(anchor, weekStart));
@@ -125,6 +127,7 @@
     screen = 'calendar';
     closeSearch();
     clearFound();
+    foundAfter = null;
   }
 
   function openSearch() {
@@ -138,11 +141,19 @@
     query = '';
   }
 
-  // A result keeps the view in use and moves it to the event's day, with the event outlined.
+  // A result keeps the view in use, moves it to the event's day and opens its details. When the
+  // sheet closes, the event is outlined for a few seconds so it is easy to spot.
   function goToEvent(event) {
     closeSearch();
     anchor = eventDay(event);
-    showFound(event.id, FOUND_MS);
+    picked = event;
+    foundAfter = event.id;
+  }
+
+  function closeDetails() {
+    picked = null;
+    if (foundAfter != null) showFound(foundAfter, FOUND_MS);
+    foundAfter = null;
   }
 
   // The "Go to" row for a day, month or year: the view in use, moved there.
@@ -259,7 +270,7 @@
   });
 </script>
 
-<main>
+<main class:searching>
   {#if screen === 'settings'}
     <Settings
       bind:tab={settingsTab}
@@ -302,61 +313,64 @@
       onsettings={() => openSettings()}
       onstatus={openFailing}
     />
-    {#if searching}
-      <SearchResults
-        {query}
-        {now}
-        {people}
-        {hidden}
-        ontry={(example) => (query = example)}
-        onpick={goToEvent}
-        ongoto={goToDay}
-      />
-    {:else}
-      <Toolbar
-        {title}
-        {people}
-        onback={() => move(-1)}
-        ontoday={() => (anchor = new Date())}
-        onforward={() => move(1)}
-        ontoggleperson={togglePerson}
-      />
-      {#if view === 'Day'}
-        <DayView
-          day={startOfDay(anchor)}
+    <div class="stage">
+      {#if searching}
+        <SearchResults
+          {query}
           {now}
-          {version}
           {people}
           {hidden}
-          onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-          onpick={(event) => (picked = event)}
-        />
-      {:else if view === 'Month'}
-        <MonthView
-          range={month}
-          month={anchor}
-          {now}
-          {version}
-          {hidden}
-          onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-          onopen={openWeek}
-          onmore={openDay}
-          onpick={(event) => (picked = event)}
-        />
-      {:else}
-        <WeekView
-          days={week.days}
-          {now}
-          {version}
-          {hidden}
-          onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-          onmore={openDay}
-          onpick={(event) => (picked = event)}
+          ontry={(example) => (query = example)}
+          onpick={goToEvent}
+          ongoto={goToDay}
         />
       {/if}
-    {/if}
+      <div class="calendar">
+        <Toolbar
+          {title}
+          {people}
+          onback={() => move(-1)}
+          ontoday={() => (anchor = new Date())}
+          onforward={() => move(1)}
+          ontoggleperson={togglePerson}
+        />
+        {#if view === 'Day'}
+          <DayView
+            day={startOfDay(anchor)}
+            {now}
+            {version}
+            {people}
+            {hidden}
+            onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+            onpick={(event) => (picked = event)}
+          />
+        {:else if view === 'Month'}
+          <MonthView
+            range={month}
+            month={anchor}
+            {now}
+            {version}
+            {hidden}
+            onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+            onopen={openWeek}
+            onmore={openDay}
+            onpick={(event) => (picked = event)}
+          />
+        {:else}
+          <WeekView
+            days={week.days}
+            {now}
+            {version}
+            {hidden}
+            onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+            onmore={openDay}
+            onpick={(event) => (picked = event)}
+          />
+        {/if}
+      </div>
+    </div>
     {#if picked}
-      <EventDetails event={picked} {people} {sources} onclose={() => (picked = null)} />
+      <EventDetails event={picked} {people} {sources} onclose={closeDetails} />
     {/if}
   {/if}
 </main>
@@ -369,5 +383,28 @@
     flex-direction: column;
     gap: 16px;
     padding: 24px 28px var(--keyboard-space, 24px);
+    overflow: hidden;
+  }
+
+  /* The search keyboard covers the calendar instead of squeezing it. */
+  main.searching {
+    padding-bottom: 24px;
+  }
+
+  /* Holds the search results and the calendar. The calendar keeps the stage's full height, so
+     opening the results slides it down and out of the bottom instead of squeezing it. */
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .calendar {
+    flex: none;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 </style>

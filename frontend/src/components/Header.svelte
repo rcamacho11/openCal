@@ -1,8 +1,8 @@
 <script>
   // The header from the week view frame: clock, today's date and sync status on the left,
-  // search, the view switch, theme and settings buttons on the right. While searching, those
-  // tools become the search field and a close button (Figma "Search"). The theme button goes round Auto,
-  // Light and Dark, and shows the one in use. When a calendar can't be reached, tapping the date
+  // search, the view switch, theme and settings buttons on the right. While searching, the search
+  // button grows leftwards into a pill with the field and a close button, and the rest stays put
+  // (Figma "Search"). The theme button goes round Auto, Light and Dark, and shows the one in use. When a calendar can't be reached, tapping the date
   // and status opens settings (docs/ui-ux.md, States).
   import Icon from './Icon.svelte';
   import SyncStatus from './SyncStatus.svelte';
@@ -57,50 +57,52 @@
     {/if}
   </div>
 
-  {#if searching}
-    <div class="search-field">
-      <Icon name="search" />
-      <input
-        type="text"
-        aria-label="Search"
-        placeholder="Search events, people, places or days"
-        maxlength="100"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        enterkeyhint="done"
-        bind:value={query}
-        use:focus
-      />
+  <div class="tools">
+    <div class="search" class:open={searching}>
+      {#if searching}
+        <span class="search-icon"><Icon name="search" size={22} /></span>
+        <input
+          type="text"
+          aria-label="Search"
+          placeholder="Search events, people, places"
+          maxlength="100"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="done"
+          bind:value={query}
+          use:focus
+        />
+        <button class="close" aria-label="Close search" onclick={onclosesearch}>
+          <span class="close-circle"><Icon name="close" size={18} /></span>
+        </button>
+      {:else}
+        <button class="search-button" aria-label="Search" onclick={onsearch}><Icon name="search" /></button>
+      {/if}
     </div>
-    <button class="icon-button" aria-label="Close search" onclick={onclosesearch}><Icon name="close" /></button>
-  {:else}
-    <div class="tools">
-      <button class="icon-button" aria-label="Search" onclick={onsearch}><Icon name="search" /></button>
-      <div class="view-switch" role="group" aria-label="View">
-        {#each ['Day', 'Week', 'Month'] as label}
-          <button
-            class:on={label === view}
-            aria-pressed={label === view}
-            onclick={() => onview?.(label)}>{label}</button
-          >
-        {/each}
-      </div>
-      <button class="icon-button" aria-label={themeButton[1]} onclick={ontheme}><Icon name={themeButton[0]} /></button>
-      <button class="icon-button" aria-label="Settings" onclick={onsettings}><Icon name="settings" /></button>
+    <div class="view-switch" role="group" aria-label="View">
+      {#each ['Day', 'Week', 'Month'] as label}
+        <button
+          class:on={label === view}
+          aria-pressed={label === view}
+          onclick={() => onview?.(label)}>{label}</button
+        >
+      {/each}
     </div>
-  {/if}
+    <button class="icon-button" aria-label={themeButton[1]} onclick={ontheme}><Icon name={themeButton[0]} /></button>
+    <button class="icon-button" aria-label="Settings" onclick={onsettings}><Icon name="settings" /></button>
+  </div>
 </header>
 
 <style>
   header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 24px;
   }
 
   .clock-and-date {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -135,8 +137,11 @@
   }
 
   .tools {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 12px;
   }
 
@@ -163,39 +168,81 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   }
 
-  header:has(.search-field) {
-    gap: 24px;
-  }
-
-  .search-field {
-    flex: 1;
-    min-width: 0;
-    height: 56px;
+  /* The search button and the pill are one element, so it grows from the button's place. */
+  .search {
+    flex: 0 0 52px;
+    min-width: 52px;
+    height: 52px;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 0 18px;
-    border-radius: 14px;
+    border-radius: 26px;
+    background: var(--theme-raised);
+    overflow: hidden;
+    transition:
+      flex-grow 250ms ease-out,
+      background-color 250ms ease-out;
+  }
+
+  .search.open {
+    flex-grow: 1;
+    padding: 0 2px 0 18px;
     background: var(--theme-surface);
     box-shadow: inset 0 0 0 2px var(--theme-accent);
+  }
+
+  .search-button {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+  }
+
+  .search-icon {
+    display: flex;
     color: var(--theme-muted);
   }
 
-  .search-field input {
+  .search input {
     flex: 1;
     min-width: 0;
     border: 0;
     outline: none;
     background: none;
     font: inherit;
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
     color: var(--theme-text);
     caret-color: var(--theme-accent);
   }
 
-  .search-field input::placeholder {
+  .search input::placeholder {
     color: var(--theme-muted);
+  }
+
+  /* 48 px to tap, 36 px to see. */
+  .close {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+  }
+
+  .close-circle {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--theme-raised);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .search {
+      transition: none;
+    }
   }
 
   .icon-button {
