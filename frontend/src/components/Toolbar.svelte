@@ -1,10 +1,13 @@
 <script>
   // The row under the header: back, "Today", forward and the range title, with the people bar
-  // on the right.
+  // on the right. The title has its own box between the buttons and the people bar, and when
+  // the view changes the old title slides out of it and the new one in, the same way as the
+  // calendar, so it never passes behind them (docs/ui-ux.md, Motion).
   import Icon from './Icon.svelte';
   import PeopleBar from './PeopleBar.svelte';
+  import { slidePane } from '../lib/viewSlide.js';
 
-  let { title, people, onback, ontoday, onforward, ontoggleperson } = $props();
+  let { title, view, step = () => 0, people, onback, ontoday, onforward, ontoggleperson } = $props();
 </script>
 
 <div class="toolbar">
@@ -12,7 +15,11 @@
     <button class="icon-button" aria-label="Back" onclick={onback}><Icon name="back" /></button>
     <button class="today" onclick={ontoday}>Today</button>
     <button class="icon-button" aria-label="Forward" onclick={onforward}><Icon name="forward" /></button>
-    <h1>{title}</h1>
+  </div>
+  <div class="title-box">
+    {#key view}
+      <h1 in:slidePane={{ step }} out:slidePane={{ step, out: true }}>{title}</h1>
+    {/key}
   </div>
   <PeopleBar {people} ontoggle={ontoggleperson} />
 </div>
@@ -50,9 +57,22 @@
     font-weight: 800;
   }
 
+  /* Old and new titles share one cell while they pass, and nothing outside the box shows. */
+  .title-box {
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+  }
+
   h1 {
-    margin: 0 0 0 16px;
+    grid-area: 1 / 1;
+    margin: 0;
+    padding-left: 8px;
     font-size: 28px;
     font-weight: 800;
+    white-space: nowrap;
   }
 </style>

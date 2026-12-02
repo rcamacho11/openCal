@@ -7,6 +7,7 @@
   import Icon from './Icon.svelte';
   import SyncStatus from './SyncStatus.svelte';
   import { clockParts, longDate } from '../lib/clock.js';
+  import { VIEWS, prefersReducedMotion, thumbTransition, viewStep } from '../lib/viewSlide.js';
 
   let {
     now,
@@ -29,6 +30,35 @@
   }
 
   let clock = $derived(clockParts(now));
+
+  // The view switch's thumb sits behind the chosen word, placed by its left and right edges.
+  // Picking another view stretches it toward the new word, which the leading edge reaches first
+  // (Figma "Main view / 6 view switch motion").
+  let viewSwitch = $state();
+  let segments = $state({});
+  let edges = $state(null);
+  let step = $state(0);
+  let shown = view;
+
+  function measure() {
+    const el = segments[view];
+    if (!el || !viewSwitch) return;
+    edges = { left: el.offsetLeft, right: viewSwitch.clientWidth - el.offsetLeft - el.offsetWidth };
+  }
+
+  $effect(() => {
+    step = viewStep(shown, view);
+    shown = view;
+    measure();
+  });
+
+  // Once the font has loaded the words have their real widths. Put the thumb there at once.
+  $effect(() => {
+    document.fonts?.ready.then(() => {
+      step = 0;
+      measure();
+    });
+  });
 
   const THEME = {
     auto: ['auto theme', 'Theme: Auto'],
@@ -80,9 +110,18 @@
         <button class="search-button" aria-label="Search" onclick={onsearch}><Icon name="search" /></button>
       {/if}
     </div>
-    <div class="view-switch" role="group" aria-label="View">
-      {#each ['Day', 'Week', 'Month'] as label}
+    <div class="view-switch" role="group" aria-label="View" bind:this={viewSwitch}>
+      {#if edges}
+        <span
+          class="thumb"
+          style:left="{edges.left}px"
+          style:right="{edges.right}px"
+          style:transition={thumbTransition(step, prefersReducedMotion())}
+        ></span>
+      {/if}
+      {#each VIEWS as label}
         <button
+          bind:this={segments[label]}
           class:on={label === view}
           aria-pressed={label === view}
           onclick={() => onview?.(label)}>{label}</button
@@ -146,6 +185,7 @@
   }
 
   .view-switch {
+    position: relative;
     display: flex;
     gap: 4px;
     padding: 4px;
@@ -153,7 +193,17 @@
     background: var(--theme-raised);
   }
 
+  .thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    border-radius: 999px;
+    background: var(--theme-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+
   .view-switch button {
+    position: relative;
     height: 44px;
     padding: 0 18px;
     border-radius: 999px;
@@ -163,9 +213,7 @@
   }
 
   .view-switch button.on {
-    background: var(--theme-surface);
     color: var(--theme-text);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   }
 
   /* The search button and the pill are one element, so it grows from the button's place. */
