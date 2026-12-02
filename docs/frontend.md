@@ -15,14 +15,18 @@ frontend/
     lib/api.js          # fetch wrappers for docs/api.md, and polling
     lib/clock.js        # header clock and date
     lib/dates.js        # week start, ranges, which events fall on which day
+    lib/swipe.js        # swipe left or right to move a week
     lib/syncStatus.js   # the dot color and words for the sync status
     lib/theme.js        # applies light or dark from /api/theme
     lib/tokens.css      # CSS variables, generated from the Figma tokens
+    lib/week.js         # range title, card colors and times, past cards, how many cards fit
     app.css             # base styles: font, page colors, theme fade
     views/DayView.svelte
     views/WeekView.svelte
     views/MonthView.svelte
     components/Header.svelte      # clock, date, sync status, view switch, theme and settings buttons
+    components/Toolbar.svelte     # back, Today, forward and the range title
+    components/DayColumn.svelte   # one day of the week view
     components/Icon.svelte        # the Figma icons as inline SVG
     components/PeopleBar.svelte
     components/EventCard.svelte
@@ -44,6 +48,8 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 - **Clock.** The clock and date turn over at the start of each minute, in the device's time zone.
 - **Sync status.** Offline wins over everything, then "Syncing…", then a calendar that could not be reached ("Could not reach Soccer club", or "Could not reach 2 calendars"), then a late sync, then "Synced 2 min ago". A sync is late after three missed checks, and never sooner than 15 minutes.
 - **Ranges.** Week view asks for 7 days, and month view for the 6-week grid. The server limits a request to 62 days.
+- **Week view.** Each day shows all-day pills first, then event cards by start time. A card shows its start time, or "Until 1:00 AM" on the day after an event that crossed midnight, or "All day" on a middle day of a long one. Cards on today that have ended show at 60%. What doesn't fit becomes "+N more". The arrows and a swipe move a week, and "Today" jumps back. The week starts on the day in `week_start` from `/api/settings`.
+- **Colors.** An event's `color` is a person color key or a calendar's `#rrggbb` override. A key uses the person dot and tint tokens, a hex color is mixed into a tint, and anything else (or no person) uses slate.
 - **Times.** Timed events arrive in UTC and are shown in the device's time zone. All-day events arrive as dates with an exclusive end.
 - **Idle.** After 2 minutes with no touch, the view jumps to today and any open sheet closes.
 - **Person filter.** Hidden people are saved on the server (`person.visible`), so the choice survives a reboot.
