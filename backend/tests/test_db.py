@@ -35,7 +35,7 @@ def _version(conn: sqlite3.Connection) -> int:
 
 
 def _tables(conn: sqlite3.Connection) -> set[str]:
-    rows = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    rows = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
     return {name for (name,) in rows}
 
 
@@ -259,3 +259,25 @@ def test_migration_002_keeps_accounts_and_sources(tmp_path: Path) -> None:
     assert conn.execute("SELECT status FROM account").fetchone()[0] == "ok"
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     conn.execute("INSERT INTO account (household_id, provider, label, auth_type) VALUES (1, 'ics', 'Files', 'file')")
+
+
+def test_migration_003_keeps_events_and_their_ids(tmp_path: Path) -> None:
+    """Rebuilding the event table for AUTOINCREMENT keeps every event, and new ids go past the old ones."""
+    path = tmp_path / "old.db"
+    conn = db.open_db(path)
+    for version, file in db.list_migrations(MIGRATIONS_DIR)[:2]:
+        conn.executescript(f"BEGIN;\n{file.read_text()}\n;PRAGMA user_version = {version};\nCOMMIT;")
+    conn.execute("INSERT INTO household (name) VALUES ('Home')")
+    conn.execute("INSERT INTO account (household_id, provider, label, auth_type) VALUES (1, 'ics', 'Files', 'file')")
+    conn.execute("INSERT INTO calendar_source (account_id, name, remote_ref) VALUES (1, 'Jo', 'x')")
+    conn.execute("INSERT INTO event (id, source_id, uid, title, all_day, starts_at, ends_at, range_start, range_end, remote_id) "
+                 "VALUES (7, 1, 'u', 'Dentist', 0, 'a', 'b', 'a', 'b', 'r1')")
+    conn.commit()
+
+    migrate(conn)
+
+    assert [tuple(r) for r in conn.execute("SELECT id, title, remote_id FROM event")] == [(7, "Dentist", "r1")]
+    conn.execute("DELETE FROM event")
+    conn.execute("INSERT INTO event (source_id, uid, title, all_day, starts_at, ends_at, range_start, range_end) "
+                 "VALUES (1, 'v', 'Piano', 0, 'a', 'b', 'a', 'b')")
+    assert conn.execute("SELECT id FROM event").fetchone()[0] == 8

@@ -155,6 +155,26 @@ def test_changed_data_replaces_events(syncer: Syncer, feed: FakeFeed, db_path: P
     assert syncer.version == 2
 
 
+def test_replaced_events_never_reuse_an_old_id(syncer: Syncer, feed: FakeFeed, db_path: Path) -> None:
+    """An id the screen still holds from before a sync must not now name a different event.
+
+    Found against real Proton (issue #21): after a sync, id 646 went from one
+    event to another, so a delete could have removed the wrong event.
+    """
+    source_id = _add_source(db_path)
+    feed.data = _ics("Dentist", "Piano")
+    _sync(syncer, source_id)
+    with db.connect(db_path) as conn:
+        old_ids = {r["id"] for r in conn.execute("SELECT id FROM event")}
+
+    feed.data = _ics("Soccer")
+    _sync(syncer, source_id)
+    with db.connect(db_path) as conn:
+        new_ids = {r["id"] for r in conn.execute("SELECT id FROM event")}
+
+    assert new_ids and not new_ids & old_ids
+
+
 def test_replace_is_one_transaction(syncer: Syncer, feed: FakeFeed, db_path: Path,
                                     monkeypatch: pytest.MonkeyPatch) -> None:
     """If storing the new events breaks halfway, the old events are all still there."""

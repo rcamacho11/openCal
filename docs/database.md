@@ -61,7 +61,7 @@ Expanded occurrences. Repeats are unrolled at sync time, so a query never has to
 
 | Column | Type | Notes |
 |---|---|---|
-| id | INTEGER PK | |
+| id | INTEGER PK AUTOINCREMENT | Never reused. A sync replaces a source's events, so an id held from before it finds nothing instead of naming a different event. |
 | source_id | INTEGER FK | ON DELETE CASCADE |
 | uid | TEXT | The iCalendar UID |
 | recurrence_id | TEXT, nullable | Which instance of a series, needed for edits |
