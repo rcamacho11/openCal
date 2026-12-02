@@ -12,14 +12,18 @@ frontend/
   src/
     main.js
     App.svelte          # shell: header, view switch, polling, idle timer, theme
-    lib/api.js          # fetch wrappers for docs/api.md
+    lib/api.js          # fetch wrappers for docs/api.md, and polling
+    lib/clock.js        # header clock and date
     lib/dates.js        # week start, ranges, which events fall on which day
+    lib/syncStatus.js   # the dot color and words for the sync status
     lib/theme.js        # applies light or dark from /api/theme
     lib/tokens.css      # CSS variables, generated from the Figma tokens
     app.css             # base styles: font, page colors, theme fade
     views/DayView.svelte
     views/WeekView.svelte
     views/MonthView.svelte
+    components/Header.svelte      # clock, date, sync status, view switch, theme and settings buttons
+    components/Icon.svelte        # the Figma icons as inline SVG
     components/PeopleBar.svelte
     components/EventCard.svelte
     components/EventDetails.svelte
@@ -36,12 +40,14 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 
 ## Behavior
 
-- **Polling.** `GET /api/status` runs every 30 seconds. When `sync_version` changes, the visible range is fetched again. `GET /api/theme` runs every 60 seconds.
+- **Polling.** `GET /api/status` runs every 30 seconds, followed by `GET /api/sources` to find calendars that failed. When `sync_version` changes, the visible range is fetched again. `GET /api/theme` runs every 60 seconds, followed by `GET /api/settings` for the check interval. Polls never overlap, and a failed one tries again on the next turn.
+- **Clock.** The clock and date turn over at the start of each minute, in the device's time zone.
+- **Sync status.** Offline wins over everything, then "Syncing…", then a calendar that could not be reached ("Could not reach Soccer club", or "Could not reach 2 calendars"), then a late sync, then "Synced 2 min ago". A sync is late after three missed checks, and never sooner than 15 minutes.
 - **Ranges.** Week view asks for 7 days, and month view for the 6-week grid. The server limits a request to 62 days.
 - **Times.** Timed events arrive in UTC and are shown in the device's time zone. All-day events arrive as dates with an exclusive end.
 - **Idle.** After 2 minutes with no touch, the view jumps to today and any open sheet closes.
 - **Person filter.** Hidden people are saved on the server (`person.visible`), so the choice survives a reboot.
-- **Offline.** If the API is unreachable, the screen keeps the last data and shows "Offline" in the status area.
+- **Offline.** If `/api/status` fails or takes over 10 seconds, the screen keeps the last data and shows "Offline. Showing events from 9:12 AM", using the last sync it heard about. So "Offline" shows within 30 seconds of the backend stopping.
 - **Editing.** Edit and Delete show only for writable sources. After a save, the screen waits for the next `sync_version` instead of changing events itself. If saving fails, the editor stays open with the changes and a plain message.
 - **Proton sign-in.** The password lives only in the component while the request is sent, then is cleared. It is never put in `localStorage`, `sessionStorage` or the URL.
 
@@ -49,7 +55,7 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 
 - Colors are CSS variables named after the Figma variables (`--theme-surface`, `--person-blue-tint`, and so on). Light and dark values come from the `openCal` and `openCal dark` collections. A slash becomes a dash and camel case becomes kebab case, so `theme/onAccent` is `--theme-on-accent`.
 - `tokens.css` is generated, never edited by hand. Change a color in `design/figma/foundations.js`, run it in Figma, then run `npm run tokens` in `frontend/`. A Vitest test fails if the CSS and the script disagree.
-- The theme is set with `data-theme="light"` or `"dark"` on `<html>` and fades over 1.5 seconds.
+- The theme is set with `data-theme="light"` or `"dark"` on `<html>` from `effective` in `/api/theme`. A change fades every color over 1.5 seconds: `lib/theme.js` adds the `theme-fade` class for that long. The first answer after loading applies without a fade, so a screen started at night doesn't fade in from light.
 - The font is Nunito from `@fontsource/nunito` (weights 400, 600, 700, 800). Vite copies the font files into the build, so nothing is fetched from the internet.
 
 ## Commands

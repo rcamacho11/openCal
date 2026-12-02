@@ -2,6 +2,9 @@
 
 Newest first. Each entry gives the date, the decision and the reason. Add an entry when a choice would surprise a new contributor.
 
+### 2026-12-01: When the header calls a sync late, and where errors come from
+A sync is late after three missed checks, and never sooner than 15 minutes, so the warning follows the check interval in settings instead of a fixed time. `/api/status` says nothing about failed calendars, so the screen also reads `/api/sources` after each status poll and names the calendar whose last sync failed. The offline words follow `ui-ux.md` and the offline screen ("Offline. Showing events from 9:12 AM") rather than the shorter "Offline" on the sync states board.
+
 ### 2026-12-01: Calendar files come from a USB stick
 The wall has no file browser that works by touch, and managing it from a phone needs LAN admin, which comes in version 2. So a calendar file is imported from a USB stick plugged into the device: openCal lists the calendar files it finds and copies the one you tap. It never writes to the stick. This needs a backend endpoint to list the files on the stick and import one, which is not in `api.md` yet.
 
