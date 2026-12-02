@@ -5,6 +5,8 @@
 // 1. Splash: the screen while the Pi boots and the server starts. No clock yet, since the
 //    time may not be set until the network is up.
 // 2. First run: no calendars yet. Three ways in, as a list rather than three cards in a row.
+// 3. First run offline: Wi-Fi was skipped and the clock set (setup.js). Two ways in that work
+//    without internet: a file from a USB stick, or an empty calendar to add events to.
 
 function appIcon(parent, size) {
   var a = COMP['Logo / App icon'].createInstance();
@@ -54,7 +56,8 @@ function choice(parent, iconName, title, note, first, ctx) {
   return r;
 }
 
-function firstRunFrame(name, ctx) {
+// offline: Wi-Fi was skipped. Two choices that work without internet, and a way back to Wi-Fi.
+function firstRunFrame(name, ctx, offline) {
   var f = screen(name, ctx, 0);
 
   // Top: the name on the left, the time on the right. No sync status, since nothing syncs yet.
@@ -83,9 +86,24 @@ function firstRunFrame(name, ctx) {
   txt(note, 'openCal keeps your events on this device only.', { size: 15, weight: 'bold', token: 'theme/muted' }, ctx);
 
   var list = al(body, { name: 'Choices', dir: 'V', gap: 12, w: W - PX * 2 - 52 - 72 - left.width }, ctx);
-  choice(list, 'private', 'Sign in to your calendar', 'Proton, Google, Outlook or iCloud. See and edit your events.', true, ctx);
-  choice(list, 'share link', 'Paste a share link', 'Show a calendar from Proton, Google or another app. Read only.', false, ctx);
-  choice(list, 'list', 'Import a calendar file', 'Copy events from a file exported from another app.', false, ctx);
+  if (offline) {
+    // Wi-Fi was skipped: only the ways that work without internet. Sign in and share links
+    // come back once Wi-Fi is connected, from Settings > People and calendars > Add calendar.
+    choice(list, 'list', 'Import a calendar file', 'Copy events from a file on a USB stick.', true, ctx);
+    choice(list, 'add', 'Add events yourself', 'Start with an empty calendar and add events on this screen.', false, ctx);
+  } else {
+    choice(list, 'private', 'Sign in to your calendar', 'Proton, Google, Outlook or iCloud. See and edit your events.', true, ctx);
+    choice(list, 'share link', 'Paste a share link', 'Show a calendar from Proton, Google or another app. Read only.', false, ctx);
+    choice(list, 'list', 'Import a calendar file', 'Copy events from a file exported from another app.', false, ctx);
+  }
+  if (offline) {
+    var back = al(list, { name: 'Wi-Fi', dir: 'H', gap: 14, px: 8, align: 'CENTER' }, ctx);
+    icon(back, 'wifi', 22, 'theme/muted', ctx);
+    var bw = txt(back, 'No Wi-Fi yet. Connect to sign in or add share links.', { size: 15, weight: 'bold', token: 'theme/muted' }, ctx);
+    bw.layoutGrow = 1;
+    button(back, 'Connect to Wi-Fi', 'secondary', ctx);
+    stretch(back);
+  }
 
   retheme(f, ctx);
   return f;
@@ -99,11 +117,14 @@ var frames = [
   splashFrame('Start / 1 splash, light', LIGHT_CTX),
   splashFrame('Start / 1 splash, dark', DARK_CTX),
   firstRunFrame('Start / 2 first run, light', LIGHT_CTX),
-  firstRunFrame('Start / 2 first run, dark', DARK_CTX)
+  firstRunFrame('Start / 2 first run, dark', DARK_CTX),
+  firstRunFrame('Start / 3 first run offline, light', LIGHT_CTX, true),
+  firstRunFrame('Start / 3 first run offline, dark', DARK_CTX, true)
 ];
 var saved = await exportAll([
   [frames[0], 'splash-light.png'], [frames[1], 'splash-dark.png'],
-  [frames[2], 'first-run-light.png'], [frames[3], 'first-run-dark.png']
+  [frames[2], 'first-run-light.png'], [frames[3], 'first-run-dark.png'],
+  [frames[4], 'first-run-offline-light.png'], [frames[5], 'first-run-offline-dark.png']
 ]);
 var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
