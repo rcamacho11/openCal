@@ -2,7 +2,8 @@
 // Run from this folder, after lib.js:
 //   node ../../../figma-agent-bridge-master/run.js lib.js search.js --out out --file openCal
 //
-// Run foundations.js and week.js first: the last frame is a copy of the week view.
+// Run foundations.js, week.js and details.js first: the frames are copies of the week view, and
+// "found" is a copy of the event details sheet over it.
 //
 // The search button sits at the left of the header tools. Tapping it grows the button leftwards
 // into a search pill, while the clock, date, view switch, theme and settings stay put. The
@@ -10,13 +11,15 @@
 // keyboard comes up. Results update as each letter is typed. Search matches
 // an event's title, place and notes, the person and calendar it belongs to, a day or date
 // ("Friday", "Dec 24", "12/24/2026"), a time ("3:30") and video calls (a Zoom, Meet or Teams
-// link in the place or notes). Tapping a result closes search and moves the current view (day,
-// week or month) to that event's day, with the event outlined for a few seconds.
+// link in the place or notes). Tapping a result closes search, moves the current view (day,
+// week or month) to that event's day and opens its details sheet. Closing the sheet leaves the
+// event outlined for a few seconds, so it is easy to spot.
 //
 // Each frame is a copy of the week view with the pill and the panel added, so the prototype's
 // smart animate grows the pill and slides the week down.
 //
-// Frames: open, by name, by day, video calls (keyboard closed), nothing found, and found.
+// Frames: open, by name, by day, video calls (keyboard closed), nothing found, found (the details
+// sheet open) and found closed (the event outlined).
 
 var KB_H = 286;
 var PANEL_W = W - PX * 2;
@@ -231,15 +234,26 @@ function searchFrame(name, weekName, ctx, query, fillPanel, keys) {
   return f;
 }
 
-// The week view after picking Wednesday's soccer practice: the event outlined in accent.
-function foundFrame(name, weekName, ctx) {
+// After picking today's soccer practice: its details sheet, over the week moved to its day.
+function foundFrame(name, detailsName) {
+  removeNode(name);
+  var details = findScreen(detailsName);
+  if (!details) throw new Error('No frame "' + detailsName + '". Run details.js first.');
+  var f = details.clone();
+  f.name = name;
+  figma.currentPage.appendChild(f);
+  return f;
+}
+
+// The sheet closed: the event is outlined in accent for a few seconds, then the outline fades.
+function outlinedFrame(name, weekName, ctx) {
   removeNode(name);
   var week = findScreen(weekName);
   if (!week) throw new Error('No frame "' + weekName + '". Run week.js first.');
   var f = week.clone();
   f.name = name;
   figma.currentPage.appendChild(f);
-  var col = f.findOne(function (n) { return n.name === 'WED 2'; });
+  var col = f.findOne(function (n) { return n.name === 'TUE 1'; });
   var card = col.findOne(function (n) { return n.name === 'Soccer practice'; });
   stroke(card, 'theme/accent', ctx, 3);
   card.strokeAlign = 'OUTSIDE';
@@ -260,7 +274,8 @@ var steps = [
   }],
   ['video-calls', function (n, c) { return searchFrame(n, weekOf(c), c, 'video call', function (p) { results(p, VIDEO, c); }, false); }],
   ['nothing-found', function (n, c) { return searchFrame(n, weekOf(c), c, 'karate', function (p) { nothing(p, 'karate', c); }, true); }],
-  ['found', function (n, c) { return foundFrame(n, weekOf(c), c); }]
+  ['found', function (n, c) { return foundFrame(n, c.dark ? 'Event details / 1 editable, dark' : 'Event details / 1 editable, light'); }],
+  ['found-closed', function (n, c) { return outlinedFrame(n, weekOf(c), c); }]
 ];
 var frames = [];
 var outs = [];

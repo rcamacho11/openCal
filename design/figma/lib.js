@@ -419,7 +419,7 @@ var SI = ['', 'Sign in / 1 choose service', 'Sign in / 2 choose service v1', 'Si
 var IM = ['', 'Import / 1 plug in', 'Import / 2 pick file', 'Import / 3 name', 'Import / 4 cant read'];
 var X_OFFLINE = 'States / 1 offline', X_ERROR = 'States / 2 calendar error';
 var SR = ['', 'Search / 1 open', 'Search / 2 by name', 'Search / 3 by day', 'Search / 4 video calls',
-  'Search / 5 nothing found', 'Search / 6 found'];
+  'Search / 5 nothing found', 'Search / 6 found', 'Search / 7 found closed'];
 
 // Where the prototype starts. Each name is a flow in Figma's prototype panel.
 // Offline and calendar errors come from the network, not a tap, so they start flows of their own.
@@ -435,9 +435,9 @@ var BOARDS = ['Main view / 5 sync states', 'Event editor / 8 keyboard', 'States 
 //   A function instead gets the frame and returns the layers.
 // - target: a frame name, 'BACK', 'THEME' (the same screen in the other theme), 'LIGHT' or 'DARK'.
 // - trigger: a number of seconds to wait instead of a tap.
-var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR, SR[6]];
-var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR, SR[6]];
-var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR, SR[6]];
+var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR, SR[7]];
+var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR, SR[7]];
+var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR, SR[7]];
 var SHEETS = [SET_PROTON, SET_LINK, SET_PERSON];
 var TOP_BAR = [SET_ADD_LINK].concat(SI.slice(1).filter(function (n) { return n !== SI[6] && n !== SI[11]; }), IM.slice(1));
 var CALENDAR_ROWS = [SET_PEOPLE, SET_RECONNECT];
@@ -538,7 +538,10 @@ var LINKS = [
   [SR[1], 'Try > video call', SR[4], 'none'],
   [SR[1], 'Try > karate', SR[5], 'none'],
   [SR[1], 'Keyboard: letters > s', SR[2], 'none'],
-  [SR[2], 'Soccer practice, Wed, Dec 2', SR[6], 'search'],
+  [SR[2], 'Soccer practice, Today', SR[6], 'search'],
+  [SR[6], 'Event details sheet > Close', SR[7], 'dialog'],
+  [SR[6], 'Dim (tap to close)', SR[7], 'dialog'],
+  [SR[7], '', M_WEEK, 'state', 4],
   [SR[3], 'Go to Friday, December 4', M_WEEK, 'view'],
   [SR[3], 'Movie night, Fri, Dec 4', M_WEEK, 'view'],
 
