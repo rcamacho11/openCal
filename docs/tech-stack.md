@@ -10,6 +10,8 @@ The goals are to run well on a Raspberry Pi, be easy to develop on a Mac or Linu
 | Calendar parsing | `icalendar` + `recurring-ical-events` | Mature, and handles RRULE, EXDATE and moved instances. We write our own only where they fall short. |
 | HTTP client | `httpx` | Async, with timeouts and redirects. |
 | Sun times | `astral` | Sunrise and sunset worked out on the device, with no network call. |
+| Town list | GeoNames cities15000, in `backend/opencal/data/cities.tsv` | About 34,000 towns with their time zones, so location search works offline. Data by [GeoNames](https://www.geonames.org), CC BY 4.0. Rebuilt with `backend/scripts/build_cities.py`. |
+| Location lookup | ipapi.co, only with Set automatically | Finds the nearest town from the wall's internet address. No key needed. See [security.md](security.md). |
 | Secrets at rest | `cryptography` (Fernet) | Encrypts tokens and links in SQLite. See [security.md](security.md). |
 | Proton sign-in | `bcrypt` + `pysequoia` | SRP password hashing, and OpenPGP for Proton's keys and events. Both Apache-2.0. See [decisions.md](decisions.md). |
 | Frontend | Svelte 5 + Vite, plain JavaScript | Compiles to small static files and gives smooth touch and animation on a Pi. Node is needed only on the dev machine. |

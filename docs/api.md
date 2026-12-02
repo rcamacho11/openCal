@@ -52,6 +52,11 @@ Each returns 403 if the source isn't writable, 422 if openCal can't make that ch
 | DELETE | `/api/accounts/{id}` | Sign out, delete the session and remove the account's sources |
 | POST | `/api/sync` | Wake the sync loop. Returns 202. |
 | GET | `/api/sync/runs?source_id=` | Recent sync runs |
+| GET | `/api/places?q=` | Towns on the list that ships with openCal, at most 8: `[{id, name, region, country, latitude, longitude, timezone, population}]`. Text after a comma narrows by region or country. `q` is at most 80 characters. Works offline. |
+| GET | `/api/places/{id}` | One town with `utc_offset_minutes` and today's `sunrise` and `sunset` (UTC), for the picked page. 404 when it isn't on the list. |
+| GET | `/api/location` | `{settings, place}`: the saved settings and the saved town, or `place` null for typed coordinates. |
+| PUT | `/api/location` | Exactly one of: `{place_id}` saves the town with its time zone and turns Set automatically off; `{latitude, longitude}` saves only those (both null clears them), keeps the time zone and turns Set automatically off; `{auto: true}` turns Set automatically on and looks up the location now. Returns `{settings, place, system_timezone}`, where `system_timezone` says the Pi's own time zone was set too. 422 for any other body, 502 when the lookup doesn't work. |
+| POST | `/api/location/auto` | Looks up the location from the wall's internet address now (first run) and turns Set automatically on. Same answer as `PUT /api/location`. 502 "Couldn't find your location from the internet. Type your town instead." when offline, when ipapi.co doesn't answer, or when no town is within 100 km. Nothing is saved then. |
 | GET | `/api/settings` | Settings |
 | PUT | `/api/settings` | Replace settings (validated) |
 

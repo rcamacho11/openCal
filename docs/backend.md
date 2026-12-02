@@ -28,7 +28,8 @@ One Python process (FastAPI on Uvicorn) does three jobs: it serves the built fro
 | `ics.py` | Parses .ics data and expands repeats into occurrences. |
 | `sync.py` | The background loop: fetch, compare, parse, store, log. |
 | `theme.py` | Works out light or dark from sunrise and sunset. |
-| `network.py` | `NetworkService`: Wi-Fi through NetworkManager's `nmcli`, and whether the clock is set (`timedatectl`). |
+| `network.py` | `NetworkService`: Wi-Fi through NetworkManager's `nmcli`, whether the clock is set, and the system time zone (`timedatectl`). |
+| `places.py` | `PlaceService`: town search on the list in `data/cities.tsv`, the nearest town, and the Set automatically lookup. `LocationService`: saves a location with its time zone, sets the Pi's time zone, and checks again while Set automatically is on. |
 | `usb.py` | `UsbFiles`: finds `.ics` files on USB sticks mounted read-only under `/media/opencal`. |
 | `api.py` | HTTP routes. See [api.md](api.md). |
 | `main.py` | Builds the app and starts the sync loop. |
@@ -72,6 +73,14 @@ The sequence is page 8 of `diagrams/opencal.drawio`, and Proton sign-in is page 
 ## USB sticks
 
 On the Pi, a udev rule from `deploy/pi/` mounts each USB stick partition read-only with `nosuid,nodev,noexec` under `/media/opencal/<name>`. `usb.py` looks there (`OPENCAL_USB_DIR` changes the folder, which is how to try it on a dev machine) for `.ics` files at most 3 folders deep, skipping hidden folders and never following links, and lists at most 50. Each file's `id` is the first 16 hex characters of a SHA-256 of its path, so the screen never sends a path. Reading finds the file by its `id` again, and refuses anything over 10 MB. The preview counts `VEVENT`s and finds the first and last start day. Importing saves a copy exactly as a sent file does, and the stick is never written to. The sequence is page 11 of `diagrams/opencal.drawio`.
+
+## Location
+
+The location gives the time zone, and sunrise and sunset for the Auto theme. `places.py` reads `data/cities.tsv` once, on first use: GeoNames cities15000, about 34,000 towns with their region, country, coordinates and time zone. `backend/scripts/build_cities.py` builds it from the GeoNames downloads named in the script. Search matches the start of a town's name, then the start of a later word, biggest towns first, ignoring case and accents. Text after a comma narrows by region or country ("portland, maine"). It never leaves the device.
+
+Picking a town saves latitude, longitude, time zone and `place_id` in one transaction, then runs `timedatectl set-timezone` so the Pi's clock agrees. A polkit rule from `deploy/pi/` allows that one action. If it fails, or on a dev machine without `timedatectl`, the saved `timezone` still drives the clock and events. Typed latitude and longitude save only those two, clear `place_id`, keep the time zone, and turn Set automatically off.
+
+Set automatically (`location_auto`) is the one outside call. It asks `https://ipapi.co/json/` with its own HTTP client, a 5 second timeout, a plain `opencal` User-Agent and no cookies kept between calls. Only latitude and longitude are read from the answer, and the nearest town within 100 km is picked from the list. The address and the answer are never logged or stored. First run calls it when the wall is online. While it is on, a background task checks at start up and then every hour, or after 5 minutes when a check didn't work (offline, or no answer). It moves the location only when the new town is more than 50 km from the saved one, and otherwise only notes `location_checked_at`. The sequence is page 14 of `diagrams/opencal.drawio`.
 
 ## Search
 
