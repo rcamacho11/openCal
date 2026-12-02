@@ -91,3 +91,9 @@ The colors live in one place, `design/figma/foundations.js`, which creates the F
 
 ### 2026-12-01: Frontend installs need npm 11
 npm 10.9.2 crashes with "Cannot read properties of null (reading 'edgesOut')" while resolving Vitest's optional peer packages, for every Vitest version from 4.1 on. npm 11 installs the same packages cleanly. `package.json` asks for npm 11 or newer, and `make setup` falls back to `npx npm@11` on older npm. The Pi only runs the built files, so this only affects dev machines.
+
+### 2026-12-01: Day view gives unassigned events their own column
+The day by person view has a column per person, so events whose calendar isn't assigned to anyone had nowhere to go. They get an "Unassigned" column at the end, in slate, only on days that have such events, so the day view shows the same events as the week view. Month stays in the view switch but greyed out until step 19 builds it.
+
+### 2026-12-01: The day grid grows upward for early events
+The Figma day view runs from 7 AM to 8 PM. An event before 7 AM moves the grid's first hour back to the hour it starts, so nothing is hidden, and the hours get shorter to fit. Events from 8 PM on keep the chip at the bottom from the design. Short events are drawn at least 30 px tall so their one line fits, and that drawn length counts when setting events side by side, so they never cover each other.
