@@ -23,7 +23,7 @@ frontend/
     lib/settings.js     # settings words: calendar status, place on the people bar, display choices
     lib/swipe.js        # swipe left or right to move a day, a week or a month
     lib/syncStatus.js   # the dot color and words for the sync status
-    lib/viewSlide.js    # which way Day, Week and Month slide, and the view switch thumb's motion
+    lib/viewSlide.js    # which way Day, Week and Month slide, and how a switch thumb moves
     lib/theme.js        # applies light or dark from /api/theme
     lib/tokens.css      # CSS variables, generated from the Figma tokens
     lib/week.js         # range title, card colors and times, past cards, how many cards fit
@@ -35,7 +35,7 @@ frontend/
     components/Header.svelte      # clock, date, sync status, search, view switch, theme and settings buttons; the search field while searching
     components/SearchResults.svelte # examples, results, "Go to" a day, nothing found
     components/Bubble.svelte      # a person's letter on their color
-    components/Segmented.svelte   # a row of choices, like the view switch
+    components/Segmented.svelte   # every pill switch, its thumb stretching to the new choice
     components/Toggle.svelte      # the on and off switch
     components/Toolbar.svelte     # back, Today, forward and the range title
     components/DayColumn.svelte   # one day of the week view
@@ -48,7 +48,7 @@ frontend/
     components/EventEditor.svelte
     components/Keyboard.svelte    # on-screen keyboard for every text field
     components/SyncStatus.svelte
-    settings/Settings.svelte      # top bar with back, tabs and Sync now
+    settings/Settings.svelte      # top bar with back, tabs and Sync now; the tab panels slide like the views
     settings/PeopleAndCalendars.svelte
     settings/PersonSheet.svelte   # name, color, place on the people bar, remove
     settings/CalendarSheet.svelte # on or off, whose, color, editing, replace link, remove
