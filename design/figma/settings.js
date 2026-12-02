@@ -25,6 +25,15 @@ var CALENDARS = [
   { name: 'School events', source: 'File', status: ['theme/muted', 'Turned off, so its events are hidden'], on: false, edit: false }
 ];
 
+// The same calendars while Alex's Proton sign-in needs reconnecting. Writing pauses until then.
+var WAITING = ['theme/error', 'Waiting to reconnect. Showing events from Nov 30.'];
+var CALENDARS_RECONNECT = [
+  { name: 'Alex', source: 'Proton', status: WAITING, on: true, edit: false },
+  { name: 'Work', source: 'Proton', status: WAITING, on: true, edit: false },
+  CALENDARS[2],
+  CALENDARS[3]
+];
+
 // ---------- pieces ----------
 
 function segmented(parent, items, selected, ctx) {
@@ -112,10 +121,11 @@ function settingsBar(parent, tab, ctx) {
   return t;
 }
 
-function panel(parent, name, w, ctx) {
-  var p = al(parent, { name: name, dir: 'V', gap: 6, h: BODY_H, fill: 'theme/surface', radius: 20 }, ctx);
+function panel(parent, name, w, ctx, h) {
+  h = h || BODY_H;
+  var p = al(parent, { name: name, dir: 'V', gap: 6, h: h, fill: 'theme/surface', radius: 20 }, ctx);
   p.paddingLeft = p.paddingRight = p.paddingTop = p.paddingBottom = 20;
-  if (w) { p.resize(w, BODY_H); p.primaryAxisSizingMode = 'FIXED'; p.counterAxisSizingMode = 'FIXED'; }
+  if (w) { p.resize(w, h); p.primaryAxisSizingMode = 'FIXED'; p.counterAxisSizingMode = 'FIXED'; }
   else p.layoutGrow = 1;
   return p;
 }
@@ -157,12 +167,32 @@ function calendarRow(parent, c, ctx) {
   return r;
 }
 
-function peopleFrame(name, ctx) {
+// A Proton sign-in that stopped working (FR-17). Shown across the top of settings, never over
+// the calendar. Reconnect opens the Proton password step with the account filled in.
+var BANNER_H = 72;
+function reconnectBanner(parent, ctx) {
+  var r = al(parent, { name: 'Reconnect needed', dir: 'H', gap: 16, h: BANNER_H, fill: 'theme/surface', radius: 20, align: 'CENTER' }, ctx);
+  stretch(r);
+  r.counterAxisSizingMode = 'FIXED';
+  r.paddingLeft = 24;
+  r.paddingRight = 10;
+  icon(r, 'problem', 26, 'theme/error', ctx);
+  var w = al(r, { name: 'Words', dir: 'V', gap: 2 }, ctx);
+  w.layoutGrow = 1;
+  txt(w, 'Reconnect needed for alex.park@proton.me', { size: 18, weight: 'xbold' }, ctx);
+  txt(w, 'Proton stopped accepting the sign-in. Its 4 calendars keep showing their events from Nov 30, 6:05 PM.', { size: 14, weight: 'bold', token: 'theme/muted' }, ctx);
+  button(r, 'Reconnect', 'primary', ctx);
+  return r;
+}
+
+function peopleFrame(name, ctx, reconnect) {
   var f = screen(name, ctx, 20);
   settingsBar(f, 'People and calendars', ctx);
-  var b = al(f, { name: 'Body', dir: 'H', gap: 20, w: W - PX * 2, h: BODY_H }, ctx);
+  if (reconnect) reconnectBanner(f, ctx);
+  var bodyH = reconnect ? BODY_H - BANNER_H - 20 : BODY_H;
+  var b = al(f, { name: 'Body', dir: 'H', gap: 20, w: W - PX * 2, h: bodyH }, ctx);
 
-  var left = panel(b, 'People', LEFT_W, ctx);
+  var left = panel(b, 'People', LEFT_W, ctx, bodyH);
   var lh = txt(left, 'People', { size: 20, weight: 'xbold' }, ctx);
   lh.name = 'Panel title';
   space(left, 1, 6);
@@ -170,7 +200,7 @@ function peopleFrame(name, ctx) {
   filler(left);
   button(left, 'Add person', 'secondary', ctx, 'add person');
 
-  var right = panel(b, 'Calendars', 0, ctx);
+  var right = panel(b, 'Calendars', 0, ctx, bodyH);
   right.paddingLeft = right.paddingRight = 28;
   right.itemSpacing = 0;
   var head = al(right, { name: 'Person', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
@@ -182,7 +212,7 @@ function peopleFrame(name, ctx) {
   txt(hw, 'Blue, first on the people bar', { size: 14, weight: 'bold', token: 'theme/muted' }, ctx);
   button(head, 'Edit person', 'secondary', ctx, 'edit');
   space(right, 1, 16);
-  CALENDARS.forEach(function (c) {
+  (reconnect ? CALENDARS_RECONNECT : CALENDARS).forEach(function (c) {
     divider(right, ctx);
     var row = calendarRow(right, c, ctx);
     if (!c.on) row.findOne(function (n) { return n.name === 'Words'; }).opacity = 0.7;
@@ -436,7 +466,8 @@ var steps = [
   ['calendar-share-link', function (n, c, base) { return calendarSheet(n, base, 'link', c); }],
   ['edit-person', function (n, c, base) { return personSheet(n, base, c); }],
   ['add-share-link', function (n, c) { return addLinkFrame(n, c); }],
-  ['display', function (n, c) { return displayFrame(n, c); }]
+  ['display', function (n, c) { return displayFrame(n, c); }],
+  ['reconnect-needed', function (n, c) { return peopleFrame(n, c, true); }]
 ];
 var frames = [];
 var outs = [];

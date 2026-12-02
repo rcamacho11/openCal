@@ -2,6 +2,9 @@
 
 Newest first. Each entry gives the date, the decision and the reason. Add an entry when a choice would surprise a new contributor.
 
+### 2026-12-01: Calendar files come from a USB stick
+The wall has no file browser that works by touch, and managing it from a phone needs LAN admin, which comes in version 2. So a calendar file is imported from a USB stick plugged into the device: openCal lists the calendar files it finds and copies the one you tap. It never writes to the stick. This needs a backend endpoint to list the files on the stick and import one, which is not in `api.md` yet.
+
 ### 2026-12-01: Sign-in checks are solved on the wall
 When a service asks for a CAPTCHA or any other check, its own page opens in a window on the device, so nobody needs a phone. The window shows the service's domain, and openCal only displays the page: it never fills it in, reads it or solves it. A QR code for a phone stays as a fallback. Google's sign-in uses the same window.
 
