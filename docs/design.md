@@ -37,16 +37,16 @@ Friendly and rounded, readable from across the room, with one color per person. 
 ## Screens to design (V1)
 
 - [x] Week view, with the header in every sync state
-- [ ] Day by person
+- [x] Day by person
 - [ ] Month view
 - [ ] Event details, with Edit and Delete for writable calendars
 - [ ] Event editor and on-screen keyboard
-- [ ] Choose a service: Proton, Google, Outlook, iCloud (only Proton is built in version 1, the rest show "Coming later")
-- [ ] Proton sign-in: password, 2FA code, human check in a window on the device (phone as fallback), pick calendars
-- [ ] Sign-in for later: Google (its own page), Outlook (code on a phone), iCloud (app-specific password)
-- [ ] Start up splash
+- [x] Choose a service: Proton, Google, Outlook, iCloud (only Proton is built in version 1, the rest show "Coming later")
+- [x] Proton sign-in: password, 2FA code, human check in a window on the device (phone as fallback), pick calendars
+- [x] Sign-in for later: Google (its own page), Outlook (code on a phone), iCloud (app-specific password)
+- [x] Start up splash
 - [ ] Import a calendar file
 - [ ] People and calendars (settings)
 - [ ] Display settings (theme, location, week start)
-- [ ] Empty state: first run, with no calendars yet
+- [x] Empty state: first run, with no calendars yet
 - [ ] Offline, sync error, save failed and reconnect needed states
