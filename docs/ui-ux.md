@@ -201,8 +201,8 @@ Some patterns show up so often in AI made designs that they make a product look 
 | First run | The logo, "Add your first calendar", and three choices: sign in to Proton, paste a share link, or import a calendar file. |
 | No events in range | Empty columns with a quiet "Nothing planned" in muted text. Never an illustration that hides the grid. |
 | Syncing | Sync status says "Syncing…" with a dot. No spinner over content. |
-| Offline | The last data stays visible. Status shows "Offline" with a warning dot. |
-| Calendar error | The error dot on that calendar in settings, with a plain message and what to do next. |
+| Offline | The last data stays visible. Status shows "Offline. Showing events from 9:12 AM" with a warning dot. Offline wins over every other problem, since every calendar fails with it. |
+| Calendar error | On the main screen, the status names the calendar ("Could not reach Soccer club", or "Could not reach 2 calendars") with an error dot and a chevron. Tapping the date and status opens Settings, where the error dot on that calendar has a plain message and what to do next. |
 | Reconnect needed | A small banner in settings, never over the calendar. |
 | Saving an event failed | A plain message in the editor, which stays open with the changes. Nothing changes on the calendar. |
 

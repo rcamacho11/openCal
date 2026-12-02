@@ -5,7 +5,7 @@ For exact hex codes, type sizes, icon rules, component states and interaction, s
 ## Source of truth
 
 - **Figma file:** `openCal`. Page `openCal / Foundations` holds the foundations and page `openCal / Screens` holds the screens.
-- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `month.js`, `details.js` for the event details sheet, `splash.js` for start up and first run, `signin.js` for Proton sign-in, `import.js` for importing a calendar file, `settings.js` for people and calendars, display settings and reconnect needed), run through the Claude Script Runner (see `CLAUDE.md`). The newer screen scripts share helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. A big script like `settings.js` needs `--timeout 600`, or the bridge drops its exports. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
+- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `month.js`, `details.js` for the event details sheet, `splash.js` for start up and first run, `states.js` for offline and calendar errors on the main screen, `signin.js` for Proton sign-in, `import.js` for importing a calendar file, `settings.js` for people and calendars, display settings and reconnect needed), run through the Claude Script Runner (see `CLAUDE.md`). The newer screen scripts share helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. A big script like `settings.js` needs `--timeout 600`, or the bridge drops its exports. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
 - **Exports:** `design/figma/out/*.png`.
 
 ## Foundations
@@ -50,4 +50,4 @@ Friendly and rounded, readable from across the room, with one color per person. 
 - [x] Display settings (theme, location, week start, how often calendars are checked)
 - [x] Empty state: first run, with no calendars yet
 - [x] Reconnect needed: a banner across settings, with its calendars waiting to reconnect
-- [ ] Offline, sync error and save failed states
+- [x] Offline, sync error and save failed states
