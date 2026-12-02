@@ -10,7 +10,9 @@ openCal holds the keys to a family's calendars. The main job is to keep those ke
 | Proton sessions and key passphrases (V1) | Full access to the Proton account, including mail, not only the calendar. |
 | Proton passwords | Used only in memory during sign-in, never stored. |
 | Wi-Fi passwords | Anyone holding one can join the home network. openCal uses it only in memory to join, and NetworkManager keeps it, readable by root only. |
-| OAuth refresh tokens (V4) | Full access to the calendar, and possibly more. |
+| Outlook refresh tokens (V4) | Read and write access to every calendar on the Microsoft account. |
+| iCloud app-specific passwords (V4) | Access to the iCloud account's calendars, contacts and reminders over CalDAV and CardDAV, not the whole Apple ID. Revoked at account.apple.com. |
+| Outlook device codes (V4) | Finish someone's sign-in if used within 15 minutes. Kept in memory only, never logged or returned. |
 | Imported .ics files | Private plans, stored in the data dir. |
 | Event data | Private plans, places and notes. |
 | The device | It sits on the home network. |

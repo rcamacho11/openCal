@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the date, the decision and the reason. Add an entry when a choice would surprise a new contributor.
 
+### 2026-12-02: Outlook is added by its share link on screen
+Signing in to Outlook needs openCal registered as an app with Microsoft, and every person running openCal would need that id set. That is too much for a family, so tapping Outlook shows how to publish a calendar at outlook.com and copy its ICS link, the same as Google. Outlook calendars are read-only on the wall. The device code sign-in stays in the backend, tested, for when openCal has its own Microsoft app id. A pasted Outlook `calendar.html` link becomes `calendar.ics`, since both sit at the same address.
+
+### 2026-12-02: Google stays a share link; Outlook and iCloud sign in
+Google's device code sign-in only allows email, profile, Drive and YouTube scopes, never calendars. Its other sign-ins need Google's page in a browser, and that page sends `X-Frame-Options: DENY`, so it can't show inside openCal, and a separate window or a laptop is too much for a family at the wall. So Google is a share link only and read-only, and tapping Google on the sign-in list explains how to get the link. This replaces the Google part of "Sign-in screens designed for Google, Outlook and iCloud" and "Sign-in checks are solved on the wall" below. Outlook uses Microsoft's device code flow and asks once for `Calendars.ReadWrite`, so turning on writing later needs no second sign-in. iCloud uses an app-specific password over CalDAV.
+
 ### 2026-12-02: Search runs on the server, over stored events
 The screen only loads the dates it shows, so search needs the server. The server already holds every occurrence from 90 days back to 400 days ahead, so search reads those and never calls Proton, which keeps it fast and working offline. Days, dates and times are read on the server in the household's time zone, so "friday" means the same day as the calendar. A date with no year goes to the nearest one, so "nov 3" in December is last month and "feb 1" is next year. Dates are month first ("12/24"). There is no video call field in calendar data, so a video call is a Zoom, Meet, Teams or similar link in the place or notes. Picking a result keeps the view in use rather than switching to the day view.
 

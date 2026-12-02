@@ -40,5 +40,7 @@ All diagrams live in `diagrams/opencal.drawio`, with one page each:
 9. UML sequence (search)
 10. UML sequence (Wi-Fi setup)
 11. UML sequence (import from a USB stick)
+12. UML sequence (Outlook sign-in)
+13. UML sequence (iCloud sign-in)
 
 PNG exports are in `diagrams/export/`, and standalone XML for each diagram is in `diagrams/single/`.
