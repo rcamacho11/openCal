@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { thumbTransition, viewStep } from './viewSlide.js';
+import { listStep, thumbStep, thumbTransition, viewStep } from './viewSlide.js';
 
 describe('viewStep', () => {
   it('is 1 toward a later view', () => {
@@ -15,6 +15,34 @@ describe('viewStep', () => {
 
   it('is 0 for the same view', () => {
     expect(viewStep('Week', 'Week')).toBe(0);
+  });
+});
+
+describe('listStep', () => {
+  it('follows the order of any switch', () => {
+    expect(listStep(['auto', 'light', 'dark'], 'auto', 'dark')).toBe(1);
+    expect(listStep([1, 5, 15, 30, 60], 30, 5)).toBe(-1);
+  });
+
+  it('is 0 for the same choice or one that is not in the list', () => {
+    expect(listStep(['people', 'display'], 'display', 'display')).toBe(0);
+    expect(listStep([1, 5, 15], 10, 15)).toBe(0);
+  });
+});
+
+describe('thumbStep', () => {
+  const minutes = [1, 5, 15, 30, 60];
+
+  it('starts a move when the choice changes', () => {
+    expect(thumbStep(minutes, 5, 30, 0)).toBe(1);
+    expect(thumbStep(minutes, 30, 5, 0)).toBe(-1);
+  });
+
+  // Saving a display setting replaces the whole settings object, which runs the switch again
+  // with the same choice while its thumb is still moving. The move must carry on.
+  it('keeps a move going when the switch runs again with the same choice', () => {
+    expect(thumbStep(minutes, 30, 30, 1)).toBe(1);
+    expect(thumbStep(minutes, 5, 5, -1)).toBe(-1);
   });
 });
 

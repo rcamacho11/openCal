@@ -10,9 +10,10 @@ html {
   color: var(--theme-text);
 }
 
-/* lib/theme.js adds this class for the 1.5 second fade between light and dark. */
+/* lib/theme.js adds this class for the 1.5 second fade between light and dark. A switch thumb
+   (components/Segmented.svelte) fades its own colors, so tapping Theme still slides it. */
 html.theme-fade,
-html.theme-fade *,
+html.theme-fade *:not(.switch-thumb),
 html.theme-fade *::before,
 html.theme-fade *::after {
   transition: background-color 1.5s ease, color 1.5s ease, border-color 1.5s ease, fill 1.5s ease,
