@@ -5,6 +5,7 @@
   import Icon from '../components/Icon.svelte';
   import Segmented from '../components/Segmented.svelte';
   import { fade } from 'svelte/transition';
+  import { listStep, slidePane } from '../lib/viewSlide.js';
   import AddShareLink from './AddShareLink.svelte';
   import Display from './Display.svelte';
   import PeopleAndCalendars from './PeopleAndCalendars.svelte';
@@ -47,6 +48,20 @@
     ['display', 'Display']
   ];
 
+  // Which way the last tab change went: 1 to Display, -1 back to People and calendars. The
+  // panel slides that way (lib/viewSlide.js).
+  let tabDir = 0;
+  const tabDirection = () => tabDir;
+
+  function pickTab(next) {
+    tabDir = listStep(
+      TABS.map(([key]) => key),
+      tab,
+      next
+    );
+    tab = next;
+  }
+
   async function syncNow() {
     if (syncButton !== 'idle') return;
     syncButton = 'syncing';
@@ -85,7 +100,7 @@
       <div class="top-left">
         <button class="round-button" aria-label="Back to the calendar" onclick={onback}><Icon name="back" /></button>
         <h1>Settings</h1>
-        <Segmented label="Settings" choices={TABS} value={tab} onchange={(next) => (tab = next)} />
+        <Segmented label="Settings" choices={TABS} value={tab} onchange={pickTab} />
       </div>
       <div class="top-right">
         <button class="pill-button sync-button {syncButton}" aria-busy={syncButton === 'syncing'} onclick={syncNow}>
@@ -99,22 +114,29 @@
       </div>
     </div>
 
-    {#if tab === 'display'}
-      {#if settings}
-        <Display {settings} {theme} onsave={onsavesettings} />
-      {/if}
-    {:else}
-      <PeopleAndCalendars
-        {people}
-        {sources}
-        {accounts}
-        {now}
-        bind:selected
-        {onchanged}
-        onaddcalendar={(personId) => (linking = { personId })}
-        onreplacelink={(source) => (linking = { replacing: source })}
-      />
-    {/if}
+    <!-- Switching tabs slides the panel like Day, Week and Month (Figma "Settings / 10 tab slide"). -->
+    <div class="panes">
+      {#key tab}
+        <div class="pane" in:slidePane={{ step: tabDirection }} out:slidePane={{ step: tabDirection, out: true }}>
+          {#if tab === 'display'}
+            {#if settings}
+              <Display {settings} {theme} onsave={onsavesettings} />
+            {/if}
+          {:else}
+            <PeopleAndCalendars
+              {people}
+              {sources}
+              {accounts}
+              {now}
+              bind:selected
+              {onchanged}
+              onaddcalendar={(personId) => (linking = { personId })}
+              onreplacelink={(source) => (linking = { replacing: source })}
+            />
+          {/if}
+        </div>
+      {/key}
+    </div>
   </div>
 {/if}
 
@@ -125,6 +147,22 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
+  }
+
+  /* The old and new panels share one cell while they pass, and nothing shows outside it. */
+  .panes {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .pane {
+    grid-area: 1 / 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .top-bar {
