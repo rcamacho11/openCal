@@ -465,7 +465,7 @@ var FLOWS = [['openCal', S_SPLASH + ', light'], ['openCal, dark', S_SPLASH + ', 
   ['Offline', X_OFFLINE + ', light'], ['Calendar error', X_ERROR + ', light'], ['Sign in for later', SI[1] + ', light'], ['Sign in for later, dark', SI[1] + ', dark']];
 
 // Boards that show pieces side by side. They are laid out with their flow but are not screens.
-var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Event editor / 8 keyboard', 'States / 3 problem words', 'Settings / 8 sync button'];
+var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Event editor / 8 keyboard', 'States / 3 problem words', 'Settings / 8 sync button', 'Settings / 9 switch motion', 'Settings / 10 tab slide'];
 
 // [screens, layer path, target, motion, trigger]
 // - screens: one frame name or a list, without ", light" or ", dark". Links are made in both themes.
@@ -528,8 +528,9 @@ var LINKS = [
 
   // Settings
   [[SET_PEOPLE, SET_DISPLAY, SET_RECONNECT], 'Back to the calendar', M_WEEK, 'page'],
-  [[SET_PEOPLE, SET_RECONNECT], 'Switch > Display', SET_DISPLAY, 'view'],
-  [SET_DISPLAY, 'Switch > People and calendars', SET_PEOPLE, 'view'],
+  // The tabs slide like Day, Week and Month: Display is later, so it pushes in from the right.
+  [[SET_PEOPLE, SET_RECONNECT], 'Switch > Display', SET_DISPLAY, 'later'],
+  [SET_DISPLAY, 'Switch > People and calendars', SET_PEOPLE, 'earlier'],
   [SET_DISPLAY, 'Theme > Switch > Light', 'LIGHT', 'theme'],
   [SET_DISPLAY, 'Theme > Switch > Dark', 'DARK', 'theme'],
   [CALENDAR_ROWS, 'Calendars > Alex', SET_PROTON, 'sheet'],
