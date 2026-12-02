@@ -493,9 +493,9 @@ function deviceFrame(name, ctx) {
 
   valueRow(p, 'Wi-Fi', 'Connected. Calendars need it to stay up to date.', 'wifi', 'Park home', ctx);
   divider(p, ctx);
-  valueRow(p, 'Date and time', 'Set from the internet.', 'time', '9:41 AM, Central Time', ctx);
+  valueRow(p, 'Date and time', 'Set from the internet.', 'time', '9:41 AM, Pacific Time', ctx);
   divider(p, ctx);
-  valueRow(p, 'Location', 'Used only to work out sunrise and sunset. It stays on this device.', 'place', '45.5° N, 122.7° W', ctx);
+  valueRow(p, 'Location', 'Set automatically from your internet address. It sets the time zone and sunset.', 'place', 'Portland, Oregon', ctx);
   divider(p, ctx);
   segmented(settingRow(p, 'Theme', 'Auto turns dark at sunset (4:29 PM today) and light at sunrise.', ctx, ROW_H), ['Auto', 'Light', 'Dark'], 'Auto', ctx);
   divider(p, ctx);

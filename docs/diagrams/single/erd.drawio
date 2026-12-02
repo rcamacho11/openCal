@@ -26,7 +26,7 @@
         <mxCell id="syncrun" value="&lt;b&gt;sync_run&lt;/b&gt;&lt;hr&gt;id : INTEGER PK&lt;br&gt;source_id : INTEGER FK&lt;br&gt;started_at : TEXT&lt;br&gt;finished_at : TEXT&lt;br&gt;status : TEXT (ok, unchanged, failed)&lt;br&gt;message : TEXT" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#F9E7E1;strokeColor=#D2572A;" vertex="1" parent="1">
           <mxGeometry x="480" y="720" width="320" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="setting" value="&lt;b&gt;setting&lt;/b&gt;&lt;hr&gt;key : TEXT PK&lt;br&gt;value : TEXT (JSON)&lt;br&gt;&lt;i&gt;theme_mode, latitude, longitude,&lt;br&gt;timezone, refresh_minutes, week_start&lt;/i&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+        <mxCell id="setting" value="&lt;b&gt;setting&lt;/b&gt;&lt;hr&gt;key : TEXT PK&lt;br&gt;value : TEXT (JSON)&lt;br&gt;&lt;i&gt;theme_mode, latitude, longitude,&lt;br&gt;timezone, place_id, location_auto,&lt;br&gt;location_checked_at, refresh_minutes,&lt;br&gt;week_start&lt;/i&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=4;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
           <mxGeometry x="920" y="100" width="300" height="130" as="geometry" />
         </mxCell>
 

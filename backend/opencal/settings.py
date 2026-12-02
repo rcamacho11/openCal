@@ -18,6 +18,12 @@ class Settings(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180)
     # IANA name, e.g. "America/New_York". Empty means the device's time zone.
     timezone: str | None = None
+    # The town from the list in places.py, when the location came from it. None for typed coordinates.
+    place_id: int | None = None
+    # Set automatically: look the location up from the internet address (places.py).
+    location_auto: bool = False
+    # When Set automatically last checked, UTC.
+    location_checked_at: str | None = None
     refresh_minutes: int = Field(default=5, ge=1, le=1440)
     week_start: Literal[0, 1] = 0  # 0 = Sunday, 1 = Monday
 

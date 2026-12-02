@@ -1,4 +1,4 @@
-"""Wi-Fi through NetworkManager's nmcli, and whether the clock is set. See docs/backend.md.
+"""Wi-Fi through NetworkManager's nmcli, the clock and the time zone. See docs/backend.md.
 
 The Wi-Fi password only ever goes to nmcli's stdin: never into its arguments,
 where any user could read it from the process list, and never into a log line,
@@ -13,6 +13,7 @@ import os
 import shutil
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from zoneinfo import ZoneInfo
 
 TIMEOUT_S = 45
 # nmcli waits this long for the network to join before it gives up, inside TIMEOUT_S.
@@ -133,6 +134,20 @@ class NetworkService:
             return True  # not a systemd machine, so its clock is set some other way
         result = await self.run([self.timedatectl, "show", "-p", "NTPSynchronized", "--value"], None)
         return result.out.strip() == "yes"
+
+    async def set_timezone(self, name: str) -> bool:
+        """Sets the Pi's own time zone. False when it can't, and openCal's setting still applies.
+
+        The polkit rule in deploy/pi/51-opencal-timezone.rules allows this and nothing else.
+        """
+        if not self.timedatectl or not name or name.startswith("-"):
+            return False
+        try:
+            ZoneInfo(name)
+        except Exception:
+            return False
+        result = await self.run([self.timedatectl, "set-timezone", name], None)
+        return result.code == 0
 
     async def status(self) -> dict:
         """{wifi, connected, network, internet, clock_synced} for GET /api/network."""

@@ -18,6 +18,7 @@ from .config import Config
 from .ics import utc_iso
 from .microsoft import MicrosoftError, MicrosoftSignIn
 from .network import NetworkError, NetworkService
+from .places import LocationService, PlaceError, PlaceService
 from .proton.api import ProtonApiError
 from .proton.signin import CONNECTED, SignInError, SignIns
 from .providers.base import EventFields, ProviderError
@@ -168,6 +169,30 @@ class WifiConnectIn(BaseModel):
         return value
 
 
+class LocationIn(BaseModel):
+    """One of: a town from the list, typed coordinates (both None clears them), or Set automatically."""
+
+    place_id: int | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    auto: bool | None = None
+
+    @model_validator(mode="after")
+    def _one_way(self) -> LocationIn:
+        given = self.model_fields_set
+        typed = given & {"latitude", "longitude"}
+        ways = [bool("place_id" in given), bool(typed), bool("auto" in given)]
+        if sum(ways) != 1:
+            raise ValueError("Send a place_id, a latitude and longitude, or auto")
+        if typed and (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Send both latitude and longitude, or neither")
+        if "place_id" in given and self.place_id is None:
+            raise ValueError("place_id is missing")
+        if "auto" in given and self.auto is not True:
+            raise ValueError("To turn Set automatically off, pick a town or type coordinates")
+        return self
+
+
 class UsbImportIn(BaseModel):
     file_id: str = Field(pattern=r"^[0-9a-f]{16}$")
     name: str = Field(default="Imported calendar", max_length=80)
@@ -209,6 +234,8 @@ def build_router(
     network: NetworkService,
     usb: UsbFiles,
     microsoft: MicrosoftSignIn,
+    places: PlaceService,
+    location: LocationService,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -636,6 +663,49 @@ def build_router(
             return usb.preview(file_id)
         except UsbError as exc:
             raise HTTPException(exc.status, str(exc)) from None
+
+    # ---------------------------------------------------------- location
+
+    def _place_error(exc: PlaceError) -> HTTPException:
+        return HTTPException(exc.status, str(exc))
+
+    @router.get("/places")
+    def search_places(q: str = Query("", max_length=80)):
+        return [p.public() for p in places.search(q)]
+
+    @router.get("/places/{place_id}")
+    def place_details(place_id: int):
+        try:
+            return places.details(places.get(place_id))
+        except PlaceError as exc:
+            raise _place_error(exc) from None
+
+    @router.get("/location")
+    def get_location():
+        return location.current()
+
+    @router.put("/location")
+    async def put_location(body: LocationIn):
+        try:
+            if body.auto:
+                result = await location.automatic()
+            elif body.place_id is not None:
+                result = await location.save_place(places.get(body.place_id), auto=False)
+            else:
+                result = location.save_coordinates(body.latitude, body.longitude)
+        except PlaceError as exc:
+            raise _place_error(exc) from None
+        syncer.request_sync()  # events are placed in days by the time zone
+        return result
+
+    @router.post("/location/auto")
+    async def locate_now():
+        try:
+            result = await location.automatic()
+        except PlaceError as exc:
+            raise _place_error(exc) from None
+        syncer.request_sync()
+        return result
 
     # ---------------------------------------------------------- sync and settings
 

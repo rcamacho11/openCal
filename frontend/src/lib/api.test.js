@@ -6,6 +6,10 @@ import {
   deleteEvent,
   getEvents,
   getJSON,
+  getPlace,
+  locateNow,
+  putLocation,
+  searchPlaces,
   poll,
   removePerson,
   removeSource,
@@ -183,5 +187,38 @@ describe('event writes', () => {
   it('throws the server words and status when the service refuses', async () => {
     const fetcher = async () => ({ ok: false, status: 502, json: async () => ({ detail: 'Could not save the change.' }) });
     await expect(addEvent({}, fetcher)).rejects.toMatchObject({ status: 502, message: 'Could not save the change.' });
+  });
+});
+
+describe('location', () => {
+  const recorder = () => {
+    const calls = [];
+    const fetcher = async (path, init = {}) => {
+      calls.push({ path, method: init.method ?? 'GET', body: init.body && JSON.parse(init.body) });
+      return { ok: true, status: 200, json: async () => ({ place: null }) };
+    };
+    return { calls, fetcher };
+  };
+
+  it('searches, opens a town, saves and looks up', async () => {
+    const { calls, fetcher } = recorder();
+    await searchPlaces('são paulo, br', fetcher);
+    await getPlace(5746545, fetcher);
+    await putLocation({ place_id: 5746545 }, fetcher);
+    await putLocation({ auto: true }, fetcher);
+    await locateNow(fetcher);
+    expect(calls).toEqual([
+      { path: '/api/places?q=s%C3%A3o%20paulo%2C%20br', method: 'GET', body: undefined },
+      { path: '/api/places/5746545', method: 'GET', body: undefined },
+      { path: '/api/location', method: 'PUT', body: { place_id: 5746545 } },
+      { path: '/api/location', method: 'PUT', body: { auto: true } },
+      { path: '/api/location/auto', method: 'POST', body: undefined }
+    ]);
+  });
+
+  it('throws the server words when the lookup fails', async () => {
+    const detail = 'Couldn’t find your location from the internet. Type your town instead.';
+    const fetcher = async () => ({ ok: false, status: 502, json: async () => ({ detail }) });
+    await expect(locateNow(fetcher)).rejects.toMatchObject({ status: 502, message: detail });
   });
 });

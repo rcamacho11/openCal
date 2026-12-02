@@ -19,6 +19,7 @@ How openCal gets onto a Raspberry Pi and stays up to date. The install scripts i
      - `opencal-kiosk.service`: `cage -- chromium --kiosk http://127.0.0.1:8000/?kiosk`. The `?kiosk` tells the screen it can't open a second window, so Proton's human check is offered on a phone only. on tty1. It waits for the server and restarts on failure.
    - turns off screen blanking
    - copies `deploy/pi/50-opencal-network.rules` to `/etc/polkit-1/rules.d/`, so the service user can scan and join Wi-Fi through NetworkManager
+   - copies `deploy/pi/51-opencal-timezone.rules` to `/etc/polkit-1/rules.d/`, so the service user can set the system time zone to match the location, and nothing else about the clock
    - copies `deploy/pi/99-opencal-usb.rules` to `/etc/udev/rules.d/` and creates `/media/opencal`, so USB sticks mount read-only for import
 
 ## Wi-Fi on the wall
@@ -58,4 +59,4 @@ The theme turns dark at sunset. Turning the backlight off on a schedule depends 
 | Wi-Fi list is empty or Connect fails at once | `nmcli general status`, and that `/etc/polkit-1/rules.d/50-opencal-network.rules` is there |
 | A USB stick never shows up | `ls /media/opencal`, then `journalctl -t systemd-mount` |
 | A calendar shows a sync error | Settings, then People and calendars. The message there is safe to share. |
-| Wrong times | The time zone in Raspberry Pi OS, or the timezone setting in openCal |
+| Wrong times | The location in Settings, Device (it sets the time zone), `timedatectl` on the Pi, and that `/etc/polkit-1/rules.d/51-opencal-timezone.rules` is there |

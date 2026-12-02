@@ -315,6 +315,14 @@ def test_no_response_or_log_line_ever_contains_the_share_link(
     client.post("/api/wifi/connect", json={"ssid": "Home", "password": "AbCsecret s3cretKey"})
     client.delete("/api/wifi")
 
+    client.get("/api/places", params={"q": "AbCsecret"})
+    client.get("/api/places/5746545")
+    client.get("/api/location")
+    client.put("/api/location", json={"place_id": 5746545})
+    client.put("/api/location", json={"latitude": 1, "longitude": 1, "place_id": 1})
+    respx.get("https://ipapi.co/json/").respond(429)
+    client.post("/api/location/auto")
+
     client.post("/api/sync")
     client.get("/api/sync/runs")
     client.get("/api/sync/runs", params={"source_id": sid})

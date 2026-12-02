@@ -87,7 +87,7 @@ Keep the last 200 runs for each source.
 ### setting
 | Column | Type | Notes |
 |---|---|---|
-| key | TEXT PK | `theme_mode`, `latitude`, `longitude`, `timezone`, `refresh_minutes`, `week_start` |
+| key | TEXT PK | `theme_mode`, `latitude`, `longitude`, `timezone`, `place_id`, `location_auto`, `location_checked_at`, `refresh_minutes`, `week_start` |
 | value | TEXT | JSON |
 
 ## Indexes and rules

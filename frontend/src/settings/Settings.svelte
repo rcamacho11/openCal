@@ -15,11 +15,15 @@
   import PeopleAndCalendars from './PeopleAndCalendars.svelte';
   import SignIn from './SignIn.svelte';
   import WifiSetup from './WifiSetup.svelte';
+  import LocationSetup from './LocationSetup.svelte';
+  import { onMount } from 'svelte';
+  import { getLocation } from '../lib/api.js';
 
   // tab: 'people' or 'device'. selected: the person shown on the people tab.
   // onsyncnow() wakes the sync and resolves true once it has finished. onchanged() fetches people and sources again.
   // onsavesettings(next) saves device settings. network: GET /api/network, and onnetwork(next)
-  // hands back a newer one after a Wi-Fi change.
+  // hands back a newer one after a Wi-Fi change. onlocation(result) hands back each saved
+  // PUT /api/location answer.
   let {
     tab = $bindable('people'),
     selected = $bindable(),
@@ -34,11 +38,31 @@
     onsyncnow,
     onchanged,
     onsavesettings,
-    onnetwork = () => {}
+    onnetwork = () => {},
+    onlocation = () => {}
   } = $props();
 
+  // The saved town from GET /api/location, for the Location row. Null for typed coordinates.
+  let place = $state(null);
+
+  async function loadPlace() {
+    try {
+      place = (await getLocation()).place;
+    } catch {
+      // The row falls back to the coordinates.
+    }
+  }
+
+  onMount(loadPlace);
+
+  function locationSaved(result) {
+    place = result.place;
+    onlocation(result);
+  }
+
   // A screen over the tabs, or null for the tabs: { kind: 'add' | 'link' | 'import' | 'signin',
-  // personId }, { kind: 'replace', source }, { kind: 'reconnect', account } or { kind: 'wifi' }.
+  // personId }, { kind: 'replace', source }, { kind: 'reconnect', account }, { kind: 'wifi' } or
+  // { kind: 'location' }.
   let flow = $state(null);
   // The Sync now button says what it is doing: 'idle', 'syncing' while the arrows spin, then
   // 'done' with a check for DONE_MS before it goes back to idle (Figma, Settings / 8 sync button).
@@ -131,6 +155,16 @@
     onclose={close}
     ondone={(added) => linked(added[0])}
   />
+{:else if flow?.kind === 'location'}
+  <LocationSetup
+    mode="settings"
+    {settings}
+    {place}
+    {network}
+    onsaved={locationSaved}
+    onback={() => ((flow = null), (tab = 'device'))}
+    ondone={() => ((flow = null), (tab = 'device'))}
+  />
 {:else if flow?.kind === 'wifi'}
   <WifiSetup mode="settings" {network} onback={() => ((flow = null), (tab = 'device'))} ondone={onnetwork} />
 {:else}
@@ -159,7 +193,16 @@
         <div class="pane" in:slidePane={{ step: tabDirection }} out:slidePane={{ step: tabDirection, out: true }}>
           {#if tab === 'device'}
             {#if settings}
-              <Device {settings} {theme} {network} {now} onsave={onsavesettings} onwifi={() => (flow = { kind: 'wifi' })} />
+              <Device
+                {settings}
+                {theme}
+                {network}
+                {now}
+                {place}
+                onsave={onsavesettings}
+                onwifi={() => (flow = { kind: 'wifi' })}
+                onlocation={() => (flow = { kind: 'location' })}
+              />
             {/if}
           {:else}
             <PeopleAndCalendars
