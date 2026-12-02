@@ -56,3 +56,20 @@ export function syncStatus({ online, status, sources = [], refreshMinutes = 5, n
   }
   return { tone: 'success', words: `Synced ${ago(age)}`, chevron: false };
 }
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Waits for the sync that Sync now asked for to finish. POST /api/sync only wakes the sync,
+ * so this asks for the status until a run has ended after `before`, the last_sync seen at the tap.
+ * check(): resolves to the status { syncing, last_sync }. Returns true when a run finished,
+ * false when it took longer than limitMs.
+ */
+export async function waitForSync({ before, check, everyMs = 1000, limitMs = 120_000, wait = pause }) {
+  for (let waited = 0; waited <= limitMs; waited += everyMs) {
+    const status = await check().catch(() => null);
+    if (status && !status.syncing && status.last_sync && status.last_sync !== before) return true;
+    await wait(everyMs);
+  }
+  return false;
+}
