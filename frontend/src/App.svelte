@@ -20,6 +20,7 @@
   import SignIn from './settings/SignIn.svelte';
   import Settings from './settings/Settings.svelte';
   import WifiSetup from './settings/WifiSetup.svelte';
+  import LocationSetup from './settings/LocationSetup.svelte';
   import {
     deleteEvent,
     getAccounts,
@@ -51,6 +52,7 @@
   import { rangeTitle } from './lib/week.js';
   import { slidePane, viewStep } from './lib/viewSlide.js';
   import { needsWifiSetup } from './lib/wifi.js';
+  import { needsLocationSetup } from './lib/location.js';
 
   let now = $state(new Date());
   let online = $state(true);
@@ -73,6 +75,14 @@
   let network = $state(null);
   let wifiSkipped = $state(false);
   let wifiFirst = $derived(needsWifiSetup({ network, sourcesKnown, sources, skipped: wifiSkipped }));
+  // After Wi-Fi, first run asks for the location when none is set. Decided once, as soon as the
+  // calendars and settings are known, so the step stays up while it saves the place it found.
+  let locationAsk = $state(null);
+  $effect(() => {
+    if (locationAsk === null && sourcesKnown && settings) {
+      locationAsk = needsLocationSetup({ firstRun, settings, skipped: false });
+    }
+  });
 
   // 'calendar', 'settings', or a first run screen: 'first-link', 'first-signin', 'first-import'
   // or 'first-wifi' (Connect to Wi-Fi after Skip for now).
@@ -329,6 +339,12 @@
     weekStart = next.week_start ?? weekStart;
   }
 
+  // A saved location changes the settings, the time zone and the sun times.
+  function useLocation(result) {
+    useSettings(result.settings);
+    checkTheme().catch(() => {});
+  }
+
   // Saves display settings, then asks for the theme again so a change shows at once.
   async function saveDisplay(next) {
     useSettings(await saveSettings(next));
@@ -419,6 +435,7 @@
       {now}
       {network}
       onnetwork={(next) => (network = next)}
+      onlocation={useLocation}
       onback={() => (screen = 'calendar')}
       onsyncnow={syncAll}
       onchanged={reload}
@@ -443,6 +460,15 @@
       {network}
       onskip={() => ((wifiSkipped = true), (screen = 'calendar'))}
       ondone={(next) => ((network = next), (screen = 'calendar'))}
+    />
+  {:else if firstRun && locationAsk}
+    <LocationSetup
+      mode="setup"
+      {settings}
+      {network}
+      onsaved={useLocation}
+      onskip={() => (locationAsk = false)}
+      ondone={() => (locationAsk = false)}
     />
   {:else if firstRun}
     <FirstRun

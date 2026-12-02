@@ -93,6 +93,15 @@ const SLOW_MS = 60_000;
 /** `{wifi, connected, network, internet, clock_synced}`. */
 export const getNetwork = (fetcher) => getJSON('/api/network', fetcher);
 
+// Location (docs/api.md). The lookup asks ipapi.co and can take up to 5 s, so it waits longer.
+const LOCATE_TIMEOUT_MS = 15_000;
+export const searchPlaces = (q, fetcher) => getJSON(`/api/places?q=${encodeURIComponent(q)}`, fetcher);
+export const getPlace = (id, fetcher) => getJSON(`/api/places/${encodeURIComponent(id)}`, fetcher);
+export const getLocation = (fetcher) => getJSON('/api/location', fetcher);
+export const putLocation = (body, fetcher) =>
+  send('PUT', '/api/location', body, fetcher, body?.auto ? LOCATE_TIMEOUT_MS : undefined);
+export const locateNow = (fetcher) => send('POST', '/api/location/auto', undefined, fetcher, LOCATE_TIMEOUT_MS);
+
 /** Networks nearby, the one in use first: `[{ssid, bars, secure, connected}]`. */
 export const getWifiNetworks = (fetcher) => getJSON('/api/wifi/networks', fetcher);
 

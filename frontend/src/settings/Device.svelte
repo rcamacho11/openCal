@@ -1,16 +1,16 @@
 <script>
   // Device settings (Figma "Settings / device"): Wi-Fi, the date and time, location, theme, week
   // start and how often calendars are checked. Each choice saves at once with PUT /api/settings,
-  // which replaces the whole object, so every save sends all of it. Wi-Fi opens its own screen.
+  // which replaces the whole object, so every save sends all of it. Wi-Fi and Location open their
+  // own screens.
   // Setting the clock by hand comes with its own issue, so Date and time only shows it for now.
   import Icon from '../components/Icon.svelte';
   import Segmented from '../components/Segmented.svelte';
   import WifiBars from '../components/WifiBars.svelte';
   import { clockParts } from '../lib/clock.js';
   import { wifiHint, wifiName } from '../lib/wifi.js';
+  import { locationRow } from '../lib/location.js';
   import {
-    locationWords,
-    parseLocation,
     REFRESH_CHOICES,
     THEME_CHOICES,
     themeHint,
@@ -19,8 +19,9 @@
 
   // settings: GET /api/settings. theme: GET /api/theme, for today's sunset. network: GET
   // /api/network. onsave(next) saves the whole settings object and throws with plain words if it
-  // fails. onwifi() opens the Wi-Fi screen.
-  let { settings, theme, network = null, now = new Date(), onsave, onwifi } = $props();
+  // fails. onwifi() opens the Wi-Fi screen. place: the saved town (GET /api/location), and
+  // onlocation() opens the location screen.
+  let { settings, theme, network = null, now = new Date(), place = null, onsave, onwifi, onlocation } = $props();
 
   let clock = $derived(clockParts(now));
   // "Central Time", in the device's time zone.
@@ -31,11 +32,7 @@
   );
 
   let problem = $state('');
-  let editingPlace = $state(false);
-  let latitudeText = $state('');
-  let longitudeText = $state('');
-
-  let place = $derived(locationWords(settings.latitude, settings.longitude));
+  let location = $derived(locationRow(settings, place));
 
   async function save(changes) {
     problem = '';
@@ -46,22 +43,6 @@
       problem = error.message;
       return false;
     }
-  }
-
-  function changePlace() {
-    latitudeText = settings.latitude == null ? '' : String(settings.latitude);
-    longitudeText = settings.longitude == null ? '' : String(settings.longitude);
-    problem = '';
-    editingPlace = true;
-  }
-
-  async function savePlace() {
-    const parsed = parseLocation(latitudeText, longitudeText);
-    if (parsed.error) {
-      problem = parsed.error;
-      return;
-    }
-    if (await save(parsed)) editingPlace = false;
   }
 </script>
 
@@ -94,36 +75,13 @@
   <div class="setting-row">
     <div class="setting-words">
       <div class="setting-label">Location</div>
-      <div class="setting-hint">Used only to work out sunrise and sunset. It stays on this device.</div>
+      <div class="setting-hint">{location.hint}</div>
     </div>
-    {#if editingPlace}
-      <div class="place-fields">
-        <input
-          class="field-input"
-          aria-label="Latitude"
-          placeholder="Latitude"
-          inputmode="decimal"
-          autocomplete="off"
-          bind:value={latitudeText}
-        />
-        <input
-          class="field-input"
-          aria-label="Longitude"
-          placeholder="Longitude"
-          inputmode="decimal"
-          autocomplete="off"
-          bind:value={longitudeText}
-        />
-        <button class="pill-button" onclick={() => ((editingPlace = false), (problem = ''))}>Cancel</button>
-        <button class="pill-button primary" onclick={savePlace}>Save</button>
-      </div>
-    {:else}
-      <div class="place">
-        <Icon name="place" size={22} />
-        <span class="place-words">{place ?? 'Not set'}</span>
-        <button class="pill-button" onclick={changePlace}>Change</button>
-      </div>
-    {/if}
+    <div class="place">
+      <Icon name="place" size={22} />
+      <span class="place-words">{location.value}</span>
+      <button class="pill-button" onclick={onlocation}>Change</button>
+    </div>
   </div>
   <div class="divider"></div>
 
@@ -195,17 +153,6 @@
     font-size: 17px;
     font-weight: 700;
     color: var(--theme-text);
-  }
-
-  .place-fields {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .place-fields .field-input {
-    width: 150px;
-    height: 52px;
   }
 
   .problem-text {
