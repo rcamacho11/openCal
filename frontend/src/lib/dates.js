@@ -61,6 +61,11 @@ export function weekRange(date, weekStart = SUNDAY) {
   return range(startOfWeek(date, weekStart), 7);
 }
 
+/** The 1st of the month `n` months after the one holding `date`. */
+export function addMonths(date, n) {
+  return new Date(date.getFullYear(), date.getMonth() + n, 1);
+}
+
 /** The 6 week month grid: 42 days from the start of the week holding the 1st. */
 export function monthRange(date, weekStart = SUNDAY) {
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
