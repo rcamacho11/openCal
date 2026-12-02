@@ -21,6 +21,12 @@
     <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
     <circle cx="15" cy="7" r="2" />
     <circle cx="9" cy="17" r="2" />
+  {:else if name === 'search'}
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M15.3 15.3L20 20" />
+  {:else if name === 'video'}
+    <rect x="3" y="6.5" width="12.5" height="11" rx="2.5" />
+    <path d="M15.5 10.5l5-3v9l-5-3z" />
   {:else if name === 'back'}
     <path d="M15 5l-7 7 7 7" />
   {:else if name === 'forward'}

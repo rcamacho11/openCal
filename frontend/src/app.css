@@ -19,6 +19,16 @@ html.theme-fade *::after {
     stroke 1.5s ease, box-shadow 1.5s ease !important;
 }
 
+/* The outline on an event that search just went to (lib/found.svelte.js). It fades out. */
+.event-outline {
+  outline: 3px solid transparent;
+  transition: outline-color 600ms ease;
+}
+
+.event-outline.found {
+  outline-color: var(--theme-accent);
+}
+
 button {
   font: inherit;
   color: inherit;

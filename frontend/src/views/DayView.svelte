@@ -4,6 +4,7 @@
   // ones after the last hour in a chip at the bottom. Swipe left or right to move a day.
   // Events are fetched for the day and again whenever `version` changes, like the week view.
   import DayEvent from '../components/DayEvent.svelte';
+  import { found } from '../lib/found.svelte.js';
   import { getEvents } from '../lib/api.js';
   import { addDays, dayKey, eventsByDay } from '../lib/dates.js';
   import {
@@ -108,7 +109,8 @@
       <div class="allday" style:grid-column={i + 2}>
         {#each column.allDay as event (event.id)}
           <div
-            class="pill"
+            class="pill event-outline"
+            class:found={found.id === event.id}
             style:--dot={eventColors(event).dot}
             role="button"
             tabindex="0"
@@ -131,7 +133,8 @@
           {@const laneWidth = (columnWidth - 16 - 4 * (p.lanes - 1)) / p.lanes}
           {@const height = (Math.min(p.end, LAST_HOUR) - p.start) * hourHeight - 2}
           <div
-            class="slot"
+            class="slot event-outline"
+            class:found={found.id === p.event.id}
             style:top="{y(p.start) + 1}px"
             style:height="{height}px"
             style:left="{8 + p.lane * (laneWidth + 4)}px"
@@ -309,6 +312,7 @@
 
   .slot {
     position: absolute;
+    border-radius: 12px;
     cursor: pointer;
   }
 

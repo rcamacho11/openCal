@@ -2,13 +2,14 @@
   // Event card from Figma: tint fill, time, dot and title, place. Past events today show at 60%.
   // Titles and places are text, never HTML.
   import { eventColors } from '../lib/week.js';
+  import { found } from '../lib/found.svelte.js';
 
   let { event, time, past = false } = $props();
 
   let colors = $derived(eventColors(event));
 </script>
 
-<div class="card" class:past style:--tint={colors.tint} style:--dot={colors.dot}>
+<div class="card event-outline" class:found={found.id === event.id} class:past style:--tint={colors.tint} style:--dot={colors.dot}>
   <div class="time">{time}</div>
   <div class="title-row">
     <span class="dot"></span>

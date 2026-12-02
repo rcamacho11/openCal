@@ -1,10 +1,13 @@
 <script>
   // The shell every view sits inside: header, toolbar, polling of status and theme, the clock,
-  // the idle return to today, the settings screen, and the first run screen.
+  // the idle return to today, search, the settings screen, the first run screen, and the
+  // on-screen keyboard every text field types with.
   import { onMount } from 'svelte';
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
   import EventDetails from './components/EventDetails.svelte';
+  import Keyboard from './components/Keyboard.svelte';
+  import SearchResults from './components/SearchResults.svelte';
   import DayView from './views/DayView.svelte';
   import MonthView from './views/MonthView.svelte';
   import WeekView from './views/WeekView.svelte';
@@ -27,7 +30,9 @@
   } from './lib/api.js';
   import { msToNextMinute } from './lib/clock.js';
   import { watchIdle } from './lib/idle.js';
-  import { addDays, addMonths, monthRange, startOfDay, SUNDAY, weekRange } from './lib/dates.js';
+  import { addDays, addMonths, monthRange, parseDay, startOfDay, SUNDAY, weekRange } from './lib/dates.js';
+  import { clearFound, showFound } from './lib/found.svelte.js';
+  import { eventDay, FOUND_MS } from './lib/search.js';
   import { hiddenIds, withVisible } from './lib/people.js';
   import { nextThemeMode } from './lib/settings.js';
   import { syncStatus } from './lib/syncStatus.js';
@@ -66,6 +71,9 @@
   let anchor = $state(new Date());
   // The event whose details sheet is open, or null.
   let picked = $state(null);
+  // Search turns the header tools into a field and the calendar into results.
+  let searching = $state(false);
+  let query = $state('');
 
   let sync = $derived(syncStatus({ online, status, sources, refreshMinutes, now }));
   let week = $derived(weekRange(anchor, weekStart));
@@ -115,6 +123,32 @@
     anchor = new Date();
     picked = null;
     screen = 'calendar';
+    closeSearch();
+    clearFound();
+  }
+
+  function openSearch() {
+    picked = null;
+    query = '';
+    searching = true;
+  }
+
+  function closeSearch() {
+    searching = false;
+    query = '';
+  }
+
+  // A result keeps the view in use and moves it to the event's day, with the event outlined.
+  function goToEvent(event) {
+    closeSearch();
+    anchor = eventDay(event);
+    showFound(event.id, FOUND_MS);
+  }
+
+  // The "Go to" row for a day, month or year: the view in use, moved there.
+  function goToDay(answer) {
+    closeSearch();
+    anchor = parseDay(answer.day);
   }
 
   // Settings: from the gear, or from the status when a calendar can't be reached, showing the
@@ -259,57 +293,74 @@
       {sync}
       {view}
       themeMode={settings?.theme_mode}
+      {searching}
+      bind:query
+      onsearch={openSearch}
+      onclosesearch={closeSearch}
       onview={(next) => (view = next)}
       ontheme={cycleTheme}
       onsettings={() => openSettings()}
       onstatus={openFailing}
     />
-    <Toolbar
-      {title}
-      {people}
-      onback={() => move(-1)}
-      ontoday={() => (anchor = new Date())}
-      onforward={() => move(1)}
-      ontoggleperson={togglePerson}
-    />
-    {#if view === 'Day'}
-      <DayView
-        day={startOfDay(anchor)}
+    {#if searching}
+      <SearchResults
+        {query}
         {now}
-        {version}
         {people}
         {hidden}
-        onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-        onpick={(event) => (picked = event)}
-      />
-    {:else if view === 'Month'}
-      <MonthView
-        range={month}
-        month={anchor}
-        {now}
-        {version}
-        {hidden}
-        onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-        onopen={openWeek}
-        onmore={openDay}
-        onpick={(event) => (picked = event)}
+        ontry={(example) => (query = example)}
+        onpick={goToEvent}
+        ongoto={goToDay}
       />
     {:else}
-      <WeekView
-        days={week.days}
-        {now}
-        {version}
-        {hidden}
-        onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-        onmore={openDay}
-        onpick={(event) => (picked = event)}
+      <Toolbar
+        {title}
+        {people}
+        onback={() => move(-1)}
+        ontoday={() => (anchor = new Date())}
+        onforward={() => move(1)}
+        ontoggleperson={togglePerson}
       />
+      {#if view === 'Day'}
+        <DayView
+          day={startOfDay(anchor)}
+          {now}
+          {version}
+          {people}
+          {hidden}
+          onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+          onpick={(event) => (picked = event)}
+        />
+      {:else if view === 'Month'}
+        <MonthView
+          range={month}
+          month={anchor}
+          {now}
+          {version}
+          {hidden}
+          onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+          onopen={openWeek}
+          onmore={openDay}
+          onpick={(event) => (picked = event)}
+        />
+      {:else}
+        <WeekView
+          days={week.days}
+          {now}
+          {version}
+          {hidden}
+          onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+          onmore={openDay}
+          onpick={(event) => (picked = event)}
+        />
+      {/if}
     {/if}
     {#if picked}
       <EventDetails event={picked} {people} {sources} onclose={() => (picked = null)} />
     {/if}
   {/if}
 </main>
+<Keyboard />
 
 <style>
   main {
@@ -317,6 +368,6 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 24px 28px;
+    padding: 24px 28px var(--keyboard-space, 24px);
   }
 </style>
