@@ -307,6 +307,13 @@ def test_no_response_or_log_line_ever_contains_the_share_link(
     client.post(f"/api/sources/{imported['id']}/import", content=_ics(("Recital", 4)))
     client.post(f"/api/sources/{sid}/import", content=_ics(("Recital", 4)))
     client.patch(f"/api/sources/{imported['id']}", json={"url": LINK})
+    client.get("/api/usb/files")
+    client.get("/api/usb/files/0123456789abcdef")
+    client.post("/api/sources/import/usb", json={"file_id": "0123456789abcdef", "name": "AbCsecret"})
+    client.get("/api/network")
+    client.get("/api/wifi/networks")
+    client.post("/api/wifi/connect", json={"ssid": "Home", "password": "AbCsecret s3cretKey"})
+    client.delete("/api/wifi")
 
     client.post("/api/sync")
     client.get("/api/sync/runs")

@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, SecretStr, field_validator, model_validat
 from . import db, repo, search
 from .config import Config
 from .ics import utc_iso
+from .network import NetworkError, NetworkService
 from .proton.api import ProtonApiError
 from .proton.signin import CONNECTED, SignInError, SignIns
 from .providers.base import EventFields, ProviderError
@@ -26,6 +27,7 @@ from .secrets import SecretBox
 from .settings import Settings, load_settings, local_tz, save_settings
 from .sync import Syncer
 from .theme import theme_state
+from .usb import UsbError, UsbFiles
 from .writes import WriteError, WriteService
 
 MAX_RANGE = timedelta(days=62)
@@ -137,6 +139,25 @@ class ConnectIn(BaseModel):
     mailbox_password: SecretStr | None = None
 
 
+class WifiConnectIn(BaseModel):
+    ssid: str = Field(min_length=1, max_length=32)
+    password: SecretStr | None = Field(default=None, max_length=63)
+    hidden: bool = False
+
+    @field_validator("ssid")
+    @classmethod
+    def _check_ssid(cls, value: str) -> str:
+        if len(value.encode()) > 32 or "\0" in value:
+            raise ValueError("A Wi-Fi name is at most 32 letters")
+        return value
+
+
+class UsbImportIn(BaseModel):
+    file_id: str = Field(pattern=r"^[0-9a-f]{16}$")
+    name: str = Field(default="Imported calendar", max_length=80)
+    person_id: int | None = None
+
+
 class TwoFactorIn(BaseModel):
     code: str = Field(min_length=6, max_length=10)
 
@@ -169,6 +190,8 @@ def build_router(
     providers: Providers,
     signins: SignIns,
     writes: WriteService,
+    network: NetworkService,
+    usb: UsbFiles,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -297,10 +320,7 @@ def build_router(
                 raise HTTPException(413, f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB")
         return bytes(data)
 
-    @router.post("/sources/import", status_code=201)
-    async def import_file(request: Request, name: str = Query("Imported calendar", max_length=80),
-                          person_id: int | None = Query(None)):
-        data = await _read_body(request)
+    async def _import(data: bytes, name: str, person_id: int | None) -> dict:
         try:
             check_file(data)
         except ImportError_ as exc:
@@ -315,6 +335,19 @@ def build_router(
                                                  "imported_at": utc_iso(datetime.now(timezone.utc))})
         await syncer.sync_source(source_id)
         return _source(source_id)
+
+    @router.post("/sources/import", status_code=201)
+    async def import_file(request: Request, name: str = Query("Imported calendar", max_length=80),
+                          person_id: int | None = Query(None)):
+        return await _import(await _read_body(request), name, person_id)
+
+    @router.post("/sources/import/usb", status_code=201)
+    async def import_usb(body: UsbImportIn):
+        try:
+            data = usb.read(body.file_id)
+        except UsbError as exc:
+            raise HTTPException(exc.status, str(exc)) from None
+        return await _import(data, body.name, body.person_id)
 
     @router.post("/sources/{source_id}/import")
     async def replace_file(source_id: int, request: Request):
@@ -505,6 +538,49 @@ def build_router(
         except WriteError as exc:
             raise _write_error(exc) from None
         return Response(status_code=204)
+
+    # ---------------------------------------------------------- device
+
+    def _network_error(exc: NetworkError) -> HTTPException:
+        return HTTPException(exc.status, str(exc))
+
+    @router.get("/network")
+    async def network_status():
+        return await network.status()
+
+    @router.get("/wifi/networks")
+    async def wifi_networks():
+        try:
+            return await network.scan()
+        except NetworkError as exc:
+            raise _network_error(exc) from None
+
+    @router.post("/wifi/connect")
+    async def wifi_connect(body: WifiConnectIn):
+        password = body.password.get_secret_value() if body.password else None
+        try:
+            return await network.connect(body.ssid, password, body.hidden)
+        except NetworkError as exc:
+            raise _network_error(exc) from None
+
+    @router.delete("/wifi", status_code=204)
+    async def wifi_forget():
+        try:
+            await network.forget()
+        except NetworkError as exc:
+            raise _network_error(exc) from None
+        return Response(status_code=204)
+
+    @router.get("/usb/files")
+    def usb_files():
+        return usb.list()
+
+    @router.get("/usb/files/{file_id}")
+    def usb_file(file_id: str):
+        try:
+            return usb.preview(file_id)
+        except UsbError as exc:
+            raise HTTPException(exc.status, str(exc)) from None
 
     # ---------------------------------------------------------- sync and settings
 
