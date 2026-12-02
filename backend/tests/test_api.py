@@ -206,3 +206,142 @@ def test_settings_round_trip(client: TestClient) -> None:
 def test_fr10_refresh_interval_bounds(client: TestClient, minutes: int) -> None:
     body = client.get("/api/settings").json() | {"refresh_minutes": minutes}
     assert client.put("/api/settings", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("change", [
+    {"theme_mode": "sepia"},
+    {"latitude": 91},
+    {"longitude": -181},
+    {"timezone": "Mars/Olympus"},
+    {"week_start": 3},
+])
+def test_settings_refuse_bad_values_and_keep_the_old_ones(client: TestClient, change: dict) -> None:
+    before = client.get("/api/settings").json()
+    assert client.put("/api/settings", json=before | change).status_code == 422
+    assert client.get("/api/settings").json() == before
+
+
+# ---------------------------------------------------------------- sources (FR-3, FR-4)
+
+def test_fr3_source_can_be_renamed_and_reassigned(client: TestClient) -> None:
+    jo = client.post("/api/people", json={"name": "Jo"}).json()
+    sam = client.post("/api/people", json={"name": "Sam"}).json()
+    source = client.post("/api/sources", json={"url": LINK, "name": "Old", "person_id": jo["id"]}).json()
+
+    patched = client.patch(f"/api/sources/{source['id']}", json={"name": "Family", "person_id": sam["id"]}).json()
+    assert (patched["name"], patched["person_id"]) == ("Family", sam["id"])
+    assert client.patch(f"/api/sources/{source['id']}", json={"person_id": 99}).status_code == 422
+    assert client.patch("/api/sources/99", json={"name": "x"}).status_code == 404
+
+
+def test_removing_a_person_unassigns_their_sources(client: TestClient) -> None:
+    jo = client.post("/api/people", json={"name": "Jo"}).json()
+    client.post("/api/sources", json={"url": LINK, "person_id": jo["id"]})
+    client.delete(f"/api/people/{jo['id']}")
+    assert client.get("/api/sources").json()[0]["person_id"] is None
+
+
+def test_share_link_source_cannot_be_made_writable(client: TestClient) -> None:
+    source = client.post("/api/sources", json={"url": LINK}).json()
+    assert client.patch(f"/api/sources/{source['id']}", json={"writable": True}).status_code == 422
+
+
+# ---------------------------------------------------------------- the link never comes back out
+
+LINK2 = "webcal://calendar.example.test/feed/XyZhidden.ics?key=0therKey"
+SECRET_PARTS = ("AbCsecret", "s3cretKey", "XyZhidden", "0therKey")
+
+# Sign-in routes talk to Proton and never see a share link. test_proton.py covers them.
+NOT_SCANNED = {
+    ("POST", "/api/accounts/proton/connect"),
+    ("POST", "/api/accounts/proton/connect/{attempt_id}/2fa"),
+    ("POST", "/api/accounts/proton/connect/{attempt_id}/verify"),
+}
+
+
+@respx.mock
+def test_no_response_or_log_line_ever_contains_the_share_link(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Calls every /api route, including the error paths, and scans every response."""
+    caplog.set_level("DEBUG")
+    feed = respx.get(LINK)
+    feed.respond(200, content=_ics(("Dentist", 1)))
+    respx.get(LINK2.replace("webcal://", "https://")).respond(200, content=_ics(("Swim", 2)))
+
+    responses = []
+    client.event_hooks["response"].append(lambda r: responses.append(r) or r.read())
+
+    client.get("/api/status")
+    client.get("/api/theme")
+    settings = client.get("/api/settings").json()
+    client.put("/api/settings", json=settings | {"week_start": 1})
+    client.put("/api/settings", json=settings | {"timezone": "Mars/Olympus"})
+
+    jo = client.post("/api/people", json={"name": "Jo", "color": "teal"}).json()
+    client.patch(f"/api/people/{jo['id']}", json={"name": "Joanna", "sort_order": 3})
+    client.get("/api/people")
+
+    source = client.post("/api/sources", json={"url": LINK, "name": "Jo", "person_id": jo["id"]}).json()
+    client.post("/api/sources", json={"url": LINK, "person_id": 99})
+    client.post("/api/sources", json={"url": LINK, "account_id": 1, "calendar_id": "x"})
+    client.post("/api/sources", json={"url": "ftp://calendar.example.test/AbCsecret?key=s3cretKey"})
+    client.post("/api/sources", json={"url": {"nested": LINK}})
+    _synced(client, source["id"])
+    feed.respond(500)
+    _sync(client, source["id"])
+    feed.respond(200, content=_ics(("Dentist", 1)))
+
+    sid = source["id"]
+    client.patch(f"/api/sources/{sid}", json={"name": "Family", "color_override": "rose"})
+    client.patch(f"/api/sources/{sid}", json={"enabled": False})
+    client.patch(f"/api/sources/{sid}", json={"enabled": True})
+    client.patch(f"/api/sources/{sid}", json={"writable": True})
+    client.patch(f"/api/sources/{sid}", json={"url": "not a link AbCsecret s3cretKey"})
+    client.patch(f"/api/sources/{sid}", json={"url": LINK2})
+    _synced(client, sid)
+    client.get("/api/sources")
+
+    imported = client.post("/api/sources/import", params={"name": "File"}, content=_ics(("Recital", 3)),
+                           headers={"Content-Type": "text/calendar"}).json()
+    client.post(f"/api/sources/{imported['id']}/import", content=_ics(("Recital", 4)))
+    client.post(f"/api/sources/{sid}/import", content=_ics(("Recital", 4)))
+    client.patch(f"/api/sources/{imported['id']}", json={"url": LINK})
+
+    client.post("/api/sync")
+    client.get("/api/sync/runs")
+    client.get("/api/sync/runs", params={"source_id": sid})
+
+    event = client.get("/api/events", params=_range()).json()[0]
+    when = {"title": "x", "start": "2026-12-01T10:00:00Z", "end": "2026-12-01T11:00:00Z"}
+    client.post("/api/events", json={"source_id": sid, **when})
+    client.patch(f"/api/events/{event['id']}", json=when)
+    client.delete(f"/api/events/{event['id']}")
+
+    accounts = client.get("/api/accounts").json()
+    client.get(f"/api/accounts/{accounts[0]['id']}/calendars")
+    client.delete(f"/api/sources/{imported['id']}")
+    client.delete(f"/api/people/{jo['id']}")
+    for account in accounts:
+        client.delete(f"/api/accounts/{account['id']}")
+
+    for response in responses:
+        seen = response.text + str(response.headers)
+        for part in SECRET_PARTS:
+            assert part not in seen, f"{response.request.method} {response.request.url.path} leaked the link"
+    for part in SECRET_PARTS:
+        assert part not in caplog.text
+
+    called = {(r.request.method, r.request.url.path) for r in responses}
+    routes = {(m.upper(), path) for path, ops in client.app.openapi()["paths"].items()
+              if path.startswith("/api") for m in ops}
+    assert len(routes) > 20
+    missed = {(m, p) for m, p in routes - NOT_SCANNED
+              if not any(m == cm and route_match(p, cp) for cm, cp in called)}
+    assert not missed, f"add these routes to the scan: {sorted(missed)}"
+
+
+def route_match(template: str, path: str) -> bool:
+    from starlette.routing import compile_path
+
+    return compile_path(template)[0].match(path) is not None
