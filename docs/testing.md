@@ -35,6 +35,8 @@ Run with `make test`. To try the API by hand with data in it, run `make seed` th
 
 ## Frontend
 
+- Vitest runs from `make test` (or `npm test` in `frontend/`). Test files sit next to the code as `*.test.js`.
+- `scripts/tokens.test.js` checks that `tokens.css` matches the colors in `design/figma/foundations.js`.
 - Unit tests (Vitest) for `lib/dates.js`: week start, month grid, which events land on which day, and all-day edges.
 - Visual check against the Figma exports at 1280 × 800, in both themes, before merging a UI change.
 
