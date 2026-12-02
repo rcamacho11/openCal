@@ -5,8 +5,8 @@ What each service offers, what openCal uses, and when. "Share link" means a secr
 | Service | V1: read | Read and write | Notes |
 |---|---|---|---|
 | Proton Calendar | Share link (paid plans), exported .ics file, or sign-in | V1: private API with SRP sign-in, any plan | No public API and no CalDAV. Share links need a paid plan. |
-| Google Calendar | Secret iCal address | V4: Google Calendar API with OAuth | Workspace admins can turn off secret addresses. |
-| Microsoft Outlook / 365 | Published calendar ICS link | V4: Microsoft Graph with OAuth device code flow | Publishing may be off in work tenants. |
+| Google Calendar | Secret iCal address | None planned: share link only, read-only | Workspace admins can turn off secret addresses. |
+| Microsoft Outlook / 365 | Published calendar ICS link | Built: Microsoft Graph with the device code flow, not on screen until openCal has a Microsoft app id | Publishing may be off in work tenants. |
 | Apple iCloud | Public calendar webcal link | V4: CalDAV with an app-specific password | A public link is readable by anyone who has it. |
 | Notion | Not available | V4: Notion API, a database with a date property shown as events | Read first. Writes are possible. |
 | CalDAV (Nextcloud, Fastmail, others) | Their .ics export link | V4: CalDAV via the `caldav` Python library | |
@@ -56,18 +56,18 @@ Check this again before step 7b starts. Proton may ship CalDAV or a public API, 
 
 ## Google
 
-- V1: Calendar settings, then "Integrate calendar", then "Secret address in iCal format".
-- V4: OAuth, starting with scope `calendar.readonly` and then `calendar.events` for writes. Check whether Google's device code flow allows calendar scopes. If it doesn't, sign in from the paired admin page.
+- V1: on a computer at calendar.google.com, click the gear, then Settings. Under "Settings for my calendars", click your name to open its menu, then "Integrate calendar". Copy "Secret address in iCal format", the hidden one with dots. The "Public address" above it only works for a public calendar. Google's phone app has no such setting. Calendars you subscribed to, such as sports or holidays, belong to someone else, so Google shows them only a public address, which answers 404 unless the owner made the calendar public. Use the link you subscribed with instead. openCal warns when a Google public address is pasted, and when Google answers 404 to one it says "Google says this calendar isn't public" instead of a bare status code.
+- No sign-in. Google's device code flow only allows email, profile, two Drive scopes and two YouTube scopes, so it can't reach calendars. Google's other sign-ins need its page in a browser, and that page sends `X-Frame-Options: DENY`, so it can't load inside openCal. Tapping Google on the sign-in list shows the steps above and opens Paste a share link.
 
 ## Microsoft
 
-- V1: Outlook on the web, then Settings, Calendar, Shared calendars, Publish a calendar. Copy the ICS link.
-- V4: Microsoft Graph with `Calendars.Read`, then `Calendars.ReadWrite`, using the device code flow.
+- V1: on a computer at outlook.com, click the gear, then Calendar, then Shared calendars. Under Publish a calendar, pick the calendar and Can view all details, then Publish. Copy the ICS link. The HTML link next to it is a web page at the same address, so openCal turns a pasted `calendar.html` from Outlook into `calendar.ics`. Tapping Outlook on the sign-in list shows these steps and opens Paste a share link.
+- Built but not on screen: Microsoft Graph with the device code flow. It needs openCal registered with Microsoft (`OPENCAL_MICROSOFT_CLIENT_ID`, see backend.md), so the screen uses the share link until then. The flow asking once for `Calendars.ReadWrite`, `User.Read` and `offline_access` through the `common` endpoint, so personal and work accounts both work. Reading uses `calendarView` over the sync window, turned into .ics so the parser stays the same. Writing uses Graph's events API, only for calendars marked writable. openCal needs a public client id registered with Microsoft (no client secret).
 
 ## iCloud
 
 - V1: in the Calendar app, share the calendar as a Public Calendar and copy the webcal link.
-- V4: CalDAV at `caldav.icloud.com` with an app-specific password from appleid.apple.com.
+- V4: CalDAV at `caldav.icloud.com` with an app-specific password from account.apple.com. Sign-in finds the account's principal and calendar home. Reading uses a calendar-query REPORT over the sync window. Writing uses PUT and DELETE with the event's ETag. Reminders lists are left out.
 
 ## Notion
 

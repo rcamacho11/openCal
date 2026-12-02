@@ -99,11 +99,28 @@ def ics_account(conn: sqlite3.Connection, auth_type: str) -> int:
     ).lastrowid
 
 
-def add_proton_account(conn: sqlite3.Connection, label: str, secret: str) -> int:
+def add_account(conn: sqlite3.Connection, provider: str, auth_type: str, label: str, secret: str) -> int:
     return conn.execute(
-        "INSERT INTO account (household_id, provider, label, auth_type, secret) VALUES (?, 'proton', ?, 'password', ?)",
-        (household_id(conn), label, secret),
+        "INSERT INTO account (household_id, provider, label, auth_type, secret) VALUES (?, ?, ?, ?, ?)",
+        (household_id(conn), provider, label, auth_type, secret),
     ).lastrowid
+
+
+def add_proton_account(conn: sqlite3.Connection, label: str, secret: str) -> int:
+    return add_account(conn, "proton", "password", label, secret)
+
+
+def save_signed_in_account(conn: sqlite3.Connection, provider: str, auth_type: str, label: str, secret: str) -> int:
+    """Add a signed-in account, or give an existing one with the same name its new sign-in."""
+    row = conn.execute(
+        "SELECT id FROM account WHERE provider = ? AND auth_type = ? AND label = ? ORDER BY id LIMIT 1",
+        (provider, auth_type, label),
+    ).fetchone()
+    if row is None:
+        return add_account(conn, provider, auth_type, label, secret)
+    save_account_secret(conn, row["id"], secret)
+    set_account_status(conn, row["id"], "ok")
+    return row["id"]
 
 
 def save_account_secret(conn: sqlite3.Connection, account_id: int, secret: str) -> None:
@@ -127,13 +144,18 @@ SOURCE_SELECT = """
 """
 
 
+# Accounts openCal signs in to, which can write when a calendar is marked writable.
+WRITABLE = {("proton", "password"), ("microsoft", "oauth"), ("icloud", "token")}
+SERVICE_LABELS = {"proton": "Proton", "microsoft": "Outlook", "icloud": "iCloud"}
+
+
 def can_write(row: sqlite3.Row) -> bool:
-    return row["provider"] == "proton" and row["auth_type"] == "password"
+    return (row["provider"], row["auth_type"]) in WRITABLE
 
 
 def source_label(row: sqlite3.Row) -> str:
-    if row["provider"] == "proton":
-        return "Proton"
+    if row["provider"] in SERVICE_LABELS and row["auth_type"] not in ("share_link", "file"):
+        return SERVICE_LABELS[row["provider"]]
     return "Imported file" if row["auth_type"] == "file" else "Share link"
 
 

@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import db, repo
 from .api import build_router
 from .config import Config, load_config
+from .microsoft import MicrosoftSignIn, MicrosoftTokens
 from .network import NetworkService
 from .proton.api import ProtonApi
 from .proton.signin import SignIns
@@ -28,6 +29,7 @@ def create_app(
     config: Config | None = None,
     proton_api: ProtonApi | None = None,
     network: NetworkService | None = None,
+    microsoft_client: httpx.AsyncClient | None = None,
 ) -> FastAPI:
     config = config or load_config()
     db.init_db(config.db_path)
@@ -37,8 +39,19 @@ def create_app(
     secret_box = SecretBox.from_file(config.key_path)
     client = httpx.AsyncClient(follow_redirects=True, headers={"User-Agent": "opencal"})
     proton_api = proton_api or ProtonApi(client)
-    providers = Providers(client, secret_box, config.imports_dir, proton_api)
+    # Tests pass a client that answers for Microsoft and Apple.
+    service_client = microsoft_client or client
+    providers = Providers(service_client, secret_box, config.imports_dir, proton_api, config.microsoft_client_id)
     syncer = Syncer(config.db_path, providers)
+
+    def save_outlook(tokens: MicrosoftTokens, label: str) -> int:
+        with db.connect(config.db_path) as conn:
+            account_id = repo.save_signed_in_account(conn, "microsoft", "oauth", label,
+                                                     secret_box.encrypt(tokens.to_secret()))
+        syncer.request_sync()
+        return account_id
+
+    microsoft = MicrosoftSignIn(service_client, config.microsoft_client_id, save_outlook)
     signins = SignIns(proton_api)
     writes = WriteService(config.db_path, providers, syncer)
     network = network or NetworkService.from_env()
@@ -53,6 +66,7 @@ def create_app(
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
+            await microsoft.close()
             await client.aclose()
 
     app = FastAPI(title="opencal", lifespan=lifespan)
@@ -60,6 +74,7 @@ def create_app(
     app.state.secret_box = secret_box
     app.state.providers = providers
     app.state.signins = signins
+    app.state.microsoft = microsoft
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
@@ -68,7 +83,7 @@ def create_app(
         detail = [{"loc": list(e.get("loc", ())), "msg": e.get("msg", "Invalid value")} for e in exc.errors()]
         return JSONResponse({"detail": detail}, status_code=422)
 
-    app.include_router(build_router(config, syncer, secret_box, providers, signins, writes, network, usb), prefix="/api")
+    app.include_router(build_router(config, syncer, secret_box, providers, signins, writes, network, usb, microsoft), prefix="/api")
 
     if (config.static_dir / "index.html").exists():
         app.mount("/", StaticFiles(directory=config.static_dir, html=True), name="ui")

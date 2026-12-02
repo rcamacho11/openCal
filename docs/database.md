@@ -34,7 +34,7 @@ How we reach a service. A share link or file account has no login. A Proton acco
 | provider | TEXT | `proton`, `google`, `microsoft`, `icloud`, `notion`, `caldav`, `ics` |
 | label | TEXT | e.g. "Jordan's Proton" |
 | auth_type | TEXT | `share_link`, `file`, `password` (Proton SRP sign-in), `oauth`, `token` |
-| secret | BLOB | Encrypted. The Proton session and key passphrase, or tokens. Never a password. NULL for share links and files. |
+| secret | BLOB | Encrypted. The Proton session and key passphrase, Outlook's access and refresh tokens, or iCloud's Apple ID, app-specific password and calendar home. Never an account password. NULL for share links and files. |
 | status | TEXT | `ok` or `reconnect_needed`. Set when a session or token stops working. |
 | created_at | TEXT | |
 
@@ -47,10 +47,10 @@ One calendar from an account, shown under one person.
 | account_id | INTEGER FK | |
 | person_id | INTEGER FK, nullable | NULL means not assigned yet. Deleting the person sets it back to NULL. |
 | name | TEXT | |
-| remote_ref | BLOB | Encrypted. The share link, the Proton calendar id, or the imported file's name. |
+| remote_ref | BLOB | Encrypted. The share link, the Proton or Outlook calendar id, the iCloud calendar URL, or the imported file's name. |
 | color_override | TEXT, nullable | |
 | enabled | INTEGER | |
-| writable | INTEGER | Off by default. The admin can turn it on only when the provider can write (Proton sign-in in V1). |
+| writable | INTEGER | Off by default. The admin can turn it on only when the provider can write (Proton sign-in in V1, Outlook and iCloud in V4). |
 | sync_key | TEXT | Hash used to skip unchanged data |
 | imported_at | TEXT, nullable | When the file was last imported. File sources only. |
 | last_synced_at | TEXT | |
@@ -65,7 +65,7 @@ Expanded occurrences. Repeats are unrolled at sync time, so a query never has to
 | source_id | INTEGER FK | ON DELETE CASCADE |
 | uid | TEXT | The iCalendar UID |
 | recurrence_id | TEXT, nullable | Which instance of a series, needed for edits |
-| remote_id | TEXT, nullable | The service's own id for the event (Proton event id), needed for edits |
+| remote_id | TEXT, nullable | The service's own id for the event (Proton or Outlook event id, iCloud event URL), needed for edits |
 | title, location, description | TEXT | |
 | all_day | INTEGER | |
 | starts_at, ends_at | TEXT | Timed: UTC ISO 8601. All-day: YYYY-MM-DD, with an exclusive end. |

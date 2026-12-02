@@ -11,7 +11,7 @@ import pytest
 import respx
 
 from opencal.providers.base import ProviderError, Source
-from opencal.providers.share_link import ShareLinkProvider, normalize_link
+from opencal.providers.share_link import GOOGLE_NOT_PUBLIC, ShareLinkProvider, normalize_link
 
 # Shaped like a Proton share link: the query carries the decryption key.
 LINK = (
@@ -162,3 +162,24 @@ def test_invalid_saved_link_message_does_not_echo_it() -> None:
 
 def test_source_repr_hides_the_link() -> None:
     assert "AbC123secretId" not in repr(Source(1, LINK))
+
+
+GOOGLE_PUBLIC = "https://calendar.google.com/calendar/ical/abc123secret%40group.calendar.google.com/public/basic.ics"
+
+
+@respx.mock
+def test_a_google_public_address_for_a_private_calendar_says_so() -> None:
+    """Google answers 404 to the public address of a calendar that isn't public (issue #71)."""
+    respx.get(GOOGLE_PUBLIC).respond(404, text="<html>Not Found</html>")
+    message = str(failure(link=GOOGLE_PUBLIC))
+    assert message == GOOGLE_NOT_PUBLIC
+    assert "abc123secret" not in message
+
+
+def test_outlooks_html_link_becomes_its_ics_link() -> None:
+    """Outlook publishes a web page and a calendar at the same address, ending .html and .ics."""
+    base = "https://outlook.live.com/owa/calendar/00000000-0000-0000-0000-000000000000/AbCsecret/cid-1234/calendar"
+    assert normalize_link(base + ".html") == base + ".ics"
+    work = "https://outlook.office365.com/owa/calendar/abc@example.com/AbCsecret/calendar"
+    assert normalize_link(work + ".html") == work + ".ics"
+    assert normalize_link("https://example.com/calendar.html") == "https://example.com/calendar.html"

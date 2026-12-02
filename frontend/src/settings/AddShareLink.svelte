@@ -8,6 +8,7 @@
   import Icon from '../components/Icon.svelte';
   import PersonPicker from './PersonPicker.svelte';
   import { addShareLink, updateSource } from '../lib/api.js';
+  import { googlePublic } from '../lib/settings.js';
 
   // replacing: a source whose link is being replaced, or null to add a new calendar.
   // ondone(source) runs after a save, onclose without one.
@@ -21,6 +22,8 @@
   let saving = $state(false);
 
   let ready = $derived(link.trim().length > 0 && !saving);
+  // Google's public address only works for a public calendar (Figma "Settings / 12").
+  let publicGoogle = $derived(googlePublic(link));
 
   async function submit(e) {
     e.preventDefault();
@@ -83,6 +86,12 @@
           placeholder="https://"
           bind:value={link}
         />
+        {#if publicGoogle}
+          <p class="warning" role="status">
+            <Icon name="problem" size={18} />This is Google’s public address. It only works if the calendar is public. Use
+            Secret address in iCal format, or the link you subscribed with.
+          </p>
+        {/if}
       </div>
       {#if problem}<p class="problem-text" role="alert">{problem}</p>{/if}
       <div class="who">
@@ -101,6 +110,22 @@
 </div>
 
 <style>
+  .warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    color: var(--theme-error);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+  }
+
+  .warning :global(svg) {
+    flex: none;
+    margin-top: 1px;
+  }
+
   .add-link {
     flex: 1;
     min-height: 0;

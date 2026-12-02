@@ -15,7 +15,7 @@ from .providers.registry import Providers
 from .settings import load_settings
 from .sync import Syncer
 
-NOT_SAVED = "Could not save to Proton. Nothing was changed."
+NOT_SAVED = "Could not save the change. Nothing was changed."
 
 
 class WriteError(Exception):
@@ -73,7 +73,7 @@ class WriteService:
             raise WriteError(502, f"{NOT_SAVED} {exc}") from None
         finally:
             if provider is not None:
-                session = self.providers.changed_session(provider)
+                session = self.providers.changed_secret(provider)
                 if session:
                     with db.connect(self.db_path) as conn:
                         repo.save_account_secret(conn, row["account_id"], session)

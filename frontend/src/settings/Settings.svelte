@@ -13,7 +13,7 @@
   import Device from './Device.svelte';
   import ImportFile from './ImportFile.svelte';
   import PeopleAndCalendars from './PeopleAndCalendars.svelte';
-  import ProtonSignIn from './ProtonSignIn.svelte';
+  import SignIn from './SignIn.svelte';
   import WifiSetup from './WifiSetup.svelte';
 
   // tab: 'people' or 'device'. selected: the person shown on the people tab.
@@ -121,11 +121,12 @@
 {:else if flow?.kind === 'import'}
   <ImportFile {people} personId={flow.personId} onback={backToAdd} onclose={close} ondone={linked} />
 {:else if flow?.kind === 'signin' || flow?.kind === 'reconnect'}
-  <ProtonSignIn
+  <SignIn
     {people}
     {sources}
     personId={flow.personId ?? null}
-    username={flow.account?.label ?? ''}
+    account={flow.account ?? null}
+    onsharelink={() => (flow = { kind: 'link', personId: flow.personId })}
     onback={flow.kind === 'signin' ? backToAdd : close}
     onclose={close}
     ondone={(added) => linked(added[0])}

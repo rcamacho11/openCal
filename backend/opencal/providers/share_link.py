@@ -23,6 +23,18 @@ MAX_BYTES = 10 * 1024 * 1024  # 10 MB
 # exception class name. None of them can carry the link.
 INVALID_LINK = "The saved share link is not a valid https or webcal link"
 FALLBACK = "Could not fetch the calendar"
+# Google answers 404 to a calendar's public address unless the calendar is public. Subscribed
+# calendars (sports, holidays) only show that address, so this is easy to paste by mistake.
+# The screen knows this exact message and says what to do instead.
+GOOGLE_NOT_PUBLIC = "Google says this calendar isn't public"
+
+
+OUTLOOK_HOSTS = {"outlook.live.com", "outlook.office365.com", "outlook.office.com"}
+
+
+def is_google_public(link: str) -> bool:
+    parts = urlsplit(link)
+    return parts.netloc.lower() == "calendar.google.com" and "/public/" in parts.path
 
 # httpx logs every request at INFO with the full URL, which would write share
 # links into the app's log. Only its warnings and errors get through.
@@ -40,6 +52,9 @@ def normalize_link(link: str) -> str:
     parts = urlsplit(link)
     if parts.scheme not in ("https", "http") or not parts.netloc:
         raise ValueError("Paste the calendar's share link (it starts with https:// or webcal://).")
+    # Outlook's Publish a calendar gives an HTML page and an ICS feed at the same address.
+    if parts.netloc.lower() in OUTLOOK_HOSTS and parts.path.endswith("/calendar.html"):
+        link = parts._replace(path=parts.path[: -len(".html")] + ".ics").geturl()
     return link
 
 
@@ -80,7 +95,10 @@ class ShareLinkProvider(CalendarProvider):
         except (TimeoutError, httpx.TimeoutException):
             message = "Timed out fetching the calendar"
         except httpx.HTTPStatusError as exc:
-            message = f"Calendar server answered HTTP {exc.response.status_code}"
+            if exc.response.status_code in (403, 404) and is_google_public(link):
+                message = GOOGLE_NOT_PUBLIC
+            else:
+                message = f"Calendar server answered HTTP {exc.response.status_code}"
         except httpx.TransportError as exc:
             message = f"Could not reach the calendar server ({type(exc).__name__})"
         except Exception as exc:  # anything else, such as httpx.InvalidURL

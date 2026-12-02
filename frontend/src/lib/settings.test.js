@@ -5,6 +5,7 @@ import {
   calendarCount,
   calendarsOf,
   colorName,
+  googlePublic,
   locationWords,
   movePerson,
   nextColor,
@@ -125,6 +126,22 @@ describe('calendars', () => {
       'Could not reach this link since Nov 30, 6:05 PM. Its events from then stay on the wall. If the link was turned off, replace it.'
     );
     expect(sheetStatus(source({ provider: 'proton', source_label: 'Proton' }), NOW).words).toBe('Synced 2 min ago. 52 events.');
+  });
+
+  it('says when Google won’t share a calendar that isn’t public', () => {
+    const notPublic = source({ last_error: "Google says this calendar isn't public", last_synced_at: null });
+    expect(sheetStatus(notPublic, NOW).words).toBe(
+      'Google says this calendar isn’t public, so openCal can’t read it. Replace the link with its Secret address in iCal format, or the link you subscribed with.'
+    );
+    expect(rowStatus(notPublic, NOW).words).toBe('Could not reach this link. Tap to check it.');
+  });
+
+  it('spots Google’s public address when it is pasted', () => {
+    expect(googlePublic('https://calendar.google.com/calendar/ical/abc%40group.calendar.google.com/public/basic.ics')).toBe(true);
+    expect(googlePublic('webcal://calendar.google.com/calendar/ical/abc%40gmail.com/public/basic.ics')).toBe(true);
+    expect(googlePublic('https://calendar.google.com/calendar/ical/abc%40gmail.com/private-0123abcd/basic.ics')).toBe(false);
+    expect(googlePublic('https://example.com/public/basic.ics')).toBe(false);
+    expect(googlePublic('not a link')).toBe(false);
   });
 
   it('never shows the server’s error words, which could name the link', () => {

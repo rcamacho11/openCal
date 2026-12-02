@@ -19,7 +19,10 @@ One Python process (FastAPI on Uvicorn) does three jobs: it serves the built fro
 | `proton/api.py` | HTTP calls to Proton's private API, session refresh on 401, and safe error messages. |
 | `proton/signin.py` | Proton sign-in: SRP, 2FA, key unlock. Keeps the password only in memory, at most 5 minutes while waiting for a 2FA code. |
 | `proton/calendar.py` | Calendar keys, reading events into .ics, and building encrypted, signed events. |
-| `providers/registry.py` | Picks the provider for a source and decrypts its link, id or session. |
+| `providers/outlook.py` | Outlook calendars through Microsoft Graph: list, read (`calendarView` turned into .ics) and write. Each occurrence of a repeating event gets the series id as its UID and a RECURRENCE-ID, so one occurrence or the whole series can be changed. |
+| `providers/icloud.py` | iCloud calendars over CalDAV with an app-specific password: sign in (principal and calendar home), list, read (calendar-query REPORT) and write (PUT and DELETE with the ETag). No CalDAV library, only `httpx`. |
+| `microsoft.py` | Outlook sign-in with Microsoft's device code flow, and the tokens. Asks Microsoft's token endpoint in the background until the person signs in on a phone. Keeps the device code only in memory, at most 15 minutes. Refreshes tokens and saves the new refresh token each time. |
+| `providers/registry.py` | Picks the provider for a source or a signed-in account, decrypts its link, id, session or tokens, and hands back a refreshed sign-in to save. |
 | `repo.py` | Reads and writes for every table. |
 | `writes.py` | `WriteService`: checks a source is writable, calls its provider, then syncs that source. |
 | `ics.py` | Parses .ics data and expands repeats into occurrences. |
@@ -92,7 +95,7 @@ make check-proton              # sign in to Proton, list calendars, print the ne
 
 Run `make seed` again to reset to a clean state. `make dev` uses `.data/` too, so it shows the seeded data with no extra setup; restart it or wait for the next sync pass if it was already running. To seed somewhere else, set `OPENCAL_DATA_DIR`. Seeding refuses to run against the real data dir, `~/.local/share/opencal`.
 
-Environment variables: `OPENCAL_DATA_DIR`, `OPENCAL_DB`, `OPENCAL_HOST` (default `127.0.0.1`), `OPENCAL_PORT` (default `8000`), `OPENCAL_STATIC_DIR`.
+Environment variables: `OPENCAL_DATA_DIR`, `OPENCAL_DB`, `OPENCAL_HOST` (default `127.0.0.1`), `OPENCAL_PORT` (default `8000`), `OPENCAL_STATIC_DIR`, and `OPENCAL_MICROSOFT_CLIENT_ID`, openCal's public app id at Microsoft (a "mobile and desktop" app with public client flows on, no client secret). Without it, Outlook sign-in answers 503 and says it isn't set up.
 
 ## Fixing a bug
 

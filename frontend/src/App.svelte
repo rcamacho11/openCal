@@ -14,7 +14,7 @@
   import FirstRun from './views/FirstRun.svelte';
   import AddShareLink from './settings/AddShareLink.svelte';
   import ImportFile from './settings/ImportFile.svelte';
-  import ProtonSignIn from './settings/ProtonSignIn.svelte';
+  import SignIn from './settings/SignIn.svelte';
   import Settings from './settings/Settings.svelte';
   import WifiSetup from './settings/WifiSetup.svelte';
   import {
@@ -351,7 +351,7 @@
       }}
     />
   {:else if screen === 'first-signin'}
-    <ProtonSignIn {people} {sources} onback={() => (screen = 'calendar')} onclose={() => (screen = 'calendar')} ondone={firstDone} />
+    <SignIn {people} {sources} onback={() => (screen = 'calendar')} onclose={() => (screen = 'calendar')} onsharelink={() => (screen = 'first-link')} ondone={firstDone} />
   {:else if screen === 'first-import'}
     <ImportFile {people} onback={() => (screen = 'calendar')} onclose={() => (screen = 'calendar')} ondone={firstDone} />
   {:else if screen === 'first-wifi' || wifiFirst}

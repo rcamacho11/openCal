@@ -1,0 +1,101 @@
+<mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
+  <diagram id="uml-seq-icloud" name="13 UML sequence: iCloud sign-in">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="1220" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="iCloud sign-in with an app-specific password (UML sequence)" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="800" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value="Admin at the wall&lt;br&gt;(on-screen keyboard)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="150" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value="ApiServer" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="150" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="ICloudProvider" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E2EBFC;strokeColor=#2F6FEB;" vertex="1" parent="1">
+          <mxGeometry x="500" y="80" width="150" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="iCloud CalDAV&lt;br&gt;(caldav.icloud.com)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1">
+          <mxGeometry x="720" y="80" width="150" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value="Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=40;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
+          <mxGeometry x="940" y="80" width="150" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="1. POST /api/accounts/icloud/connect {apple_id, app_password}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="170" as="sourcePoint" /><mxPoint x="355" y="170" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m7" value="2. sign_in(apple_id, app_password)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="205" as="sourcePoint" /><mxPoint x="575" y="205" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m8" value="3. PROPFIND current-user-principal (Basic auth, HTTPS)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="240" as="sourcePoint" /><mxPoint x="795" y="240" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="principal URL" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="270" as="sourcePoint" /><mxPoint x="575" y="270" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m10" value="4. PROPFIND calendar-home-set" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="305" as="sourcePoint" /><mxPoint x="795" y="305" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m11" value="home URL on the account&#x27;s own server" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="335" as="sourcePoint" /><mxPoint x="575" y="335" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="f12" value="alt  [Apple refuses the email or password]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=290;height=26;align=left;spacingLeft=6;fillColor=none;strokeColor=#5B6270;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="360" width="1100" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="m13" value="401 Unauthorized" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="405" as="sourcePoint" /><mxPoint x="575" y="405" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m14" value="401: Apple didn&#x27;t accept that. The password field is cleared." style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="445" as="sourcePoint" /><mxPoint x="135" y="445" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m15" value="5. save_account(icloud, token, encrypted {apple_id, app_password, home URL}, label)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="500" as="sourcePoint" /><mxPoint x="1015" y="500" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m16" value="account_id" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1015" y="530" as="sourcePoint" /><mxPoint x="355" y="530" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m17" value="{state: connected, account_id}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="560" as="sourcePoint" /><mxPoint x="135" y="560" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m18" value="6. GET /api/accounts/{id}/calendars" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="605" as="sourcePoint" /><mxPoint x="355" y="605" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m19" value="calendars()" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="640" as="sourcePoint" /><mxPoint x="575" y="640" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m20" value="7. PROPFIND home URL, depth 1" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="675" as="sourcePoint" /><mxPoint x="795" y="675" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m21" value="href, name, color, components, privileges" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="795" y="705" as="sourcePoint" /><mxPoint x="575" y="705" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m22" value="8. keep calendars with events (not reminders)" style="html=1;align=left;spacingLeft=4;verticalAlign=middle;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="725" as="sourcePoint" /><mxPoint x="575" y="745" as="targetPoint" /><Array as="points"><mxPoint x="615" y="725" /><mxPoint x="615" y="745" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="m23" value="name, color, can_write" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="775" as="sourcePoint" /><mxPoint x="355" y="775" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m24" value="calendars" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="805" as="sourcePoint" /><mxPoint x="135" y="805" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m25" value="9. POST /api/sources {account_id, calendar_id, person_id, writable}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="135" y="850" as="sourcePoint" /><mxPoint x="355" y="850" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m26" value="save_source(remote_ref = encrypted calendar URL)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="885" as="sourcePoint" /><mxPoint x="1015" y="885" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m27" value="source" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1015" y="915" as="sourcePoint" /><mxPoint x="355" y="915" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m28" value="sources" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="355" y="940" as="sourcePoint" /><mxPoint x="135" y="940" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="n29" value="openCal never asks for the Apple ID password. The app-specific password is made at account.apple.com, works only for calendars and the like, and can be revoked there. It goes only to Apple as Basic auth over HTTPS, is encrypted at rest, and is never logged or returned. Sync reads each calendar with a calendar-query REPORT over the sync window. Edits use PUT and DELETE with the event&#x27;s ETag. A 401 during sync marks the account reconnect_needed, and its calendars keep their last events." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=10;spacingRight=10;fillColor=#FFFFFF;strokeColor=#E3E6EB;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1000" width="1140" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

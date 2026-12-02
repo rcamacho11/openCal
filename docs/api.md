@@ -34,7 +34,7 @@ Each returns 403 if the source isn't writable, 422 if openCal can't make that ch
 | POST | `/api/people` | Add a person |
 | DELETE | `/api/people/{id}` | Remove a person. Their sources become unassigned. |
 | GET | `/api/sources` | Sources with `id, name, person_id, account_id, provider, color_override, enabled, writable, can_write, source_label, account_status, imported_at, last_synced_at, last_error, event_count`. Never the link. |
-| POST | `/api/sources` | Add a share link: `{name, url, person_id}`, which creates an `ics` account if needed. Or add a Proton calendar: `{account_id, calendar_id, person_id}`. |
+| POST | `/api/sources` | Add a share link: `{name, url, person_id}`, which creates an `ics` account if needed. Or add a calendar from a signed-in account (Proton, Outlook or iCloud): `{account_id, calendar_id, person_id, writable?}`. |
 | POST | `/api/sources/import?name=&person_id=` | Import an `.ics` file sent as the raw request body (`Content-Type: text/calendar`). At most 10 MB, and it must parse. |
 | POST | `/api/sources/import/usb` | Import a file from a USB stick: `{file_id, name, person_id}`, where `file_id` comes from `GET /api/usb/files`. Same checks as a sent file. |
 | POST | `/api/sources/{id}/import` | Replace a file source with a newer file, sent the same way |
@@ -44,7 +44,11 @@ Each returns 403 if the source isn't writable, 422 if openCal can't make that ch
 | POST | `/api/accounts/proton/connect` | Start a Proton sign-in: `{username, password, mailbox_password?}`. Returns `{state, attempt_id}`, where `state` is `connected`, `2fa_required` or `verification_required`. With `verification_required` it also returns `verify_url`, Proton's CAPTCHA page. |
 | POST | `/api/accounts/proton/connect/{attempt_id}/verify` | Say the CAPTCHA is solved, with an empty body `{}`. openCal signs in again with Proton's verification token. Returns the same shape, keeping the same `attempt_id` if Proton still wants the check. |
 | POST | `/api/accounts/proton/connect/{attempt_id}/2fa` | Send the 2FA code: `{code}`. Returns the same shape. |
-| GET | `/api/accounts/{id}/calendars` | The Proton calendars this account can see, with decrypted names |
+| POST | `/api/accounts/microsoft/connect` | Start an Outlook sign-in. Returns `{state: "waiting", attempt_id, user_code, verification_uri, expires_in}`. |
+| GET | `/api/accounts/microsoft/connect/{attempt_id}` | `{state}`: `waiting`, `connected` (with `account_id`), `expired` or `declined`. The screen asks every 2 seconds. |
+| DELETE | `/api/accounts/microsoft/connect/{attempt_id}` | Cancel a waiting Outlook sign-in |
+| POST | `/api/accounts/icloud/connect` | `{apple_id, app_password}`. Returns `{state: "connected", account_id}`, or 401 when Apple refuses. |
+| GET | `/api/accounts/{id}/calendars` | The calendars this account can see (Proton, Outlook or iCloud), with names and `can_write` |
 | DELETE | `/api/accounts/{id}` | Sign out, delete the session and remove the account's sources |
 | POST | `/api/sync` | Wake the sync loop. Returns 202. |
 | GET | `/api/sync/runs?source_id=` | Recent sync runs |
@@ -70,13 +74,13 @@ The Wi-Fi routes return 503 with "Wi-Fi can only be set up on the openCal device
 
 | Version | Method | Path |
 |---|---|---|
-| V4 | POST | `/api/accounts/{provider}/connect`: OAuth and token sign-in for other services (see [auth.md](auth.md)) |
+| V4 | POST | `/api/accounts/{provider}/connect`: sign-in for Notion and generic CalDAV (see [auth.md](auth.md)) |
 | V2 | POST | `/api/pair`: pair a phone or laptop for LAN admin |
 | V3 | | `/api/chores`, `/api/lists`, `/api/meals` |
 
 ## Errors
 
-Errors use `{"detail": "message"}` with a fitting status: 400 for a bad range, 401 for a wrong Proton password, 2FA code or Wi-Fi password, 403 for a write to a read-only source, 404 for a missing item, 422 for invalid input or a change the service doesn't support, 502 when a calendar service fails. Messages are written for people and never include URLs, tokens or stack traces.
+Errors use `{"detail": "message"}` with a fitting status: 400 for a bad range, 401 for a wrong Proton password, 2FA code, iCloud app-specific password or Wi-Fi password, 403 for a write to a read-only source, 404 for a missing item, 422 for invalid input or a change the service doesn't support, 502 when a calendar service fails. Messages are written for people and never include URLs, tokens or stack traces.
 
 ## Rules
 
