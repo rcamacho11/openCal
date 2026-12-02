@@ -176,7 +176,7 @@ Open http://127.0.0.1:8000/docs to try the API. Requires Python 3.11 or newer. I
 
 ```
 backend/      Python server (FastAPI), tests in backend/tests
-frontend/     Svelte app (coming in step 13)
+frontend/     Svelte app (Vite), tests next to the code
 deploy/pi/    Raspberry Pi install and kiosk setup (coming in step 22)
 design/figma/ Scripts that build the Figma file, PNG exports in out/
 docs/         Product and engineering docs, start at docs/README.md

@@ -7,6 +7,7 @@ A Svelte 5 app built with Vite into static files that the backend serves. On the
 ```
 frontend/
   index.html
+  scripts/tokens.js     # writes src/lib/tokens.css from design/figma/foundations.js
   vite.config.js        # proxies /api to :8000 in dev, builds into backend/opencal/static
   src/
     main.js
@@ -15,6 +16,7 @@ frontend/
     lib/dates.js        # week start, ranges, which events fall on which day
     lib/theme.js        # applies light or dark from /api/theme
     lib/tokens.css      # CSS variables, generated from the Figma tokens
+    app.css             # base styles: font, page colors, theme fade
     views/DayView.svelte
     views/WeekView.svelte
     views/MonthView.svelte
@@ -45,9 +47,17 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 
 ## Theming
 
-- Colors are CSS variables named after the Figma variables (`--theme-surface`, `--person-blue-tint`, and so on). Light and dark values come from the `openCal` and `openCal dark` collections.
+- Colors are CSS variables named after the Figma variables (`--theme-surface`, `--person-blue-tint`, and so on). Light and dark values come from the `openCal` and `openCal dark` collections. A slash becomes a dash and camel case becomes kebab case, so `theme/onAccent` is `--theme-on-accent`.
+- `tokens.css` is generated, never edited by hand. Change a color in `design/figma/foundations.js`, run it in Figma, then run `npm run tokens` in `frontend/`. A Vitest test fails if the CSS and the script disagree.
 - The theme is set with `data-theme="light"` or `"dark"` on `<html>` and fades over 1.5 seconds.
-- The font is Nunito, bundled locally so it works offline.
+- The font is Nunito from `@fontsource/nunito` (weights 400, 600, 700, 800). Vite copies the font files into the build, so nothing is fetched from the internet.
+
+## Commands
+
+- `make setup` installs the npm packages. npm 10.9 crashes on Vitest's optional peers, so on npm 10 it runs npm 11 through `npx` instead.
+- `make dev` runs the backend on `:8000` and Vite on `:5173`. Vite proxies `/api` to the backend.
+- `make build` writes the app into `backend/opencal/static`, which the backend serves at `/`. The backend checks for `index.html` at startup, so restart it after the first build.
+- `make test` runs pytest, then Vitest.
 
 ## Kiosk details
 

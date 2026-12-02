@@ -1,0 +1,19 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: 'Nunito', system-ui, sans-serif;
+  background: var(--theme-background);
+  color: var(--theme-text);
+  transition: background-color 1.5s ease, color 1.5s ease;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+}

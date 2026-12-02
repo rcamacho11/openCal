@@ -82,3 +82,9 @@ Settings opens from the gear in the header, with People and calendars and Displa
 
 ### 2026-12-01: Screens stay on one page, in sections, so the prototype works
 Figma prototype links can't cross pages, so the screens stay on one `openCal / Screens` page, split into a section per flow and laid out left to right in the order a person meets them. Frames are named `<Flow> / <n> <what>, <light or dark>`. Scripts delete and rebuild their frames, which gives them new ids, so links can't be set by hand. Instead every script ends with `organize()` in `lib.js`, which places the frames and rebuilds every link from one table. `week.js` now uses `lib.js` too, which brings its header icons to 24 px like the other main screens.
+
+### 2026-12-01: Theme tokens are generated from the Figma script
+The colors live in one place, `design/figma/foundations.js`, which creates the Figma variables. `frontend/scripts/tokens.js` reads the same values and writes `tokens.css`, and a Vitest test fails if the two drift apart. Nunito comes from the `@fontsource/nunito` package so Vite bundles it and the Pi never needs the internet for fonts.
+
+### 2026-12-01: Frontend installs need npm 11
+npm 10.9.2 crashes with "Cannot read properties of null (reading 'edgesOut')" while resolving Vitest's optional peer packages, for every Vitest version from 4.1 on. npm 11 installs the same packages cleanly. `package.json` asks for npm 11 or newer, and `make setup` falls back to `npx npm@11` on older npm. The Pi only runs the built files, so this only affects dev machines.
