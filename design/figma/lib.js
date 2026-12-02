@@ -50,7 +50,8 @@ async function loadVariables() {
 async function loadComponents() {
   await figma.loadAllPagesAsync();
   var icons = ['back', 'forward', 'settings', 'auto theme', 'close', 'done', 'private', 'share link',
-    'list', 'sync', 'problem', 'add person', 'time', 'place', 'edit', 'remove', 'repeat', 'notes', 'today', 'add'];
+    'list', 'sync', 'problem', 'add person', 'time', 'place', 'edit', 'remove', 'repeat', 'notes', 'today', 'add',
+    'search', 'video'];
   var want = icons.map(function (i) { return 'Icon / ' + i; }).concat(
     ['Person bubble', 'More chip', 'View switch', 'Logo / App icon', 'Logo / Wordmark',
       'Day header', 'Day header / today']);
@@ -267,6 +268,7 @@ function header(parent, s, view, ctx) {
   stretch(h);
   clockBlock(h, s, ctx);
   var tools = al(h, { name: 'View, theme, settings', dir: 'H', gap: 12, align: 'CENTER' }, ctx);
+  iconButton(tools, 'search', 'Search', ctx);
   viewSwitch(tools, view, ctx);
   iconButton(tools, 'auto theme', 'Theme', ctx);
   iconButton(tools, 'settings', 'Settings', ctx);
@@ -383,7 +385,8 @@ var SECTIONS = [
   ['4 Settings', ['Settings /']],
   ['5 Sign in', ['Sign in /']],
   ['6 Import', ['Import /']],
-  ['7 Offline and errors', ['States /']]
+  ['7 Offline and errors', ['States /']],
+  ['8 Search', ['Search /']]
 ];
 var SECTION_PAD = 120;
 var SECTION_TOP = 200;
@@ -414,6 +417,8 @@ var SI = ['', 'Sign in / 1 choose service', 'Sign in / 2 choose service v1', 'Si
   'Sign in / 9 pick calendars', 'Sign in / 10 google', 'Sign in / 11 google page', 'Sign in / 12 outlook', 'Sign in / 13 icloud'];
 var IM = ['', 'Import / 1 plug in', 'Import / 2 pick file', 'Import / 3 name', 'Import / 4 cant read'];
 var X_OFFLINE = 'States / 1 offline', X_ERROR = 'States / 2 calendar error';
+var SR = ['', 'Search / 1 open', 'Search / 2 by name', 'Search / 3 by day', 'Search / 4 video calls',
+  'Search / 5 nothing found', 'Search / 6 found'];
 
 // Where the prototype starts. Each name is a flow in Figma's prototype panel.
 // Offline and calendar errors come from the network, not a tap, so they start flows of their own.
@@ -429,9 +434,9 @@ var BOARDS = ['Main view / 5 sync states', 'Event editor / 8 keyboard', 'States 
 //   A function instead gets the frame and returns the layers.
 // - target: a frame name, 'BACK', 'THEME' (the same screen in the other theme), 'LIGHT' or 'DARK'.
 // - trigger: a number of seconds to wait instead of a tap.
-var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR];
-var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR];
-var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR];
+var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR, SR[6]];
+var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR, SR[6]];
+var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR, SR[6]];
 var SHEETS = [SET_PROTON, SET_LINK, SET_PERSON];
 var TOP_BAR = [SET_ADD_LINK].concat(SI.slice(1).filter(function (n) { return n !== SI[6] && n !== SI[11]; }), IM.slice(1));
 var CALENDAR_ROWS = [SET_PEOPLE, SET_RECONNECT];
@@ -449,6 +454,7 @@ var LINKS = [
   [MAIN_SCREENS, 'View switch > Month', M_MONTH, 'view'],
   [MAIN_SCREENS, 'View, theme, settings > Theme', 'THEME', 'theme'],
   [MAIN_SCREENS, 'View, theme, settings > Settings', SET_PEOPLE, 'page'],
+  [MAIN_SCREENS, 'View, theme, settings > Search', SR[1], 'state'],
   [X_ERROR, 'Date and sync (opens settings)', SET_RECONNECT, 'page'],
 
   // Week, day and month. Tapping an event opens its sheet; Swim lesson is on a read-only calendar.
@@ -522,6 +528,17 @@ var LINKS = [
   [SI[10], 'Button: Continue to Google', SI[11], 'page'],
   [[SI[10], SI[12]], 'Button: Cancel', 'BACK'],
   [SI[13], 'Button: Sign in', SI[8], 'page'],
+
+  // Search. It opens in place of the header tools; Close or picking a result closes it.
+  [SR.slice(1, 6), 'Search bar > Close search', M_WEEK, 'state'],
+  [SR[1], 'Try > soccer', SR[2], 'none'],
+  [SR[1], 'Try > Friday', SR[3], 'none'],
+  [SR[1], 'Try > video call', SR[4], 'none'],
+  [SR[1], 'Try > karate', SR[5], 'none'],
+  [SR[1], 'Keyboard: letters > s', SR[2], 'none'],
+  [SR[2], 'Soccer practice, Wed, Dec 2', SR[6], 'view'],
+  [SR[3], 'Go to Friday, December 4', M_WEEK, 'view'],
+  [SR[3], 'Movie night, Fri, Dec 4', M_WEEK, 'view'],
 
   // Import. Plugging the stick in is shown by a short wait.
   [IM[1], '', IM[2], 'state', 2],

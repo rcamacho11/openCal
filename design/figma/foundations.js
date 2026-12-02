@@ -69,7 +69,9 @@ var ICONS = [
   ['remove', '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'],
   ['edit', '<path d="M15.5 5.5l3 3L8.5 18.5 4.5 19.5l1-4z"/><path d="M13.5 7.5l3 3"/>'],
   ['repeat', '<path d="M4.5 11.5V10a3 3 0 0 1 3-3h12M16.5 4l3 3-3 3M19.5 12.5V14a3 3 0 0 1-3 3h-12M7.5 20l-3-3 3-3"/>'],
-  ['notes', '<path d="M5 6.5h14M5 11h14M5 15.5h14M5 20h8"/>']
+  ['notes', '<path d="M5 6.5h14M5 11h14M5 15.5h14M5 20h8"/>'],
+  ['search', '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L20 20"/>'],
+  ['video', '<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/>']
 ];
 
 var MARK_SVG = '<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
