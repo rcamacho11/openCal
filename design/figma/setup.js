@@ -4,10 +4,13 @@
 //   node ../../../figma-agent-bridge-master/run.js lib.js setup.js --out out --file openCal
 //
 // First run order:
-//   splash -> Wi-Fi (only when the wall is offline) -> add your first calendar (splash.js)
-//   Skip for now -> set the date and time -> first run offline: import a file or add events yourself
-// Location isn't asked for on first run. It's set later in Settings, on the Device tab, with the
-// location pages here: search the city list on the device, or type latitude and longitude.
+//   splash -> Wi-Fi (only when the wall is offline) -> location -> add your first calendar (splash.js)
+//   Skip for now -> set the date and time -> location -> first run offline: import a file or add events yourself
+// Location is set on first run, and can be changed later in Settings, on the Device tab. Online,
+// first run finds it from the internet address by itself and turns on Set automatically, which
+// keeps it up to date if the wall moves. Offline, or when that fails, search the city list on the
+// device or type latitude and longitude. Picking a place by hand turns Set automatically off.
+// Skip for now leaves it empty.
 //
 // Wi-Fi: pick a network -> password with the on-screen keyboard -> connecting -> add your first
 // calendar, or "couldn't connect" with a way back.
@@ -438,10 +441,14 @@ function zoneFrame(name, ctx) {
 
 // ---------- location ----------
 //
-// Opens from Change on Location in Settings > Device. Location is used only for sunrise and
-// sunset (the Auto theme), so a town is close enough. The city list ships with openCal, so the
-// search works without internet. A place that isn't on the list can be typed as latitude and
-// longitude. Nothing about the location leaves the device.
+// Set on first run, after Wi-Fi, and opened later from Change on Location in Settings > Device.
+// A town is close enough. A place sets openCal's time zone and the Pi's, and the sunrise and
+// sunset times for the Auto theme. Set automatically asks IP_SERVICE where the wall's internet
+// address is, then picks the nearest town on the list that ships with openCal. Search works
+// without internet. A place that isn't on the list can be typed as latitude and longitude.
+
+var IP_SERVICE = 'ipapi.co';
+var AUTO_HINT = 'From your internet address, at start up and when the wall comes back online.';
 
 // name, region and country, coordinates
 var CITIES = [
@@ -468,19 +475,64 @@ function searchField(parent, value, ctx) {
   return s;
 }
 
+// The same switch as settings.js.
+function toggle(parent, on, ctx) {
+  var t = al(parent, { name: on ? 'Switch on' : 'Switch off', dir: 'H', px: 4, w: 60, h: 36, radius: 18, align: 'CENTER', justify: on ? 'MAX' : 'MIN', fill: on ? 'theme/accent' : 'theme/line' }, ctx);
+  circle(t, 28, 'theme/surface', ctx);
+  return t;
+}
+
+// Set automatically, as a row with its switch.
+function autoRow(parent, on, ctx) {
+  var r = al(parent, { name: 'Set automatically', dir: 'H', gap: 16, px: 20, py: 16, radius: 16, align: 'CENTER', fill: 'theme/surface' }, ctx);
+  stretch(r);
+  var w = al(r, { name: 'Words', dir: 'V', gap: 3 }, ctx);
+  w.layoutGrow = 1;
+  txt(w, 'Set automatically', { size: 18, weight: 'xbold' }, ctx);
+  para(w, AUTO_HINT, LEFT_W - 40 - 60 - 16, { size: 14, weight: 'bold', token: 'theme/muted', lineHeight: 20 }, ctx);
+  toggle(r, on, ctx);
+  return r;
+}
+
+function placeCard(parent, rows, ctx) {
+  var card = al(parent, { name: 'Place', dir: 'V', gap: 0, px: 12, py: 12, radius: 24, fill: 'theme/surface' }, ctx);
+  card.layoutAlign = 'STRETCH';
+  rows.forEach(function (p) {
+    var r = al(card, { name: p[1], dir: 'H', gap: 16, px: 16, h: 76, align: 'CENTER' }, ctx);
+    stretch(r);
+    r.counterAxisSizingMode = 'FIXED';
+    var m = al(r, { name: 'Mark', dir: 'H', w: 44, h: 44, radius: 22, fill: 'theme/raised', align: 'CENTER', justify: 'CENTER' }, ctx);
+    icon(m, p[0], 22, null, ctx);
+    var w = al(r, { name: 'Words', dir: 'V', gap: 0 }, ctx);
+    txt(w, p[1], { size: 19, weight: 'xbold' }, ctx);
+    txt(w, p[2], { size: 13, weight: 'bold', token: 'theme/muted' }, ctx);
+  });
+  return card;
+}
+
+var PLACE = ['place', 'Portland', 'Oregon, United States'];
+var COORDS = ['list', '45.5° N, 122.7° W', 'Latitude and longitude'];
+var ZONE = ['time', 'Pacific Time', 'Time zone, UTC−8'];
+
 // Search and results share one layout: words on the left, the field and list on the right,
-// the keyboard docked below. typed: what's in the field so far.
-function locationSearchFrame(name, ctx, typed) {
+// the keyboard docked below. o.typed: what's in the field so far. o.first: first run, with
+// Skip for now, shown when the wall is offline or the lookup failed (o.failed). In Settings the
+// Set automatically switch is here, off.
+function locationSearchFrame(name, ctx, o) {
   var f = screen(name, ctx, 0);
-  topBar(f, 'Settings', true, ctx);
+  topBar(f, o.first ? 'Set up openCal' : 'Settings', true, ctx);
   var b = body(f, H - PY - 52 - KB_H, ctx);
   b.left.parent.counterAxisAlignItems = 'MIN';
   b.left.paddingTop = b.right.paddingTop = 28;
-  words(b.left, 'Set your location', 'Type your town or city. openCal uses it only to work out sunrise and sunset for the Auto theme.', ctx);
+  words(b.left, 'Set your location', 'Type your town or city. openCal sets the clock’s time zone from it and works out sunrise and sunset for the Auto theme.', ctx);
   space(b.left, 1, 4);
-  buttons(b.left, [['Type latitude and longitude', 'secondary']], ctx);
-  searchField(b.right, typed, ctx);
-  if (typed) {
+  if (o.first) buttons(b.left, [['Type latitude and longitude', 'secondary'], ['Skip for now', 'secondary']], ctx);
+  else {
+    autoRow(b.left, false, ctx);
+    buttons(b.left, [['Type latitude and longitude', 'secondary']], ctx);
+  }
+  searchField(b.right, o.typed, ctx);
+  if (o.typed) {
     var list = al(b.right, { name: 'Cities', dir: 'V', gap: 8 }, ctx);
     list.layoutAlign = 'STRETCH';
     CITIES.forEach(function (c) {
@@ -494,35 +546,59 @@ function locationSearchFrame(name, ctx, typed) {
       txt(w, c[1], { size: 13, weight: 'bold', token: 'theme/muted' }, ctx);
       txt(r, c[2], { size: 14, weight: 'xbold', token: 'theme/muted' }, ctx);
     });
+  } else if (o.failed) {
+    hint(b.right, 'problem', 'Couldn’t find your location from the internet. Type your town instead.', 'theme/error', ctx, RIGHT_W);
   } else {
     hint(b.right, 'private', 'Works without internet. The list of places is on this device, and your location stays here too.', 'theme/muted', ctx, RIGHT_W);
   }
+  if (!o.first && !o.typed) hint(b.right, 'list', 'Picking a town here turns Set automatically off.', 'theme/muted', ctx, RIGHT_W);
   keyboard(f, 'Search', ctx);
   retheme(f, ctx);
   return f;
 }
 
-function locationPickedFrame(name, ctx) {
+// First run, online: the lookup starts by itself as the step opens.
+function locationFindingFrame(name, ctx) {
+  var f = screen(name, ctx, 0);
+  topBar(f, 'Set up openCal', true, ctx);
+  var b = body(f, H - PY * 2 - 52, ctx);
+  words(b.left, 'Finding your location', 'openCal is asking ' + IP_SERVICE + ' where your internet address is, then picks the nearest town on its own list. This takes a few seconds.', ctx);
+  space(b.left, 1, 8);
+  buttons(b.left, [['Search instead', 'secondary']], ctx);
+  stepsCard(b.right, [['done', 'Connected to the internet'], ['now', 'Asking ' + IP_SERVICE], ['next', 'Picking the nearest town']], ctx);
+  hint(b.right, 'private', 'Only the wall’s internet address goes to ' + IP_SERVICE + '. Nothing about your calendars or household is sent.', 'theme/muted', ctx, RIGHT_W);
+  retheme(f, ctx);
+  return f;
+}
+
+// o.first: first run, found by itself, Continue. Otherwise a town picked by hand in Settings.
+function locationPickedFrame(name, ctx, o) {
+  var f = screen(name, ctx, 0);
+  topBar(f, o.first ? 'Set up openCal' : 'Settings', true, ctx);
+  var b = body(f, H - PY * 2 - 52, ctx);
+  var text = o.first
+    ? 'Found from your internet address. The clock moves to Pacific Time, and the Auto theme follows sunrise and sunset here. openCal keeps this up to date if the wall moves.'
+    : 'The clock moves to Pacific Time, and the Auto theme turns dark at sunset and light at sunrise here. Save to use it.';
+  words(b.left, (o.first ? 'Near ' : '') + 'Portland, Oregon', text, ctx);
+  space(b.left, 1, 8);
+  buttons(b.left, [[o.first ? 'Continue' : 'Save location', 'primary', 'done'], [o.first ? 'Pick another town' : 'Search again', 'secondary']], ctx);
+  placeCard(b.right, [PLACE, COORDS, ZONE, ['light', 'Sunrise 7:29 AM', 'Today'], ['dark', 'Sunset 4:29 PM', 'Today']], ctx);
+  retheme(f, ctx);
+  return f;
+}
+
+// Settings, Set automatically on: what it found and when it last checked.
+function locationAutomaticFrame(name, ctx) {
   var f = screen(name, ctx, 0);
   topBar(f, 'Settings', true, ctx);
   var b = body(f, H - PY * 2 - 52, ctx);
-  words(b.left, 'Portland, Oregon', 'The Auto theme turns dark at sunset and light at sunrise here. Save to use it.', ctx);
-  space(b.left, 1, 8);
-  buttons(b.left, [['Save location', 'primary', 'done'], ['Search again', 'secondary']], ctx);
-
-  var card = al(b.right, { name: 'Place', dir: 'V', gap: 0, px: 12, py: 12, radius: 24, fill: 'theme/surface' }, ctx);
-  card.layoutAlign = 'STRETCH';
-  [['place', 'Portland', 'Oregon, United States'], ['list', '45.5° N, 122.7° W', 'Latitude and longitude'],
-    ['light', 'Sunrise 7:29 AM', 'Today'], ['dark', 'Sunset 4:29 PM', 'Today']].forEach(function (p) {
-    var r = al(card, { name: p[1], dir: 'H', gap: 16, px: 16, h: 76, align: 'CENTER' }, ctx);
-    stretch(r);
-    r.counterAxisSizingMode = 'FIXED';
-    var m = al(r, { name: 'Mark', dir: 'H', w: 44, h: 44, radius: 22, fill: 'theme/raised', align: 'CENTER', justify: 'CENTER' }, ctx);
-    icon(m, p[0], 22, null, ctx);
-    var w = al(r, { name: 'Words', dir: 'V', gap: 0 }, ctx);
-    txt(w, p[1], { size: 19, weight: 'xbold' }, ctx);
-    txt(w, p[2], { size: 13, weight: 'bold', token: 'theme/muted' }, ctx);
-  });
+  words(b.left, 'Your location', 'openCal finds the nearest town from your internet address. It changes the location and time zone only when the wall has moved more than 50 km.', ctx);
+  space(b.left, 1, 4);
+  autoRow(b.left, true, ctx);
+  space(b.left, 1, 4);
+  buttons(b.left, [['Search for a town', 'secondary', 'search']], ctx);
+  placeCard(b.right, [PLACE, COORDS, ZONE, ['sync', 'Checked at 9:12 AM', 'Today, from ' + IP_SERVICE]], ctx);
+  hint(b.right, 'list', 'Picking a town or typing latitude and longitude turns Set automatically off.', 'theme/muted', ctx, RIGHT_W);
   retheme(f, ctx);
   return f;
 }
@@ -559,11 +635,16 @@ var steps = [
   ['Setup', 'wifi-failed', wifiFailedFrame],
   ['Setup', 'clock', function (n, c) { return clockFrame(n, c); }],
   ['Setup', 'time-zone', zoneFrame],
+  ['Setup', 'location-finding', locationFindingFrame],
+  ['Setup', 'location-found', function (n, c) { return locationPickedFrame(n, c, { first: true }); }],
+  ['Setup', 'location-not-found', function (n, c) { return locationSearchFrame(n, c, { first: true, failed: true }); }],
+  ['Setup', 'location-offline', function (n, c) { return locationSearchFrame(n, c, { first: true }); }],
   ['Device', 'wifi', function (n, c) { return wifiListFrame(n, c, true); }],
   ['Device', 'date-and-time', function (n, c) { return clockFrame(n, c, true); }],
-  ['Device', 'location-search', function (n, c) { return locationSearchFrame(n, c, ''); }],
-  ['Device', 'location-results', function (n, c) { return locationSearchFrame(n, c, 'port'); }],
-  ['Device', 'location-picked', locationPickedFrame],
+  ['Device', 'location-automatic', locationAutomaticFrame],
+  ['Device', 'location-search', function (n, c) { return locationSearchFrame(n, c, {}); }],
+  ['Device', 'location-results', function (n, c) { return locationSearchFrame(n, c, { typed: 'port' }); }],
+  ['Device', 'location-picked', function (n, c) { return locationPickedFrame(n, c, {}); }],
   ['Device', 'location-advanced', locationAdvancedFrame]
 ];
 var frames = [];
