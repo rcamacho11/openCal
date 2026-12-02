@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
   <diagram id="uml-class" name="2 UML classes">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="860" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1120" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -38,15 +38,15 @@
         </mxCell>
 
         <mxCell id="occ" value="&lt;b&gt;Occurrence&lt;/b&gt;&lt;hr&gt;+ uid, recurrence_id, remote_id&lt;br&gt;+ title, location, description&lt;br&gt;+ all_day : bool&lt;br&gt;+ starts_at, ends_at : str&lt;br&gt;+ range_start, range_end : str" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E3EFE3;strokeColor=#3A8F36;" vertex="1" parent="1">
-          <mxGeometry x="40" y="560" width="300" height="130" as="geometry" />
+          <mxGeometry x="40" y="560" width="300" height="150" as="geometry" />
         </mxCell>
         <mxCell id="repo" value="&lt;b&gt;Repository&lt;/b&gt; (SQLite)&lt;hr&gt;+ people() / sources() / accounts() / settings()&lt;br&gt;+ replace_events(source, occurrences)&lt;br&gt;+ events_between(start, end)&lt;br&gt;+ search_rows()&lt;br&gt;+ save_person(), save_source()&lt;br&gt;+ save_account(), mark_reconnect(account)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#E8EAEE;strokeColor=#5B6B82;" vertex="1" parent="1">
           <mxGeometry x="400" y="580" width="320" height="160" as="geometry" />
         </mxCell>
-        <mxCell id="api" value="&lt;b&gt;ApiServer&lt;/b&gt; (FastAPI)&lt;hr&gt;GET /api/events · GET /api/events/search&lt;br&gt;POST, PATCH, DELETE /api/events&lt;br&gt;GET, POST, PATCH /api/people&lt;br&gt;GET, POST, PATCH /api/sources&lt;br&gt;POST /api/sources/import&lt;br&gt;POST /api/accounts/proton/connect&lt;br&gt;POST /api/accounts/proton/connect/{id}/2fa&lt;br&gt;GET /api/accounts/{id}/calendars&lt;br&gt;GET, PUT /api/settings&lt;br&gt;GET /api/theme · GET /api/status · POST /api/sync" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
-          <mxGeometry x="840" y="580" width="340" height="230" as="geometry" />
+        <mxCell id="api" value="&lt;b&gt;ApiServer&lt;/b&gt; (FastAPI)&lt;hr&gt;GET /api/events · GET /api/events/search&lt;br&gt;POST, PATCH, DELETE /api/events&lt;br&gt;GET, POST, PATCH /api/people&lt;br&gt;GET, POST, PATCH /api/sources&lt;br&gt;POST /api/sources/import · /import/usb&lt;br&gt;GET /api/usb/files · /api/usb/files/{id}&lt;br&gt;GET /api/network · GET /api/wifi/networks&lt;br&gt;POST /api/wifi/connect · DELETE /api/wifi&lt;br&gt;POST /api/accounts/proton/connect&lt;br&gt;POST /api/accounts/proton/connect/{id}/2fa&lt;br&gt;GET /api/accounts/{id}/calendars&lt;br&gt;GET, PUT /api/settings&lt;br&gt;GET /api/theme · GET /api/status · POST /api/sync" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#EBE7FA;strokeColor=#7352D9;" vertex="1" parent="1">
+          <mxGeometry x="840" y="580" width="340" height="290" as="geometry" />
         </mxCell>
-        <mxCell id="ui" value="&lt;b&gt;Svelte UI&lt;/b&gt;&lt;hr&gt;DayView · WeekView · MonthView&lt;br&gt;PeopleBar · EventDetails · EventEditor&lt;br&gt;Keyboard (on screen)&lt;br&gt;PeopleAndCalendars · ImportFile&lt;br&gt;ProtonSignIn · DisplaySettings" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
+        <mxCell id="ui" value="&lt;b&gt;Svelte UI&lt;/b&gt;&lt;hr&gt;DayView · WeekView · MonthView&lt;br&gt;PeopleBar · EventDetails · EventEditor&lt;br&gt;Keyboard (on screen)&lt;br&gt;PeopleAndCalendars · AddCalendar · ImportFile&lt;br&gt;ProtonSignIn · DeviceSettings&lt;br&gt;WifiSetup (first run and settings)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F7E4EA;strokeColor=#C93D66;" vertex="1" parent="1">
           <mxGeometry x="1320" y="580" width="300" height="130" as="geometry" />
         </mxCell>
 
@@ -65,6 +65,10 @@
         <mxCell id="e7c" value="sign in" style="labelBackgroundColor=#FFFFFF;endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0.3;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="session"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1250" y="643" /><mxPoint x="1250" y="550" /><mxPoint x="1410" y="550" /></Array></mxGeometry></mxCell>
         <mxCell id="e8" value="asks" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.9;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="theme"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e9" value="HTTP JSON" style="endArrow=open;html=1;rounded=0;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.7;entryDx=0;entryDy=0;" edge="1" parent="1" source="ui" target="api"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="network" value="&lt;b&gt;NetworkService&lt;/b&gt;&lt;hr&gt;- run : command runner (nmcli, timedatectl)&lt;br&gt;- lock : one change at a time&lt;hr&gt;+ status() : wifi, connected, network, internet, clock_synced&lt;br&gt;+ scan() : list[WifiNetwork]&lt;br&gt;+ connect(ssid, password, hidden)&lt;br&gt;+ forget()&lt;br&gt;&lt;i&gt;password only on nmcli stdin, never stored&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F5ECDB;strokeColor=#B87600;" vertex="1" parent="1"><mxGeometry x="400" y="940" width="360" height="160" as="geometry" /></mxCell>
+        <mxCell id="usbfiles" value="&lt;b&gt;UsbFiles&lt;/b&gt;&lt;hr&gt;- root : /media/opencal&lt;hr&gt;+ list() : plugged_in, files&lt;br&gt;+ preview(id) : events, first, last&lt;br&gt;+ read(id) : bytes&lt;br&gt;&lt;i&gt;id is a hash of the place; read only, no links followed&lt;/i&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=10;fillColor=#F5ECDB;strokeColor=#B87600;" vertex="1" parent="1"><mxGeometry x="840" y="940" width="340" height="130" as="geometry" /></mxCell>
+        <mxCell id="e-net" value="calls" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0;exitY=0.9;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="network"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-usb" value="calls" style="endArrow=open;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;exitX=0.6;exitY=1;exitDx=0;exitDy=0;entryX=0.6;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="usbfiles"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>
