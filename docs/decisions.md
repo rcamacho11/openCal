@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the date, the decision and the reason. Add an entry when a choice would surprise a new contributor.
 
+### 2026-12-02: Search runs on the server, over stored events
+The screen only loads the dates it shows, so search needs the server. The server already holds every occurrence from 90 days back to 400 days ahead, so search reads those and never calls Proton, which keeps it fast and working offline. Days, dates and times are read on the server in the household's time zone, so "friday" means the same day as the calendar. A date with no year goes to the nearest one, so "nov 3" in December is last month and "feb 1" is next year. Dates are month first ("12/24"). There is no video call field in calendar data, so a video call is a Zoom, Meet, Teams or similar link in the place or notes. Picking a result keeps the view in use rather than switching to the day view.
+
+### 2026-12-02: One keyboard for every text field
+The keyboard is mounted once and follows the focus, so any field gets it without extra code, and the existing `bind:value` fields keep working because each key sends a normal `input` event.
+
 ### 2026-12-01: When the header calls a sync late, and where errors come from
 A sync is late after three missed checks, and never sooner than 15 minutes, so the warning follows the check interval in settings instead of a fixed time. `/api/status` says nothing about failed calendars, so the screen also reads `/api/sources` after each status poll and names the calendar whose last sync failed. The offline words follow `ui-ux.md` and the offline screen ("Offline. Showing events from 9:12 AM") rather than the shorter "Offline" on the sync states board.
 

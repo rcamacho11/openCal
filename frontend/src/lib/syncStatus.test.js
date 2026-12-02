@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, lateAfterMs, syncStatus } from './syncStatus.js';
+import { ago, lateAfterMs, syncStatus, waitForSync } from './syncStatus.js';
 
 process.env.TZ = 'America/New_York';
 
@@ -74,5 +74,38 @@ describe('syncStatus', () => {
 
   it('says only offline when it never heard from the server', () => {
     expect(syncStatus({ ...base, online: false, status: null }).words).toBe('Offline');
+  });
+});
+
+describe('waitForSync', () => {
+  const answers = (...list) => {
+    let i = 0;
+    return async () => list[Math.min(i++, list.length - 1)];
+  };
+  const wait = async () => {};
+  const before = minutesBefore(5);
+
+  it('waits while the sync runs, then says it finished', async () => {
+    const check = answers({ syncing: false, last_sync: before }, { syncing: true, last_sync: before }, { syncing: false, last_sync: minutesBefore(0) });
+    await expect(waitForSync({ before, check, wait })).resolves.toBe(true);
+  });
+
+  it('keeps asking when one status call fails', async () => {
+    let i = 0;
+    const check = async () => {
+      if (i++ === 0) throw new Error('offline');
+      return { syncing: false, last_sync: minutesBefore(0) };
+    };
+    await expect(waitForSync({ before, check, wait })).resolves.toBe(true);
+  });
+
+  it('gives up after the limit', async () => {
+    const check = answers({ syncing: true, last_sync: before });
+    await expect(waitForSync({ before, check, wait, everyMs: 1000, limitMs: 3000 })).resolves.toBe(false);
+  });
+
+  it('counts a first ever sync', async () => {
+    const check = answers({ syncing: false, last_sync: minutesBefore(0) });
+    await expect(waitForSync({ before: null, check, wait })).resolves.toBe(true);
   });
 });

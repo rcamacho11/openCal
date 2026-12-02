@@ -11,6 +11,7 @@ Times: timed values are UTC ISO 8601 (`2026-12-01T17:30:00Z`). All-day values ar
 | GET | `/api/status` | `{sync_version, syncing, last_sync}`. Polled every 30 seconds. |
 | GET | `/api/theme` | `{mode, effective, next_change, sunrise, sunset}` |
 | GET | `/api/events?start=&end=` | Events in the range, at most 62 days. Each has `id, source_id, person_id, color, tint, title, location, description, all_day, start, end, repeating, writable`. `color` and `tint` are the person color key (or the calendar's override), which the screen maps to the dot and tint values. |
+| GET | `/api/events/search?q=` | `{day, span, events}` for the search bar, at most 100 characters. A day or date ("friday", "dec 24", "12/24/2026") gives `day` with `span` `day` and that day's events. A month or year ("december", "2027") gives `day` (its first day) with `span` `month` or `year` and no events. A time ("3:30", "7pm") gives events starting then. Anything else is words, each found in the title, place, notes, person or calendar name, and "video call" finds Zoom, Meet, Teams and similar links. Events have the fields above plus `video`, coming up first (up to 30), then earlier ones newest first (up to 20). Only stored events are searched, so it works offline. The flow is page 9 of `diagrams/opencal.drawio`. |
 | GET | `/api/people` | People with `id, name, color, avatar, visible, sort_order` |
 | PATCH | `/api/people/{id}` | Update `visible` (the person filter) and other fields |
 

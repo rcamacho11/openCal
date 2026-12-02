@@ -50,7 +50,8 @@ async function loadVariables() {
 async function loadComponents() {
   await figma.loadAllPagesAsync();
   var icons = ['back', 'forward', 'settings', 'auto theme', 'close', 'done', 'private', 'share link',
-    'list', 'sync', 'problem', 'add person', 'time', 'place', 'edit', 'remove', 'repeat', 'notes', 'today', 'add'];
+    'list', 'sync', 'problem', 'add person', 'time', 'place', 'edit', 'remove', 'repeat', 'notes', 'today', 'add',
+    'search', 'video'];
   var want = icons.map(function (i) { return 'Icon / ' + i; }).concat(
     ['Person bubble', 'More chip', 'View switch', 'Logo / App icon', 'Logo / Wordmark',
       'Day header', 'Day header / today']);
@@ -248,17 +249,33 @@ function clockBlock(parent, s, ctx) {
   return g;
 }
 
-// The view switch symbol shows Week. Move the selected look to another segment.
-function viewSwitch(parent, view, ctx) {
+// The view switch from its symbol, with the chosen look on one "Thumb" layer behind the words
+// instead of on a segment. Every main view has the same Thumb, so smart animate slides it from
+// the old choice to the new one. thumb: [x, width] to draw it partway, for the motion board.
+var SWITCH_SHADOW = [{ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.12 }, offset: { x: 0, y: 1 }, radius: 3, spread: 0, visible: true, blendMode: 'NORMAL' }];
+function viewSwitch(parent, view, ctx, thumb) {
   var v = COMP['View switch'].createInstance();
   parent.appendChild(v);
+  v = v.detachInstance();
+  var chosen = null;
   v.children.forEach(function (seg) {
     var on = seg.name === view;
-    seg.fills = on ? solid('theme/surface', ctx) : [];
-    seg.effects = on ? [{ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.12 }, offset: { x: 0, y: 1 }, radius: 3, spread: 0, visible: true, blendMode: 'NORMAL' }] : [];
+    if (on) chosen = seg;
+    seg.fills = [];
+    seg.effects = [];
     var t = seg.findOne(function (n) { return n.type === 'TEXT'; });
     if (t) t.fills = solid(on ? 'theme/text' : 'theme/muted', ctx);
   });
+  var r = figma.createRectangle();
+  r.name = 'Thumb';
+  fill(r, 'theme/surface', ctx);
+  r.effects = SWITCH_SHADOW;
+  r.cornerRadius = 22;
+  v.insertChild(0, r);
+  r.layoutPositioning = 'ABSOLUTE';
+  r.resize(thumb ? thumb[1] : chosen.width, chosen.height);
+  r.x = thumb ? thumb[0] : chosen.x;
+  r.y = chosen.y;
   return v;
 }
 
@@ -267,6 +284,7 @@ function header(parent, s, view, ctx) {
   stretch(h);
   clockBlock(h, s, ctx);
   var tools = al(h, { name: 'View, theme, settings', dir: 'H', gap: 12, align: 'CENTER' }, ctx);
+  iconButton(tools, 'search', 'Search', ctx);
   viewSwitch(tools, view, ctx);
   iconButton(tools, 'auto theme', 'Theme', ctx);
   iconButton(tools, 'settings', 'Settings', ctx);
@@ -296,7 +314,16 @@ function peopleBar(parent, ctx) {
   return row;
 }
 
-function toolbar(parent, title, ctx) {
+// The title of each view, for the ones off to the side of the title box.
+var VIEW_TITLES = { Day: 'Tuesday, December 1', Week: 'Nov 29 to Dec 5, 2026', Month: 'December 2026' };
+var VIEW_ORDER = ['Day', 'Week', 'Month'];
+
+// The title sits in a box between the range buttons and the people bar that cuts off whatever
+// is outside it. All three views' titles are in it, side by side in view order, with this view's
+// in sight. Smart animate slides them across, so a title never passes behind the buttons or
+// the people bubbles.
+function toolbar(parent, title, ctx, view) {
+  view = view || 'Week';
   var t = al(parent, { name: 'Toolbar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
   stretch(t);
   var nav = al(t, { name: 'Range', dir: 'H', gap: 8, align: 'CENTER' }, ctx);
@@ -305,10 +332,19 @@ function toolbar(parent, title, ctx) {
   today.counterAxisSizingMode = 'FIXED';
   txt(today, 'Today', { size: 15, weight: 'xbold' }, ctx);
   iconButton(nav, 'forward', 'Forward', ctx);
-  space(nav, 8, 1);
-  var tt = txt(nav, title, { size: 28, weight: 'xbold' }, ctx);
-  tt.name = 'Range title';
+  var box = al(t, { name: 'Range title', dir: 'H', h: 48, align: 'CENTER' }, ctx);
+  box.layoutGrow = 1;
+  box.counterAxisSizingMode = 'FIXED';
+  box.clipsContent = true;
   peopleBar(t, ctx);
+  var here = VIEW_ORDER.indexOf(view);
+  VIEW_ORDER.forEach(function (v, i) {
+    var tt = txt(box, v === view ? title : VIEW_TITLES[v], { size: 28, weight: 'xbold' }, ctx);
+    tt.name = 'Title: ' + v;
+    tt.layoutPositioning = 'ABSOLUTE';
+    tt.x = 8 + (i - here) * box.width;
+    tt.y = (box.height - tt.height) / 2;
+  });
   return t;
 }
 
@@ -383,7 +419,8 @@ var SECTIONS = [
   ['4 Settings', ['Settings /']],
   ['5 Sign in', ['Sign in /']],
   ['6 Import', ['Import /']],
-  ['7 Offline and errors', ['States /']]
+  ['7 Offline and errors', ['States /']],
+  ['8 Search', ['Search /']]
 ];
 var SECTION_PAD = 120;
 var SECTION_TOP = 200;
@@ -392,10 +429,15 @@ var SECTION_GAP = 400;
 // Motion follows docs/ui-ux.md. null means an instant change.
 var MOTION = {
   view: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.2 },
+  // Day, Week, Month: the thumb slides (it is a matching layer) and the calendar is pushed out
+  // the side it goes to. Later is to the right, so Day to Week pushes left.
+  later: { type: 'PUSH', direction: 'LEFT', matchLayers: true, easing: { type: 'EASE_OUT' }, duration: 0.3 },
+  earlier: { type: 'PUSH', direction: 'RIGHT', matchLayers: true, easing: { type: 'EASE_OUT' }, duration: 0.3 },
   state: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.2 },
   sheet: { type: 'MOVE_IN', direction: 'TOP', matchLayers: true, easing: { type: 'EASE_OUT' }, duration: 0.25 },
   dialog: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.15 },
   page: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.2 },
+  search: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
   theme: { type: 'DISSOLVE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 1.5 },
   none: null
 };
@@ -414,6 +456,8 @@ var SI = ['', 'Sign in / 1 choose service', 'Sign in / 2 choose service v1', 'Si
   'Sign in / 9 pick calendars', 'Sign in / 10 google', 'Sign in / 11 google page', 'Sign in / 12 outlook', 'Sign in / 13 icloud'];
 var IM = ['', 'Import / 1 plug in', 'Import / 2 pick file', 'Import / 3 name', 'Import / 4 cant read'];
 var X_OFFLINE = 'States / 1 offline', X_ERROR = 'States / 2 calendar error';
+var SR = ['', 'Search / 1 open', 'Search / 2 by name', 'Search / 3 by day', 'Search / 4 video calls',
+  'Search / 5 nothing found', 'Search / 6 found', 'Search / 7 found closed'];
 
 // Where the prototype starts. Each name is a flow in Figma's prototype panel.
 // Offline and calendar errors come from the network, not a tap, so they start flows of their own.
@@ -421,7 +465,7 @@ var FLOWS = [['openCal', S_SPLASH + ', light'], ['openCal, dark', S_SPLASH + ', 
   ['Offline', X_OFFLINE + ', light'], ['Calendar error', X_ERROR + ', light'], ['Sign in for later', SI[1] + ', light'], ['Sign in for later, dark', SI[1] + ', dark']];
 
 // Boards that show pieces side by side. They are laid out with their flow but are not screens.
-var BOARDS = ['Main view / 5 sync states', 'Event editor / 8 keyboard', 'States / 3 problem words'];
+var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Event editor / 8 keyboard', 'States / 3 problem words', 'Settings / 8 sync button', 'Settings / 9 switch motion', 'Settings / 10 tab slide'];
 
 // [screens, layer path, target, motion, trigger]
 // - screens: one frame name or a list, without ", light" or ", dark". Links are made in both themes.
@@ -429,9 +473,9 @@ var BOARDS = ['Main view / 5 sync states', 'Event editor / 8 keyboard', 'States 
 //   A function instead gets the frame and returns the layers.
 // - target: a frame name, 'BACK', 'THEME' (the same screen in the other theme), 'LIGHT' or 'DARK'.
 // - trigger: a number of seconds to wait instead of a tap.
-var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR];
-var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR];
-var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR];
+var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR, SR[7]];
+var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR, SR[7]];
+var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR, SR[7]];
 var SHEETS = [SET_PROTON, SET_LINK, SET_PERSON];
 var TOP_BAR = [SET_ADD_LINK].concat(SI.slice(1).filter(function (n) { return n !== SI[6] && n !== SI[11]; }), IM.slice(1));
 var CALENDAR_ROWS = [SET_PEOPLE, SET_RECONNECT];
@@ -443,12 +487,10 @@ var LINKS = [
   [S_FIRST, 'Paste a share link', SET_ADD_LINK, 'page'],
   [S_FIRST, 'Import a calendar file', IM[1], 'page'],
 
-  // Header on every main screen
-  [MAIN_SCREENS, 'View switch > Day', M_DAY, 'view'],
-  [MAIN_SCREENS, 'View switch > Week', M_WEEK, 'view'],
-  [MAIN_SCREENS, 'View switch > Month', M_MONTH, 'view'],
+  // Header on every main screen. The view switch slides toward the view picked (see VIEW_LINKS).
   [MAIN_SCREENS, 'View, theme, settings > Theme', 'THEME', 'theme'],
   [MAIN_SCREENS, 'View, theme, settings > Settings', SET_PEOPLE, 'page'],
+  [MAIN_SCREENS, 'View, theme, settings > Search', SR[1], 'search'],
   [X_ERROR, 'Date and sync (opens settings)', SET_RECONNECT, 'page'],
 
   // Week, day and month. Tapping an event opens its sheet; Swim lesson is on a read-only calendar.
@@ -486,8 +528,9 @@ var LINKS = [
 
   // Settings
   [[SET_PEOPLE, SET_DISPLAY, SET_RECONNECT], 'Back to the calendar', M_WEEK, 'page'],
-  [[SET_PEOPLE, SET_RECONNECT], 'Switch > Display', SET_DISPLAY, 'view'],
-  [SET_DISPLAY, 'Switch > People and calendars', SET_PEOPLE, 'view'],
+  // The tabs slide like Day, Week and Month: Display is later, so it pushes in from the right.
+  [[SET_PEOPLE, SET_RECONNECT], 'Switch > Display', SET_DISPLAY, 'later'],
+  [SET_DISPLAY, 'Switch > People and calendars', SET_PEOPLE, 'earlier'],
   [SET_DISPLAY, 'Theme > Switch > Light', 'LIGHT', 'theme'],
   [SET_DISPLAY, 'Theme > Switch > Dark', 'DARK', 'theme'],
   [CALENDAR_ROWS, 'Calendars > Alex', SET_PROTON, 'sheet'],
@@ -523,12 +566,42 @@ var LINKS = [
   [[SI[10], SI[12]], 'Button: Cancel', 'BACK'],
   [SI[13], 'Button: Sign in', SI[8], 'page'],
 
+  // Search. The button grows into a pill and the week slides down under the results.
+  // Close or picking a result closes it the same way back.
+  [SR.slice(1, 6), 'Search > Close search', M_WEEK, 'search'],
+  [SR[1], 'Try > soccer', SR[2], 'none'],
+  [SR[1], 'Try > Friday', SR[3], 'none'],
+  [SR[1], 'Try > video call', SR[4], 'none'],
+  [SR[1], 'Try > karate', SR[5], 'none'],
+  [SR[1], 'Keyboard: letters > s', SR[2], 'none'],
+  [SR[2], 'Soccer practice, Today', SR[6], 'search'],
+  [SR[6], 'Event details sheet > Close', SR[7], 'dialog'],
+  [SR[6], 'Dim (tap to close)', SR[7], 'dialog'],
+  [SR[7], '', M_WEEK, 'state', 4],
+  [SR[3], 'Go to Friday, December 4', M_WEEK, 'view'],
+  [SR[3], 'Movie night, Fri, Dec 4', M_WEEK, 'view'],
+
   // Import. Plugging the stick in is shown by a short wait.
   [IM[1], '', IM[2], 'state', 2],
   [[IM[2], IM[4]], 'family-calendar.ics', IM[3], 'page'],
   [IM[2], 'old-work-calendar.ics', IM[4], 'state'],
   [IM[3], 'Button: Import calendar', M_WEEK, 'page']
 ];
+
+// Which view each main screen shows: 0 day, 1 week, 2 month. Picking a later view pushes the
+// calendar left, an earlier one pushes it right.
+var VIEW_OF = {};
+VIEW_OF[M_DAY] = VIEW_OF[M_BUSY] = 0;
+VIEW_OF[M_WEEK] = VIEW_OF[X_OFFLINE] = VIEW_OF[X_ERROR] = VIEW_OF[SR[7]] = 1;
+VIEW_OF[M_MONTH] = 2;
+var VIEW_LINKS = [];
+MAIN_SCREENS.forEach(function (s) {
+  [['Day', M_DAY], ['Week', M_WEEK], ['Month', M_MONTH]].forEach(function (v, to) {
+    if (to === VIEW_OF[s]) return;
+    VIEW_LINKS.push([s, 'View switch > ' + v[0], v[1], to > VIEW_OF[s] ? 'later' : 'earlier']);
+  });
+});
+LINKS = VIEW_LINKS.concat(LINKS);
 
 function themeOf(name) { return /, dark$/.test(name) ? 'dark' : (/, light$/.test(name) ? 'light' : null); }
 function baseOf(name) { return name.replace(/, (light|dark)$/, ''); }

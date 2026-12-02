@@ -23,7 +23,7 @@ How openCal looks, feels and behaves. The Figma file `openCal` (page `openCal / 
 | Target screen | 1280 × 800, landscape, 10.1 inch |
 | Outer padding | 28 px left and right, 24 px top and bottom |
 | Gaps | 10 px between day columns, 16 to 20 px between panels |
-| Header | Clock and date on the left. View switch, theme and settings on the right. |
+| Header | Clock and date on the left. Search, view switch, theme and settings on the right. While searching, the search button grows leftwards into a search pill with a close button, and everything else in the header stays. |
 | Toolbar | Back, Today, Forward and the range title on the left. Person bubbles on the right. |
 | Content | Fills the rest of the screen. Nothing scrolls the whole page. Only inside a day column, if needed. |
 
@@ -102,7 +102,7 @@ Rules: nothing below 12 px. Weekday names are short and uppercase (MON, TUE). Ev
 
 ## Icons
 
-**Pack:** openCal's own set of 27 icons, drawn in the style of [Lucide](https://lucide.dev) (ISC license). In Figma they are components named `Icon / <name>`.
+**Pack:** openCal's own set of 29 icons, drawn in the style of [Lucide](https://lucide.dev) (ISC license). In Figma they are components named `Icon / <name>`.
 
 | Spec | Value |
 |---|---|
@@ -111,7 +111,7 @@ Rules: nothing below 12 px. Weekday names are short and uppercase (MON, TUE). Ev
 | Color | `theme/text` by default. `theme/muted` for secondary. `theme/onAccent` on accent buttons. |
 | Display size | 20 to 24 in buttons, 32 in the icon sheet |
 
-Current set: back, forward, today, day, week, month, people, add person, settings, light, dark, auto theme, sync, time, place, list, add, done, close, share link, private, offline, problem, remove, edit, repeat, notes.
+Current set: back, forward, today, day, week, month, people, add person, settings, light, dark, auto theme, sync, time, place, list, add, done, close, share link, private, offline, problem, remove, edit, repeat, notes, search, video.
 
 Adding an icon: take the closest Lucide icon and redraw it to the 1.75 stroke on the 24 grid. Add it to `ICONS` in `design/figma/foundations.js` and re-run the script. Lucide's ISC license allows this, so keep its notice in `THIRD_PARTY.md` if paths are copied. No emoji, no filled icon packs, and no brand logos of calendar services. Use the text chips (Proton, Google, Share link) instead.
 
@@ -156,13 +156,19 @@ All of these exist as Figma symbols. States must be designed before code.
 | No touch for 2 minutes | Back to today, and sheets close |
 | Tap Edit or Delete in event details | Opens the event editor, or asks to confirm the delete. Shown only for writable calendars. |
 | Tap Add | Opens the event editor for a new event. Shown only when a writable calendar exists. |
+| Tap search | The search button grows into a pill, the results open under the header and push the view down, and the keyboard comes up. Results show as you type. |
+| Tap a search result | Search closes, the view in use moves to that event's day, and the event's details sheet opens. Closing the sheet outlines the event in accent for 4 seconds. |
 | Long press | Not used |
 
 ## Motion
 
 - Theme change: color cross-fade over 1.5 seconds.
 - Range change: content slides 24 px and fades, 200 ms, ease-out.
+- View change (Day, Week, Month): the thumb behind the chosen word slides to the new one like a drop. Its front edge reaches the new word first (120 ms) and the back edge catches up (180 ms). At the same time the calendar slides out sideways and the new view follows it in, 300 ms, ease-out. Later views (Week after Day, Month after Week) come in from the right and earlier ones from the left. The title ("December 2026", "Nov 29 – Dec 5", "Tuesday, December 1") slides with the calendar and never fades. It slides inside its own space between the range buttons and the people bubbles, so it never passes behind them. The header, people bar and the Back, Today and Forward buttons stay put. Figma: "Main view / 6 view switch motion".
+- Pill switches (the view switch, the settings tabs, Theme, Week starts on, Check calendars every): every one moves its thumb the same way, front edge first (120 ms), back edge after (180 ms). Only the view switch also slides the calendar; the others move just the thumb. With reduced motion the thumb jumps. Figma: "Settings / 9 switch motion".
+- Settings tabs: switching between People and calendars and Display slides the panel under the top bar like the views, 300 ms, ease-out. Display is the later tab, so it comes in from the right and going back brings People and calendars in from the left. The back button, title, tabs and Sync now stay put. Sheets and the add share link page keep their own motion. Figma: "Settings / 10 tab slide".
 - Sheets: slide up 250 ms.
+- Search: the button grows leftwards into the pill and the view slides down under the results, 250 ms, ease-out. Closing runs it backwards.
 - Button press: 100 ms scale.
 - `prefers-reduced-motion`: fades only, no slides.
 - Nothing loops or animates while idle, apart from the clock ticking each minute.
@@ -223,4 +229,4 @@ Some patterns show up so often in AI made designs that they make a product look 
 
 ## Screen inventory (V1)
 
-Tracked in [design.md](design.md): week, day by person, month, event details, event editor with the on-screen keyboard, Proton sign-in, import a calendar file, people and calendars, display settings, first run, and offline and error states. Each comes in light and dark.
+Tracked in [design.md](design.md): week, day by person, month, search, event details, event editor with the on-screen keyboard, Proton sign-in, import a calendar file, people and calendars, display settings, first run, and offline and error states. Each comes in light and dark.

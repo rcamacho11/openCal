@@ -107,7 +107,9 @@ function personPicker(parent, chosen, ctx) {
   return r;
 }
 
-function settingsBar(parent, tab, ctx) {
+// sync: which Sync now state to draw, from SYNC_STATES. Defaults to idle.
+function settingsBar(parent, tab, ctx, sync) {
+  sync = sync || SYNC_STATES[0];
   var t = al(parent, { name: 'Top bar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
   stretch(t);
   var l = al(t, { name: 'Back, title and tabs', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
@@ -116,9 +118,30 @@ function settingsBar(parent, tab, ctx) {
   space(l, 8, 1);
   segmented(l, ['People and calendars', 'Display'], tab, ctx);
   var r = al(t, { name: 'Sync', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
-  syncStatus(r, SYNCED, ctx);
-  button(r, 'Sync now', 'secondary', ctx, 'sync');
+  syncButton(r, sync, ctx);
   return t;
+}
+
+// The Sync now button says what it is doing. Tap it: the arrows spin and it reads Syncing….
+// When the sync answers, a green check and Synced for 2 seconds, then back to Sync now.
+// Each change of words and icon is a quick fade. The button is the only sync status here.
+var SYNC_STATES = [
+  { key: 'idle', caption: '1  Ready. Tap to check every calendar now.', words: 'Sync now', icon: 'sync' },
+  { key: 'syncing', caption: '2  Tapped. The arrows spin until the sync answers. Tapping again does nothing.', words: 'Syncing…', icon: 'sync', spin: true },
+  { key: 'done', caption: '3  Done. A check for 2 seconds, then back to 1. Each change fades from one to the next.', words: 'Synced', icon: 'done', iconToken: 'theme/success' }
+];
+
+function syncButton(parent, sync, ctx) {
+  var b = button(parent, sync.words, 'secondary', ctx);
+  b.name = 'Sync now: ' + sync.key;
+  var i = icon(null, sync.icon, 22, sync.iconToken || 'theme/text', ctx);
+  b.insertChild(0, i);
+  if (sync.spin) i.rotation = -60;
+  // One width for every state, so the bar does not jump as the words change.
+  b.primaryAxisSizingMode = 'FIXED';
+  b.primaryAxisAlignItems = 'CENTER';
+  b.resize(172, 52);
+  return b;
 }
 
 function panel(parent, name, w, ctx, h) {
@@ -453,6 +476,150 @@ function displayFrame(name, ctx) {
   return f;
 }
 
+// ---------- Sync now states ----------
+
+function syncButtonFrame(name, ctx) {
+  var f = screen(name, ctx, 20);
+  txt(f, 'Sync now, on the settings top bar', { size: 22, weight: 'xbold' }, ctx);
+  SYNC_STATES.forEach(function (sync) {
+    var g = al(f, { name: 'State: ' + sync.key, dir: 'V', gap: 12, fill: 'theme/surface', radius: 20 }, ctx);
+    stretch(g);
+    g.primaryAxisSizingMode = 'AUTO';
+    g.paddingLeft = g.paddingRight = g.paddingTop = g.paddingBottom = 24;
+    txt(g, sync.caption, { size: 15, weight: 'bold', token: 'theme/muted' }, ctx);
+    settingsBar(g, 'People and calendars', ctx, sync);
+  });
+  retheme(f, ctx);
+  return f;
+}
+
+// ---------- switch motion ----------
+//
+// Every pill switch moves like the view switch: the thumb (the raised piece behind the chosen
+// word) stretches toward the new choice, its front edge getting there first, then the back edge
+// catches up. Only the thumb moves; nothing else on the screen slides.
+
+// A switch with the chosen look on one "Thumb" layer behind the words, drawn from x across width.
+function thumbSwitch(parent, items, selected, thumb, ctx) {
+  var f = segmented(parent, items, null, ctx);
+  f.children.forEach(function (s) {
+    var t = s.findOne(function (n) { return n.type === 'TEXT'; });
+    t.fills = solid(s.name === selected ? 'theme/text' : 'theme/muted', ctx);
+  });
+  var first = f.children[0];
+  var r = figma.createRectangle();
+  r.name = 'Thumb';
+  fill(r, 'theme/surface', ctx);
+  r.effects = SWITCH_SHADOW;
+  r.cornerRadius = 22;
+  f.insertChild(0, r);
+  r.layoutPositioning = 'ABSOLUTE';
+  r.resize(thumb[1], first.height);
+  r.x = thumb[0];
+  r.y = first.y;
+  return f;
+}
+
+// The three steps of one move: on the old choice, stretched across to the new one, settled.
+function switchSteps(parent, title, items, from, to, ctx) {
+  var g = al(parent, { name: title, dir: 'V', gap: 16, fill: 'theme/surface', radius: 20 }, ctx);
+  stretch(g);
+  g.primaryAxisSizingMode = 'AUTO';
+  g.paddingLeft = g.paddingRight = g.paddingTop = g.paddingBottom = 24;
+  txt(g, title, { size: 17, weight: 'xbold' }, ctx);
+  var row = al(g, { name: 'Steps', dir: 'H', gap: 40, align: 'MIN' }, ctx);
+  [['1 Tap ' + to, 'on'], ['2 Stretch, 120 ms', 'stretch'], ['3 Settle, 180 ms', 'off']].forEach(function (s) {
+    var cell = al(row, { name: s[0], dir: 'V', gap: 10 }, ctx);
+    txt(cell, s[0], { size: 13, weight: 'xbold', token: 'theme/muted' }, ctx);
+    var probe = segmented(cell, items, null, ctx);
+    var a = probe.findOne(function (n) { return n.name === from; });
+    var b = probe.findOne(function (n) { return n.name === to; });
+    var left = Math.min(a.x, b.x);
+    var right = Math.max(a.x + a.width, b.x + b.width);
+    var thumb = s[1] === 'on' ? [a.x, a.width] : s[1] === 'stretch' ? [left, right - left] : [b.x, b.width];
+    probe.remove();
+    thumbSwitch(cell, items, s[1] === 'off' ? to : from, thumb, ctx);
+  });
+}
+
+function switchMotionFrame(name, ctx) {
+  var f = screen(name, ctx, 20);
+  txt(f, 'Switch motion, every pill switch', { size: 22, weight: 'xbold' }, ctx);
+  para(f, 'Tapping a choice stretches the thumb toward it like the view switch: the front edge gets there first, the back edge catches up, 300 ms in all. Only the thumb moves. With reduced motion it jumps.', W - 2 * PX, { size: 15, token: 'theme/muted' }, ctx);
+  switchSteps(f, 'Settings tabs, back to People and calendars', ['People and calendars', 'Display'], 'Display', 'People and calendars', ctx);
+  switchSteps(f, 'Theme, Auto to Dark', ['Auto', 'Light', 'Dark'], 'Auto', 'Dark', ctx);
+  switchSteps(f, 'Week starts on, Sunday to Monday', ['Sunday', 'Monday'], 'Sunday', 'Monday', ctx);
+  retheme(f, ctx);
+  return f;
+}
+
+// ---------- tab slide ----------
+//
+// Switching tabs slides the panel under the top bar like the main views: Display is the later
+// tab, so going to it pushes People and calendars out to the left and Display follows in from
+// the right. The top bar stays put and the tab thumb stretches across at the same time.
+
+// A screen drawn by `build`, taken off the page and shrunk into a cell of the board.
+function mini(cell, build, ctx) {
+  var s = build(ctx);
+  cell.appendChild(s);
+  s.rescale(0.55);
+  return s;
+}
+
+// The tabs halfway: both panels share the space under the top bar, People leaving, Display coming.
+function halfwayFrame(name, ctx) {
+  var f = screen(name, ctx, 20);
+  var bar = settingsBar(f, 'People and calendars', ctx);
+  var l = bar.findOne(function (n) { return n.name === 'Back, title and tabs'; });
+  var old = l.findOne(function (n) { return n.name === 'Switch'; });
+  var a = old.children[0], b = old.children[1];
+  var thumb = [a.x, b.x + b.width - a.x];
+  old.remove();
+  thumbSwitch(l, ['People and calendars', 'Display'], 'People and calendars', thumb, ctx);
+
+  var room = W - PX * 2;
+  var clip = al(f, { name: 'Panels', dir: 'H', w: room, h: BODY_H }, ctx);
+  clip.clipsContent = true;
+  var people = peopleFrame(name + ' people', ctx);
+  var display = displayFrame(name + ' display', ctx);
+  var part = function (frame, layer) { return frame.children.filter(function (n) { return n.name === layer; })[0]; };
+  [[part(people, 'Body'), -room / 2], [part(display, 'Display'), room / 2]].forEach(function (p) {
+    clip.appendChild(p[0]);
+    p[0].layoutPositioning = 'ABSOLUTE';
+    p[0].x = p[1];
+    p[0].y = 0;
+  });
+  people.remove();
+  display.remove();
+  return f;
+}
+
+function tabSlideFrame(name, ctx) {
+  removeNode(name);
+  var f = al(null, { name: name, dir: 'V', gap: 24, w: W, fill: 'theme/background' }, ctx);
+  f.paddingLeft = f.paddingRight = PX;
+  f.paddingTop = f.paddingBottom = PY;
+  f.primaryAxisSizingMode = 'AUTO';
+  figma.currentPage.appendChild(f);
+  setMode(f, ctx);
+  txt(f, 'Tab slide, People and calendars to Display', { size: 22, weight: 'xbold' }, ctx);
+  para(f, 'Display is the later tab, so the panel under the top bar slides out to the left and Display follows in from the right, 300 ms, ease-out, like Day, Week and Month. The back button, title, tabs and Sync now stay put while the thumb stretches across. Going back runs it the other way. With reduced motion the panels fade.', W - 2 * PX, { size: 15, token: 'theme/muted' }, ctx);
+  [['1 Tap Display', 'People and calendars is showing.', function (c) { return peopleFrame(name + ' step 1', c); }],
+    ['2 Halfway', 'People and calendars leaves to the left and Display follows it in. The thumb stretches across both tabs.', function (c) { return halfwayFrame(name + ' step 2', c); }],
+    ['3 Settled, 300 ms', 'Display has arrived. Nothing above the panel moved.', function (c) { return displayFrame(name + ' step 3', c); }]].forEach(function (s) {
+    var row = al(f, { name: s[0], dir: 'H', gap: 32, align: 'MIN' }, ctx);
+    var words = al(row, { name: 'Words', dir: 'V', gap: 8, w: W - 2 * PX - 32 - Math.round(W * 0.55) }, ctx);
+    txt(words, s[0], { size: 17, weight: 'xbold' }, ctx);
+    para(words, s[1], W - 2 * PX - 32 - Math.round(W * 0.55), { size: 15, token: 'theme/muted' }, ctx);
+    var m = mini(row, s[2], ctx);
+    m.name = s[0];
+    m.cornerRadius = 12;
+  });
+  retheme(f, ctx);
+  return f;
+}
+
 // ---------- run ----------
 
 await start();
@@ -467,7 +634,10 @@ var steps = [
   ['edit-person', function (n, c, base) { return personSheet(n, base, c); }],
   ['add-share-link', function (n, c) { return addLinkFrame(n, c); }],
   ['display', function (n, c) { return displayFrame(n, c); }],
-  ['reconnect-needed', function (n, c) { return peopleFrame(n, c, true); }]
+  ['reconnect-needed', function (n, c) { return peopleFrame(n, c, true); }],
+  ['sync-button', function (n, c) { return syncButtonFrame(n, c); }],
+  ['switch-motion', function (n, c) { return switchMotionFrame(n, c); }],
+  ['tab-slide', function (n, c) { return tabSlideFrame(n, c); }]
 ];
 var frames = [];
 var outs = [];

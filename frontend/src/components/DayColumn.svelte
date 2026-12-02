@@ -3,6 +3,7 @@
   // Whatever doesn't fit becomes "+N more", which opens this day in the day view.
   import { onMount, tick } from 'svelte';
   import EventCard from './EventCard.svelte';
+  import { found } from '../lib/found.svelte.js';
   import { dayHeader, eventColors, fitCount, isPast, timeLabel } from '../lib/week.js';
 
   // The more chip is 26 px tall, plus the 6 px gap above it.
@@ -50,7 +51,7 @@
     {#each shown as event (event.id)}
       <div data-item class="item" role="button" tabindex="0" onclick={() => onpick?.(event)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick?.(event)}>
         {#if event.all_day}
-          <div class="pill" style:--dot={eventColors(event).dot}>{event.title}</div>
+          <div class="pill event-outline" class:found={found.id === event.id} style:--dot={eventColors(event).dot}>{event.title}</div>
         {:else}
           <EventCard {event} time={timeLabel(event, day)} past={isPast(event, day, now)} />
         {/if}

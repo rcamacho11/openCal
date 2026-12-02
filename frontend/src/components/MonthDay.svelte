@@ -4,6 +4,7 @@
   // opens its week, tapping "+N more" opens the day, and tapping an event opens its details.
   // Titles are text, never HTML.
   import { eventColors } from '../lib/week.js';
+  import { found } from '../lib/found.svelte.js';
 
   // cell: one entry from monthCells in lib/month.js.
   let { cell, onopen, onmore, onpick } = $props();
@@ -44,7 +45,8 @@
     {#each cell.shown as event (event.id)}
       {@const colors = eventColors(event)}
       <div
-        class="item"
+        class="item event-outline"
+        class:found={found.id === event.id}
         class:all-day={event.all_day}
         style:--dot={colors.dot}
         style:--tint={colors.tint}

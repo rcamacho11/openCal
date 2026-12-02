@@ -37,5 +37,6 @@ All diagrams live in `diagrams/opencal.drawio`, with one page each:
 6. General flow
 7. UML sequence (Proton sign-in)
 8. UML sequence (edit an event)
+9. UML sequence (search)
 
 PNG exports are in `diagrams/export/`, and standalone XML for each diagram is in `diagrams/single/`.

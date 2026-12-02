@@ -85,6 +85,9 @@ export const saveSettings = (settings, fetcher) => send('PUT', '/api/settings', 
 // "2026-11-29T08:00:00Z": the UTC time of a local midnight, without milliseconds.
 const utc = (date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
+/** Search what sync stored: `{day, span, events}` (docs/api.md). */
+export const searchEvents = (q, fetcher) => getJSON(`/api/events/search?q=${encodeURIComponent(q)}`, fetcher);
+
 /** Events in [start, end), two Dates. The server allows at most 62 days. */
 export function getEvents(start, end, fetcher) {
   const query = new URLSearchParams({ start: utc(start), end: utc(end) });

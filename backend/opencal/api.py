@@ -13,7 +13,7 @@ from typing import Literal
 from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 
-from . import db, repo
+from . import db, repo, search
 from .config import Config
 from .ics import utc_iso
 from .proton.api import ProtonApiError
@@ -196,6 +196,12 @@ def build_router(
             raise HTTPException(400, "Ask for at most 62 days at a time")
         with connect() as conn:
             return repo.events_between(conn, utc_iso(first), utc_iso(last))
+
+    @router.get("/events/search")
+    def search_events(q: str = Query("", max_length=search.MAX_QUERY)):
+        with connect() as conn:
+            tz = local_tz(load_settings(conn))
+            return search.search(conn, q, datetime.now(timezone.utc), tz)
 
     @router.get("/people")
     def people():

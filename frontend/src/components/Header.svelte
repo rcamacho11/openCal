@@ -1,15 +1,38 @@
 <script>
   // The header from the week view frame: clock, today's date and sync status on the left,
-  // the view switch, theme and settings buttons on the right. The theme button goes round Auto,
-  // Light and Dark, and shows the one in use. When a calendar can't be reached, tapping the date
+  // search, the view switch, theme and settings buttons on the right. While searching, the search
+  // button grows leftwards into a pill with the field and a close button, and the rest stays put
+  // (Figma "Search"). The theme button goes round Auto, Light and Dark, and shows the one in use. When a calendar can't be reached, tapping the date
   // and status opens settings (docs/ui-ux.md, States).
   import Icon from './Icon.svelte';
   import SyncStatus from './SyncStatus.svelte';
   import { clockParts, longDate } from '../lib/clock.js';
+  import Segmented from './Segmented.svelte';
+  import { VIEWS } from '../lib/viewSlide.js';
 
-  let { now, sync, view = 'Week', themeMode = 'auto', onview, ontheme, onsettings, onstatus } = $props();
+  let {
+    now,
+    sync,
+    view = 'Week',
+    themeMode = 'auto',
+    searching = false,
+    query = $bindable(''),
+    onview,
+    ontheme,
+    onsettings,
+    onstatus,
+    onsearch,
+    onclosesearch
+  } = $props();
+
+  // The field takes the focus when it appears, which brings up the keyboard.
+  function focus(el) {
+    el.focus();
+  }
 
   let clock = $derived(clockParts(now));
+
+  const VIEW_CHOICES = VIEWS.map((v) => [v, v]);
 
   const THEME = {
     auto: ['auto theme', 'Theme: Auto'],
@@ -39,15 +62,30 @@
   </div>
 
   <div class="tools">
-    <div class="view-switch" role="group" aria-label="View">
-      {#each ['Day', 'Week', 'Month'] as label}
-        <button
-          class:on={label === view}
-          aria-pressed={label === view}
-          onclick={() => onview?.(label)}>{label}</button
-        >
-      {/each}
+    <div class="search" class:open={searching}>
+      {#if searching}
+        <span class="search-icon"><Icon name="search" size={22} /></span>
+        <input
+          type="text"
+          aria-label="Search"
+          placeholder="Search events, people, places"
+          maxlength="100"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="done"
+          bind:value={query}
+          use:focus
+        />
+        <button class="close" aria-label="Close search" onclick={onclosesearch}>
+          <span class="close-circle"><Icon name="close" size={18} /></span>
+        </button>
+      {:else}
+        <button class="search-button" aria-label="Search" onclick={onsearch}><Icon name="search" /></button>
+      {/if}
     </div>
+    <!-- The thumb stretches toward the new view (Figma "Main view / 6 view switch motion"). -->
+    <Segmented label="View" choices={VIEW_CHOICES} value={view} onchange={(next) => onview?.(next)} />
     <button class="icon-button" aria-label={themeButton[1]} onclick={ontheme}><Icon name={themeButton[0]} /></button>
     <button class="icon-button" aria-label="Settings" onclick={onsettings}><Icon name="settings" /></button>
   </div>
@@ -57,11 +95,11 @@
   header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 24px;
   }
 
   .clock-and-date {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -96,32 +134,89 @@
   }
 
   .tools {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 12px;
   }
 
-  .view-switch {
+  /* The search button and the pill are one element, so it grows from the button's place. */
+  .search {
+    flex: 0 0 52px;
+    min-width: 52px;
+    height: 52px;
     display: flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 999px;
+    align-items: center;
+    gap: 12px;
+    border-radius: 26px;
     background: var(--theme-raised);
+    overflow: hidden;
+    transition:
+      flex-grow 250ms ease-out,
+      background-color 250ms ease-out;
   }
 
-  .view-switch button {
-    height: 44px;
-    padding: 0 18px;
-    border-radius: 999px;
-    font-size: 15px;
-    font-weight: 800;
+  .search.open {
+    flex-grow: 1;
+    padding: 0 2px 0 18px;
+    background: var(--theme-surface);
+    box-shadow: inset 0 0 0 2px var(--theme-accent);
+  }
+
+  .search-button {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+  }
+
+  .search-icon {
+    display: flex;
     color: var(--theme-muted);
   }
 
-  .view-switch button.on {
-    background: var(--theme-surface);
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
     color: var(--theme-text);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    caret-color: var(--theme-accent);
+  }
+
+  .search input::placeholder {
+    color: var(--theme-muted);
+  }
+
+  /* 48 px to tap, 36 px to see. */
+  .close {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+  }
+
+  .close-circle {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--theme-raised);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .search {
+      transition: none;
+    }
   }
 
   .icon-button {

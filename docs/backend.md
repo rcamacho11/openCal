@@ -53,6 +53,10 @@ For Proton, an edit creates the new version first and then deletes the old one, 
 
 The sequence is page 8 of `diagrams/opencal.drawio`, and Proton sign-in is page 7.
 
+## Search
+
+`GET /api/events/search` goes to `search.py`. It reads the query as a day, a time or words, using the household's time zone, and looks only at the events sync already stored (`repo.search_rows`), so it never calls a calendar service and works offline. The query is never logged. The sequence is page 9 of `diagrams/opencal.drawio`.
+
 ## Running
 
 ```
