@@ -97,3 +97,6 @@ The day by person view has a column per person, so events whose calendar isn't a
 
 ### 2026-12-01: The day grid grows upward for early events
 The Figma day view runs from 7 AM to 8 PM. An event before 7 AM moves the grid's first hour back to the hour it starts, so nothing is hidden, and the hours get shorter to fit. Events from 8 PM on keep the chip at the bottom from the design. Short events are drawn at least 30 px tall so their one line fits, and that drawn length counts when setting events side by side, so they never cover each other.
+
+### 2026-12-01: Event details say "Repeats" without the rule
+The Figma sheet says "Repeats every Tuesday and Wednesday", but `GET /api/events` only sends `repeating` as true or false. For now the sheet shows the repeat icon and "Repeats". Wording the rule needs the backend to send it, which is a data change that gets designed in the diagrams first, so it is left for its own issue.
