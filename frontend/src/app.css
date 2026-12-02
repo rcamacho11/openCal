@@ -8,7 +8,24 @@ html {
   font-family: 'Nunito', system-ui, sans-serif;
   background: var(--theme-background);
   color: var(--theme-text);
-  transition: background-color 1.5s ease, color 1.5s ease;
+}
+
+/* lib/theme.js adds this class for the 1.5 second fade between light and dark. */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 1.5s ease, color 1.5s ease, border-color 1.5s ease, fill 1.5s ease,
+    stroke 1.5s ease, box-shadow 1.5s ease !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
 }
 
 html,
