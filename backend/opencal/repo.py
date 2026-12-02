@@ -251,6 +251,18 @@ def events_between(conn: sqlite3.Connection, start: str, end: str) -> list[dict]
     return [public_event(r) for r in rows]
 
 
+def search_rows(conn: sqlite3.Connection, start: str | None = None, end: str | None = None) -> list[sqlite3.Row]:
+    """Stored events from enabled calendars, with the person's and the calendar's names, in time
+    order. With `start` and `end`, only those overlapping that span."""
+    sql = (EVENT_SELECT.replace("SELECT e.*,", "SELECT e.*, p.name AS person_name, s.name AS source_name,")
+           + " WHERE s.enabled = 1")
+    params: tuple = ()
+    if start is not None and end is not None:
+        sql += " AND e.range_end > ? AND e.range_start < ?"
+        params = (start, end)
+    return conn.execute(sql + " ORDER BY e.range_start, e.title", params).fetchall()
+
+
 def get_event_row(conn: sqlite3.Connection, event_id: int) -> sqlite3.Row | None:
     return conn.execute(EVENT_SELECT + " WHERE e.id = ?", (event_id,)).fetchone()
 

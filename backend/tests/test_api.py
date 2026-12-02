@@ -312,6 +312,9 @@ def test_no_response_or_log_line_ever_contains_the_share_link(
     client.get("/api/sync/runs")
     client.get("/api/sync/runs", params={"source_id": sid})
 
+    for q in ("family", "dentist", "friday", "3:30", "video call", "AbCsecret s3cretKey", "AbCsecret" * 20):
+        client.get("/api/events/search", params={"q": q})
+
     event = client.get("/api/events", params=_range()).json()[0]
     when = {"title": "x", "start": "2026-12-01T10:00:00Z", "end": "2026-12-01T11:00:00Z"}
     client.post("/api/events", json={"source_id": sid, **when})
