@@ -70,7 +70,7 @@
         <mxCell id="m13" value="200 {day, events}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="395" y="685" as="sourcePoint" /><mxPoint x="145" y="685" as="targetPoint" /></mxGeometry>
         </mxCell>
-        <mxCell id="m14" value="7. tap a result: same view, moved to that day, event outlined 4 s" style="html=1;align=left;spacingLeft=4;verticalAlign=middle;endArrow=block;rounded=0;" edge="1" parent="1">
+        <mxCell id="m14" value="7. tap a result: same view, moved to that day, details open; outlined 4 s after closing" style="html=1;align=left;spacingLeft=4;verticalAlign=middle;endArrow=block;rounded=0;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry"><mxPoint x="145" y="710" as="sourcePoint" /><mxPoint x="145" y="730" as="targetPoint" /><Array as="points"><mxPoint x="185" y="710" /><mxPoint x="185" y="730" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="n1" value="Search reads only what sync stored (90 days back to 400 days ahead), so it works offline and never calls a calendar service. The query is never logged. Day words and dates use the household's time zone." style="shape=note;whiteSpace=wrap;html=1;size=14;align=left;spacingLeft=10;spacingRight=10;fillColor=#FFFFFF;strokeColor=#E3E6EB;" vertex="1" parent="1">
