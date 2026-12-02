@@ -10,6 +10,7 @@
   // sync_version. If saving fails, the editor stays open with the changes and a plain message,
   // and nothing changed on the calendar. Titles, places and notes are inserted as text.
   import { untrack } from 'svelte';
+  import { cubicOut } from 'svelte/easing';
   import Icon from './Icon.svelte';
   import ScopeDialog from './ScopeDialog.svelte';
   import TimePicker from './TimePicker.svelte';
@@ -33,8 +34,10 @@
   } from '../lib/editor.js';
 
   // event: the event to change, or null for a new one on `day`. calendars: writable sources.
-  // people: GET /api/people, for the bubbles on the calendar chips.
-  let { event = null, day = null, now, calendars, people, onclose, onsaved } = $props();
+  // people: GET /api/people, for the bubbles on the calendar chips. origin: where the + button
+  // is on screen when it opened the editor, so the editor grows out of it and shrinks back.
+  let { event = null, day = null, origin = null, now, calendars, people, onclose, onsaved } = $props();
+  let titleField;
 
   // The form starts from the event or the day it opened with, and is the editor's own after that.
   const editing = untrack(() => event != null);
@@ -85,6 +88,7 @@
     try {
       if (editing) await updateEvent(event.id, eventBody(form, { scope }));
       else await addEvent(eventBody(form));
+      document.activeElement?.blur?.();
       onsaved();
     } catch (error) {
       failure = saveFailure(error, source);
@@ -94,19 +98,54 @@
     }
   }
 
+  // Figma "Main view / 8 add button motion": the + button's circle grows into the whole screen
+  // in 300 ms, ease-out. Its corners square off, its color turns from accent to the background,
+  // and the editor fades in on it in the second half. Leaving runs it backwards into the button.
+  // Opened from Edit, or with reduced motion, the editor fades in 200 ms.
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function grow(node, { from }) {
+    if (still || !from) return { duration: 200, css: (t) => `opacity: ${t}` };
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return {
+      duration: 300,
+      easing: cubicOut,
+      css: (t, u) => {
+        const inset = [from.top * u, (w - from.right) * u, (h - from.bottom) * u, from.left * u].map((n) => `${n}px`).join(' ');
+        // Round while it is small, square once it fills the screen.
+        const radius = (from.width / 2) * u + 160 * t * u * u;
+        return `clip-path: inset(${inset} round ${radius}px);
+          background: color-mix(in srgb, var(--theme-accent) ${u * 100}%, var(--theme-background));
+          --reveal: ${Math.max(0, t * 2 - 1)};`;
+      }
+    };
+  }
+
+  // Leaving takes the keyboard and the picker down first, so only the editor shrinks away.
+  function leave() {
+    document.activeElement?.blur?.();
+    picking = null;
+    onclose();
+  }
+
+  // A new event starts in the title with the keyboard up, once the editor has grown.
+  function ready() {
+    if (!editing) titleField?.focus();
+  }
+
   function keydown(e) {
     if (e.key === 'Escape' && !asking) {
       if (picking) picking = null;
-      else onclose();
+      else leave();
     }
   }
 </script>
 
 <svelte:window onkeydown={keydown} />
 
-<div class="editor" class:raised class:picking={picking != null} role="dialog" aria-modal="true" aria-label={editing ? 'Edit event' : 'New event'}>
+<div class="editor" class:raised class:picking={picking != null} role="dialog" aria-modal="true" aria-label={editing ? 'Edit event' : 'New event'} transition:grow={{ from: origin }} onintroend={ready}>
   <div class="top">
-    <button type="button" class="round-button" aria-label="Close without saving" onclick={onclose}><Icon name="close" /></button>
+    <button type="button" class="round-button" aria-label="Close without saving" onclick={leave}><Icon name="close" /></button>
     <span class="heading">{editing ? 'Edit event' : 'New event'}</span>
     <button type="button" class="pill-button primary save" disabled={saving} onclick={save}>
       <Icon name="done" size={22} />{saving ? 'Saving' : 'Save'}
@@ -126,7 +165,7 @@
   <form class="columns" data-keyboard-group onsubmit={(e) => e.preventDefault()} onfocusin={() => (picking = null)}>
     <div class="left">
       <label class="field-label" for="editor-title">Title</label>
-      <input id="editor-title" class="box title" type="text" maxlength="200" autocomplete="off" bind:value={form.title} />
+      <input bind:this={titleField} id="editor-title" class="box title" type="text" maxlength="200" autocomplete="off" bind:value={form.title} />
 
       <span class="field-label">Calendar</span>
       <div class="chips" role="radiogroup" aria-label="Calendar">
@@ -248,6 +287,11 @@
     padding: 24px 28px var(--keyboard-space, 24px);
     background: var(--theme-background);
     overflow-y: auto;
+  }
+
+  /* The editor's content fades in while it grows out of the + button. */
+  .editor > * {
+    opacity: var(--reveal, 1);
   }
 
   /* Room for the time picker, which is as tall as the keyboard. */

@@ -26,6 +26,20 @@ export function writableCalendars(sources) {
 }
 
 /**
+ * The day a new event from the + button goes on: today when it is on screen, otherwise the day
+ * on screen in Day view, the first day of the week, or the 1st of the month.
+ */
+export function addDay(view, anchor, now, days) {
+  const today = startOfDay(now);
+  if (view === 'Day') return startOfDay(anchor);
+  if (view === 'Month') {
+    const sameMonth = anchor.getFullYear() === now.getFullYear() && anchor.getMonth() === now.getMonth();
+    return sameMonth ? today : new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+  }
+  return days.some((d) => dayKey(d) === dayKey(now)) ? today : startOfDay(days[0]);
+}
+
+/**
  * A new event on `day`. Today it starts at the next whole hour, any other day at 9:00 AM, and it
  * lasts an hour. It goes on the first writable calendar.
  */

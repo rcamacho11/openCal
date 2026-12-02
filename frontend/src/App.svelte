@@ -6,6 +6,7 @@
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
   import EventDetails from './components/EventDetails.svelte';
+  import AddButton from './components/AddButton.svelte';
   import EventEditor from './components/EventEditor.svelte';
   import ScopeDialog from './components/ScopeDialog.svelte';
   import Keyboard from './components/Keyboard.svelte';
@@ -45,7 +46,7 @@
   import { syncStatus, waitForSync } from './lib/syncStatus.js';
   import { applyTheme } from './lib/theme.js';
   import { dayTitle } from './lib/day.js';
-  import { canChangeOne, deleteFailure, onlyThisLabel, serviceName, waitForVersion, writableCalendars } from './lib/editor.js';
+  import { addDay, canChangeOne, deleteFailure, onlyThisLabel, serviceName, waitForVersion, writableCalendars } from './lib/editor.js';
   import { monthTitle } from './lib/month.js';
   import { rangeTitle } from './lib/week.js';
   import { slidePane, viewStep } from './lib/viewSlide.js';
@@ -96,7 +97,8 @@
   let anchor = $state(new Date());
   // The event whose details sheet is open, or null.
   let picked = $state(null);
-  // The editor while it is open: { event } to change one, or { day } to add one there.
+  // The editor while it is open: { event } to change one, or { day } to add one there, with
+  // `origin` when the + button opened it.
   let editing = $state(null);
   // The event the delete confirm asks about, and the plain message if deleting failed.
   let deleting = $state(null);
@@ -198,6 +200,11 @@
     picked = null;
     foundAfter = null;
     editing = next;
+  }
+
+  // The + button: a new event on the day on screen, growing out of the button.
+  function addFromButton(origin) {
+    openEditor({ day: addDay(view, anchor, now, view === 'Month' ? month.days : week.days), origin });
   }
 
   function askDelete(event) {
@@ -526,6 +533,9 @@
         </div>
       </div>
     </div>
+    {#if writable.length && !searching}
+      <AddButton onadd={addFromButton} />
+    {/if}
     {#if picked}
       <EventDetails
         event={picked}
@@ -540,6 +550,7 @@
       <EventEditor
         event={editing.event ?? null}
         day={editing.day ?? null}
+        origin={editing.origin ?? null}
         {now}
         calendars={writable}
         {people}

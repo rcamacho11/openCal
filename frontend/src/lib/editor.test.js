@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDay,
   canChangeOne,
   deleteFailure,
   eventBody,
@@ -43,6 +44,21 @@ describe('writableCalendars', () => {
       { id: 3, enabled: false, writable: true }
     ];
     expect(writableCalendars(sources).map((s) => s.id)).toEqual([1]);
+  });
+});
+
+describe('addDay', () => {
+  const now = local(2026, 12, 1, 9, 41);
+
+  it('uses today when it is on screen', () => {
+    expect(addDay('Week', now, now, Array.from({ length: 7 }, (_, i) => local(2026, 11, 29 + i)))).toEqual(local(2026, 12, 1));
+    expect(addDay('Month', local(2026, 12, 15), now, [])).toEqual(local(2026, 12, 1));
+  });
+
+  it('uses the day, the first day of the week or the 1st of the month otherwise', () => {
+    expect(addDay('Day', local(2026, 12, 9, 14), now, [])).toEqual(local(2026, 12, 9));
+    expect(addDay('Week', local(2026, 12, 9), now, Array.from({ length: 7 }, (_, i) => local(2026, 12, 6 + i)))).toEqual(local(2026, 12, 6));
+    expect(addDay('Month', local(2027, 1, 20), now, [])).toEqual(local(2027, 1, 1));
   });
 });
 
