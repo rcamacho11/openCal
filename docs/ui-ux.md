@@ -23,7 +23,7 @@ How openCal looks, feels and behaves. The Figma file `openCal` (page `openCal / 
 | Target screen | 1280 × 800, landscape, 10.1 inch |
 | Outer padding | 28 px left and right, 24 px top and bottom |
 | Gaps | 10 px between day columns, 16 to 20 px between panels |
-| Header | Clock and date on the left. Search, view switch, theme and settings on the right. While searching, the right side is the search field and a close button. |
+| Header | Clock and date on the left. Search, view switch, theme and settings on the right. While searching, the search button grows leftwards into a search pill with a close button, and everything else in the header stays. |
 | Toolbar | Back, Today, Forward and the range title on the left. Person bubbles on the right. |
 | Content | Fills the rest of the screen. Nothing scrolls the whole page. Only inside a day column, if needed. |
 
@@ -156,7 +156,7 @@ All of these exist as Figma symbols. States must be designed before code.
 | No touch for 2 minutes | Back to today, and sheets close |
 | Tap Edit or Delete in event details | Opens the event editor, or asks to confirm the delete. Shown only for writable calendars. |
 | Tap Add | Opens the event editor for a new event. Shown only when a writable calendar exists. |
-| Tap search | The header tools become a search field and the keyboard comes up. Results show as you type. |
+| Tap search | The search button grows into a pill, the results open under the header and push the view down, and the keyboard comes up. Results show as you type. |
 | Tap a search result | Search closes and the view in use moves to that event's day, with the event outlined in accent for 4 seconds |
 | Long press | Not used |
 
@@ -165,6 +165,7 @@ All of these exist as Figma symbols. States must be designed before code.
 - Theme change: color cross-fade over 1.5 seconds.
 - Range change: content slides 24 px and fades, 200 ms, ease-out.
 - Sheets: slide up 250 ms.
+- Search: the button grows leftwards into the pill and the view slides down under the results, 250 ms, ease-out. Closing runs it backwards.
 - Button press: 100 ms scale.
 - `prefers-reduced-motion`: fades only, no slides.
 - Nothing loops or animates while idle, apart from the clock ticking each minute.
