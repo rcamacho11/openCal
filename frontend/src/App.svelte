@@ -1,5 +1,6 @@
 <script>
-  // The shell every view sits inside: header, toolbar, polling of status and theme, and the clock.
+  // The shell every view sits inside: header, toolbar, polling of status and theme, the clock,
+  // the idle return to today, the settings screen, and the first run screen.
   import { onMount } from 'svelte';
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
@@ -7,20 +8,28 @@
   import DayView from './views/DayView.svelte';
   import MonthView from './views/MonthView.svelte';
   import WeekView from './views/WeekView.svelte';
+  import FirstRun from './views/FirstRun.svelte';
+  import AddShareLink from './settings/AddShareLink.svelte';
+  import Settings from './settings/Settings.svelte';
   import {
+    getAccounts,
     getPeople,
     getSettings,
     getSources,
     getStatus,
     getTheme,
     poll,
+    saveSettings,
     setPersonVisible,
+    syncNow,
     STATUS_EVERY_MS,
     THEME_EVERY_MS
   } from './lib/api.js';
   import { msToNextMinute } from './lib/clock.js';
+  import { watchIdle } from './lib/idle.js';
   import { addDays, addMonths, monthRange, startOfDay, SUNDAY, weekRange } from './lib/dates.js';
   import { hiddenIds, withVisible } from './lib/people.js';
+  import { nextThemeMode } from './lib/settings.js';
   import { syncStatus } from './lib/syncStatus.js';
   import { applyTheme } from './lib/theme.js';
   import { dayTitle } from './lib/day.js';
@@ -34,6 +43,21 @@
   let refreshMinutes = $state(5);
   let weekStart = $state(SUNDAY);
   let people = $state([]);
+  // GET /api/settings and /api/theme as they last came back, for the display settings.
+  let settings = $state(null);
+  let theme = $state(null);
+  let accounts = $state([]);
+
+  // True once /api/sources has answered, so first run never flashes while it loads.
+  let sourcesKnown = $state(false);
+  // With no calendars at all, the wall shows first run instead of an empty week.
+  let firstRun = $derived(sourcesKnown && sources.length === 0);
+
+  // 'calendar', 'settings', or 'first-link' (adding a share link from first run).
+  // settingsTab and settingsPerson keep the settings screen's place.
+  let screen = $state('calendar');
+  let settingsTab = $state('people');
+  let settingsPerson = $state(undefined);
 
   // 'Day', 'Week' or 'Month', from the view switch.
   let view = $state('Week');
@@ -85,6 +109,70 @@
     else anchor = addDays(anchor, view === 'Day' ? n : 7 * n);
   }
 
+  // After 2 minutes with no touch: back to today, and any open sheet closes (FR-25). Settings
+  // closes too, so the wall never sits on a settings screen.
+  function backToToday() {
+    anchor = new Date();
+    picked = null;
+    screen = 'calendar';
+  }
+
+  // Settings: from the gear, or from the status when a calendar can't be reached, showing the
+  // person whose calendar failed.
+  function openSettings(personId) {
+    settingsTab = 'people';
+    if (personId !== undefined) settingsPerson = personId;
+    screen = 'settings';
+    getAccounts()
+      .then((list) => (accounts = list))
+      .catch(() => {
+        // Without it there is just no reconnect banner.
+      });
+  }
+
+  function openFailing() {
+    const failing = sources.find((s) => s.enabled && s.last_error);
+    openSettings(failing ? failing.person_id ?? null : undefined);
+  }
+
+  // After a change in settings: people and sources again, and an answer that left before the
+  // change can't undo it.
+  async function reload() {
+    const ask = ++peopleAsk;
+    try {
+      const [list, all] = await Promise.all([getPeople(), getSources()]);
+      if (ask === peopleAsk) people = list;
+      sources = all;
+      sourcesKnown = true;
+    } catch {
+      // The next poll tries again.
+    }
+  }
+
+  async function syncAll() {
+    await syncNow().catch(() => {});
+    await checkStatus().catch(() => {});
+  }
+
+  function useSettings(next) {
+    settings = next;
+    refreshMinutes = next.refresh_minutes ?? refreshMinutes;
+    weekStart = next.week_start ?? weekStart;
+  }
+
+  // Saves display settings, then asks for the theme again so a change shows at once.
+  async function saveDisplay(next) {
+    useSettings(await saveSettings(next));
+    await checkTheme().catch(() => {});
+  }
+
+  function cycleTheme() {
+    if (!settings) return;
+    saveDisplay({ ...settings, theme_mode: nextThemeMode(settings.theme_mode) }).catch(() => {
+      // Nothing changed. The button keeps showing the mode in use.
+    });
+  }
+
   function openWeek(day) {
     anchor = day;
     view = 'Week';
@@ -105,17 +193,17 @@
     }
     // Which calendars failed. If this one call fails, keep what we knew.
     sources = await getSources();
+    sourcesKnown = true;
   }
 
   let themeKnown = false;
   async function checkTheme() {
-    const theme = await getTheme();
+    const answer = await getTheme();
     // No fade on the first answer, so a dark screen at night doesn't start light.
-    applyTheme(theme.effective, { fade: themeKnown });
+    applyTheme(answer.effective, { fade: themeKnown });
     themeKnown = true;
-    const settings = await getSettings();
-    refreshMinutes = settings.refresh_minutes ?? refreshMinutes;
-    weekStart = settings.week_start ?? weekStart;
+    theme = answer;
+    useSettings(await getSettings());
   }
 
   onMount(() => {
@@ -127,8 +215,10 @@
     tick();
     const stopStatus = poll(checkStatus, STATUS_EVERY_MS);
     const stopTheme = poll(checkTheme, THEME_EVERY_MS);
+    const stopIdle = watchIdle(window, backToToday);
     return () => {
       clearTimeout(clockTimer);
+      stopIdle();
       stopStatus();
       stopTheme();
     };
@@ -136,50 +226,88 @@
 </script>
 
 <main>
-  <Header {now} {sync} {view} onview={(next) => (view = next)} />
-  <Toolbar
-    {title}
-    {people}
-    onback={() => move(-1)}
-    ontoday={() => (anchor = new Date())}
-    onforward={() => move(1)}
-    ontoggleperson={togglePerson}
-  />
-  {#if view === 'Day'}
-    <DayView
-      day={startOfDay(anchor)}
-      {now}
-      {version}
+  {#if screen === 'settings'}
+    <Settings
+      bind:tab={settingsTab}
+      bind:selected={settingsPerson}
+      {sync}
       {people}
-      {hidden}
-      onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-      onpick={(event) => (picked = event)}
-    />
-  {:else if view === 'Month'}
-    <MonthView
-      range={month}
-      month={anchor}
+      {sources}
+      {accounts}
+      {settings}
+      {theme}
       {now}
-      {version}
-      {hidden}
-      onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-      onopen={openWeek}
-      onmore={openDay}
-      onpick={(event) => (picked = event)}
+      onback={() => (screen = 'calendar')}
+      onsyncnow={syncAll}
+      onchanged={reload}
+      onsavesettings={saveDisplay}
     />
+  {:else if screen === 'first-link'}
+    <AddShareLink
+      {people}
+      onclose={() => (screen = 'calendar')}
+      ondone={async () => {
+        screen = 'calendar';
+        await reload();
+      }}
+    />
+  {:else if firstRun}
+    <FirstRun {now} onsharelink={() => (screen = 'first-link')} />
   {:else}
-    <WeekView
-      days={week.days}
+    <Header
       {now}
-      {version}
-      {hidden}
-      onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
-      onmore={openDay}
-      onpick={(event) => (picked = event)}
+      {sync}
+      {view}
+      themeMode={settings?.theme_mode}
+      onview={(next) => (view = next)}
+      ontheme={cycleTheme}
+      onsettings={() => openSettings()}
+      onstatus={openFailing}
     />
-  {/if}
-  {#if picked}
-    <EventDetails event={picked} {people} {sources} onclose={() => (picked = null)} />
+    <Toolbar
+      {title}
+      {people}
+      onback={() => move(-1)}
+      ontoday={() => (anchor = new Date())}
+      onforward={() => move(1)}
+      ontoggleperson={togglePerson}
+    />
+    {#if view === 'Day'}
+      <DayView
+        day={startOfDay(anchor)}
+        {now}
+        {version}
+        {people}
+        {hidden}
+        onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+        onpick={(event) => (picked = event)}
+      />
+    {:else if view === 'Month'}
+      <MonthView
+        range={month}
+        month={anchor}
+        {now}
+        {version}
+        {hidden}
+        onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+        onopen={openWeek}
+        onmore={openDay}
+        onpick={(event) => (picked = event)}
+      />
+    {:else}
+      <WeekView
+        days={week.days}
+        {now}
+        {version}
+        {hidden}
+        onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+        onmore={openDay}
+        onpick={(event) => (picked = event)}
+      />
+    {/if}
+    {#if picked}
+      <EventDetails event={picked} {people} {sources} onclose={() => (picked = null)} />
+    {/if}
   {/if}
 </main>
 

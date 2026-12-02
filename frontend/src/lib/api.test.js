@@ -1,5 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getEvents, getJSON, poll, setPersonVisible } from './api.js';
+import {
+  addPerson,
+  addShareLink,
+  getEvents,
+  getJSON,
+  poll,
+  removePerson,
+  removeSource,
+  saveSettings,
+  send,
+  setPersonVisible,
+  syncNow,
+  updatePerson,
+  updateSource
+} from './api.js';
 
 describe('getJSON', () => {
   it('returns the body', async () => {
@@ -49,8 +63,73 @@ describe('setPersonVisible', () => {
   });
 
   it('throws when the server refuses, so the bubble can go back', async () => {
-    const fetcher = async () => ({ ok: false, status: 404 });
-    await expect(setPersonVisible(9, true, fetcher)).rejects.toThrow('404');
+    const fetcher = async () => ({ ok: false, status: 404, json: async () => ({ detail: 'Person not found' }) });
+    await expect(setPersonVisible(9, true, fetcher)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('send', () => {
+  // Records what was sent and answers with `answer`.
+  function recorder(answer = { ok: true, status: 200, json: async () => ({}) }) {
+    const calls = [];
+    const fetcher = async (path, options) => {
+      calls.push({ path, method: options.method, body: options.body && JSON.parse(options.body) });
+      return answer;
+    };
+    return { calls, fetcher };
+  }
+
+  it('returns null for 204', async () => {
+    const { fetcher } = recorder({ ok: true, status: 204 });
+    await expect(send('DELETE', '/api/people/1', undefined, fetcher)).resolves.toBe(null);
+  });
+
+  it("shows the server's words when it sends some", async () => {
+    const { fetcher } = recorder({ ok: false, status: 422, json: async () => ({ detail: 'That link is not a calendar' }) });
+    await expect(send('POST', '/api/sources', {}, fetcher)).rejects.toThrow('That link is not a calendar');
+  });
+
+  it('uses plain words when the answer has none, or a list of field errors', async () => {
+    const noBody = recorder({ ok: false, status: 502, json: async () => { throw new SyntaxError('not JSON'); } });
+    await expect(send('POST', '/api/sync', {}, noBody.fetcher)).rejects.toThrow('openCal could not save that. Try again.');
+    const list = recorder({ ok: false, status: 422, json: async () => ({ detail: [{ loc: ['body', 'url'] }] }) });
+    await expect(send('POST', '/api/sources', {}, list.fetcher)).rejects.toThrow('openCal could not save that. Try again.');
+  });
+
+  it('sends each settings change to the right place', async () => {
+    const { calls, fetcher } = recorder();
+    await addPerson({ name: 'Leo', color: 'green' }, fetcher);
+    await updatePerson(3, { sort_order: 1 }, fetcher);
+    await removePerson(3, fetcher);
+    await addShareLink({ name: 'Soccer club', url: 'https://example.com/a.ics', person_id: 1 }, fetcher);
+    await updateSource(7, { enabled: false }, fetcher);
+    await removeSource(7, fetcher);
+    await syncNow(fetcher);
+    await saveSettings({ week_start: 1 }, fetcher);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+      'POST /api/people',
+      'PATCH /api/people/3',
+      'DELETE /api/people/3',
+      'POST /api/sources',
+      'PATCH /api/sources/7',
+      'DELETE /api/sources/7',
+      'POST /api/sync',
+      'PUT /api/settings'
+    ]);
+    expect(calls[0].body).toEqual({ name: 'Leo', color: 'green' });
+    expect(calls[2].body).toBe(undefined);
+    expect(calls[3].body.person_id).toBe(1);
+  });
+
+  it("never puts the server's error into a message when it isn't words", async () => {
+    // A share link must never come back on screen, even from a badly made error.
+    const { fetcher } = recorder({
+      ok: false,
+      status: 422,
+      json: async () => ({ detail: [{ input: 'https://calendar.proton.me/secret' }] })
+    });
+    const error = await addShareLink({ url: 'https://calendar.proton.me/secret' }, fetcher).catch((e) => e);
+    expect(error.message).not.toContain('secret');
   });
 });
 

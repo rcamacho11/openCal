@@ -49,6 +49,30 @@
   {:else if name === 'private'}
     <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
     <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+  {:else if name === 'add person'}
+    <circle cx="10" cy="8.5" r="3.5" />
+    <path d="M3.5 20a6.5 6.5 0 0 1 11-4.7M18.5 14v6M15.5 17h6" />
+  {:else if name === 'light'}
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+  {:else if name === 'dark'}
+    <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+  {:else if name === 'sync'}
+    <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" />
+  {:else if name === 'list'}
+    <path d="M9 7h11M9 12h11M9 17h11" />
+    <circle cx="4.8" cy="7" r="1" fill="currentColor" />
+    <circle cx="4.8" cy="12" r="1" fill="currentColor" />
+    <circle cx="4.8" cy="17" r="1" fill="currentColor" />
+  {:else if name === 'add'}
+    <path d="M12 5v14M5 12h14" />
+  {:else if name === 'done'}
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  {:else if name === 'share link'}
+    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  {:else if name === 'problem'}
+    <path d="M12 4l9 16H3z" />
+    <path d="M12 10v4M12 17.2v.1" />
   {/if}
 </svg>
 
