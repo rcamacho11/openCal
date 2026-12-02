@@ -1,0 +1,8 @@
+# Mounts each USB stick partition read-only under /media/opencal/<name>, so a
+# calendar file can be imported from the wall. nosuid, nodev and noexec mean
+# nothing on the stick can run. install.sh copies this to /etc/udev/rules.d/
+# and creates /media/opencal. See docs/backend.md, USB sticks.
+ACTION=="add", SUBSYSTEMS=="usb", SUBSYSTEM=="block", ENV{ID_FS_USAGE}=="filesystem", \
+  RUN{program}+="/usr/bin/systemd-mount --no-block --automount=no --collect --options=ro,nosuid,nodev,noexec $devnode /media/opencal/%k"
+ACTION=="remove", SUBSYSTEMS=="usb", SUBSYSTEM=="block", \
+  RUN{program}+="/usr/bin/systemd-umount /media/opencal/%k"
