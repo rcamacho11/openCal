@@ -328,6 +328,13 @@ def test_no_response_or_log_line_ever_contains_the_share_link(
     client.patch(f"/api/events/{event['id']}", json=when)
     client.delete(f"/api/events/{event['id']}")
 
+    # Outlook isn't set up without a client id; iCloud refuses the password.
+    client.post("/api/accounts/microsoft/connect")
+    client.get("/api/accounts/microsoft/connect/AbCsecret")
+    client.delete("/api/accounts/microsoft/connect/AbCsecret")
+    respx.route(method="PROPFIND", url="https://caldav.icloud.com/").respond(401)
+    client.post("/api/accounts/icloud/connect", json={"apple_id": "jo@icloud.com", "app_password": "AbCsecret s3cretKey"})
+
     accounts = client.get("/api/accounts").json()
     client.get(f"/api/accounts/{accounts[0]['id']}/calendars")
     client.delete(f"/api/sources/{imported['id']}")

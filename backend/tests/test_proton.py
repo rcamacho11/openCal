@@ -227,7 +227,7 @@ def test_validation_errors_never_echo_input(proton_client: TestClient) -> None:
 def test_lists_calendars_with_decrypted_names(proton_client: TestClient) -> None:
     account_id = sign_in(proton_client).json()["account_id"]
     calendars = proton_client.get(f"/api/accounts/{account_id}/calendars").json()
-    assert calendars == [{"id": "cal1", "name": "Family", "color": "#2F6FEB"}]
+    assert calendars == [{"id": "cal1", "name": "Family", "color": "#2F6FEB", "can_write": True}]
 
 
 def test_events_are_decrypted_and_synced(proton_client: TestClient, fake_proton) -> None:
@@ -393,7 +393,7 @@ def test_fr16_failed_write_changes_nothing(proton_client: TestClient, fake_proto
     response = proton_client.patch(f"/api/events/{event['id']}", json={
         "title": "Moved", "start": _api_time(2, 10), "end": _api_time(2, 11)})
     assert response.status_code == 502
-    assert response.json()["detail"].startswith("Could not save to Proton. Nothing was changed.")
+    assert response.json()["detail"].startswith("Could not save the change. Nothing was changed.")
     assert [e["title"] for e in events(proton_client)] == ["Dentist"]
 
 

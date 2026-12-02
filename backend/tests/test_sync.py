@@ -66,7 +66,7 @@ class FakeProviders:
     def source(self, row: sqlite3.Row, timezone: str | None) -> Source:
         return Source(row["id"], LINK, timezone)
 
-    def changed_session(self, provider: CalendarProvider) -> str | None:
+    def changed_secret(self, provider: CalendarProvider) -> str | None:
         return None
 
 

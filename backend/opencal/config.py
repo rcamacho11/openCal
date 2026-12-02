@@ -20,6 +20,8 @@ class Config:
     static_dir: Path
     # Where the udev rule in deploy/pi/ mounts USB sticks, read-only.
     usb_dir: Path = Path("/media/opencal")
+    # openCal's public app id at Microsoft, for Outlook sign-in. No client secret.
+    microsoft_client_id: str | None = None
 
     @property
     def imports_dir(self) -> Path:
@@ -38,4 +40,5 @@ def load_config() -> Config:
         port=int(os.environ.get("OPENCAL_PORT", "8000")),
         static_dir=Path(os.environ.get("OPENCAL_STATIC_DIR", Path(__file__).parent / "static")),
         usb_dir=Path(os.environ.get("OPENCAL_USB_DIR", "/media/opencal")),
+        microsoft_client_id=os.environ.get("OPENCAL_MICROSOFT_CLIENT_ID") or None,
     )

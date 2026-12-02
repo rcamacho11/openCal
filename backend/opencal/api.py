@@ -16,11 +16,13 @@ from pydantic import BaseModel, Field, SecretStr, field_validator, model_validat
 from . import db, repo, search
 from .config import Config
 from .ics import utc_iso
+from .microsoft import MicrosoftError, MicrosoftSignIn
 from .network import NetworkError, NetworkService
 from .proton.api import ProtonApiError
 from .proton.signin import CONNECTED, SignInError, SignIns
 from .providers.base import EventFields, ProviderError
 from .providers.file_import import MAX_BYTES, ImportError_, check_file
+from .providers.icloud import ICloudProvider, SignInRefused
 from .providers.registry import Providers
 from .providers.share_link import normalize_link
 from .secrets import SecretBox
@@ -69,12 +71,13 @@ class SourceIn(BaseModel):
     person_id: int | None = None
     url: SecretStr | None = None
     account_id: int | None = None
-    calendar_id: str | None = Field(default=None, max_length=200)
+    calendar_id: str | None = Field(default=None, max_length=1000)
+    writable: bool = False
 
     @model_validator(mode="after")
     def _one_kind(self):
         if (self.url is None) == (self.account_id is None or self.calendar_id is None):
-            raise ValueError("Send either a share link, or a Proton account and calendar")
+            raise ValueError("Send either a share link, or a signed-in account and calendar")
         return self
 
 
@@ -139,6 +142,19 @@ class ConnectIn(BaseModel):
     mailbox_password: SecretStr | None = None
 
 
+class ICloudConnectIn(BaseModel):
+    apple_id: str = Field(min_length=3, max_length=200)
+    app_password: SecretStr = Field(max_length=100)
+
+    @field_validator("apple_id")
+    @classmethod
+    def _check_apple_id(cls, value: str) -> str:
+        value = value.strip()
+        if "@" not in value:
+            raise ValueError("Use the email address of your Apple ID")
+        return value
+
+
 class WifiConnectIn(BaseModel):
     ssid: str = Field(min_length=1, max_length=32)
     password: SecretStr | None = Field(default=None, max_length=63)
@@ -192,6 +208,7 @@ def build_router(
     writes: WriteService,
     network: NetworkService,
     usb: UsbFiles,
+    microsoft: MicrosoftSignIn,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -292,23 +309,16 @@ def build_router(
 
         with connect() as conn:
             _check_person(conn, body.person_id)
-            account = repo.get_account_row(conn, body.account_id)
-        if account is None or account["provider"] != "proton":
-            raise HTTPException(404, "Proton account not found")
-        provider = None
-        try:
-            provider = providers.proton(account)
-            calendars = await provider.calendars()
-        except ProviderError as exc:
-            raise HTTPException(502, str(exc)) from None
-        finally:
-            _save_session_if_changed(provider, body.account_id)
+            account = _signed_in_account(conn, body.account_id)
+        calendars = await _calendars(account)
         match = next((c for c in calendars if c["id"] == body.calendar_id), None)
         if match is None:
-            raise HTTPException(404, "That calendar isn't in this Proton account")
+            raise HTTPException(404, "That calendar isn't in this account")
         with connect() as conn:
             source_id = repo.insert_source(conn, account["id"], body.person_id, (body.name or match["name"]).strip(),
                                            secret_box.encrypt(match["id"]))
+            if body.writable and match["can_write"]:
+                repo.update_source(conn, source_id, {"writable": True})
         await syncer.sync_source(source_id)
         return _source(source_id)
 
@@ -377,7 +387,7 @@ def build_router(
             if "person_id" in changes:
                 _check_person(conn, changes["person_id"])
             if changes.get("writable") and not repo.can_write(row):
-                raise HTTPException(422, "openCal can only edit Proton calendars you signed in to")
+                raise HTTPException(422, "openCal can only edit calendars from an account you signed in to")
             if body.url is not None:
                 if row["auth_type"] != "share_link":
                     raise HTTPException(422, "Only a share link calendar takes a new link")
@@ -413,10 +423,29 @@ def build_router(
     def _save_session_if_changed(provider, account_id) -> None:
         if provider is None:
             return
-        session = providers.changed_session(provider)
+        session = providers.changed_secret(provider)
         if session:
             with connect() as conn:
                 repo.save_account_secret(conn, account_id, session)
+
+    def _signed_in_account(conn, account_id: int):
+        account = repo.get_account_row(conn, account_id)
+        if account is None or (account["provider"], account["auth_type"]) not in repo.WRITABLE:
+            raise HTTPException(404, "Signed-in account not found")
+        return account
+
+    async def _calendars(account) -> list[dict]:
+        provider = None
+        try:
+            provider = providers.for_account(account)
+            calendars = await provider.calendars()
+        except ProviderError as exc:
+            raise HTTPException(502, str(exc)) from None
+        finally:
+            _save_session_if_changed(provider, account["id"])
+        for calendar in calendars:
+            calendar.setdefault("can_write", provider.can_write)
+        return calendars
 
     @router.get("/accounts")
     def accounts():
@@ -472,20 +501,46 @@ def build_router(
             raise _signin_error(exc) from None
         return _signin_result(result)
 
+    @router.post("/accounts/microsoft/connect")
+    async def microsoft_connect():
+        try:
+            return await microsoft.start()
+        except MicrosoftError as exc:
+            raise HTTPException(exc.status, str(exc)) from None
+
+    @router.get("/accounts/microsoft/connect/{attempt_id}")
+    def microsoft_status(attempt_id: str):
+        state = microsoft.status(attempt_id)
+        if state is None:
+            raise HTTPException(404, "This sign-in has ended. Start again.")
+        return state
+
+    @router.delete("/accounts/microsoft/connect/{attempt_id}", status_code=204)
+    def microsoft_cancel(attempt_id: str):
+        microsoft.cancel(attempt_id)
+        return Response(status_code=204)
+
+    @router.post("/accounts/icloud/connect")
+    async def icloud_connect(body: ICloudConnectIn):
+        password = "".join(body.app_password.get_secret_value().split())
+        provider = ICloudProvider(providers.client, body.apple_id, password)
+        try:
+            await provider.sign_in()
+        except SignInRefused as exc:
+            raise HTTPException(401, str(exc)) from None
+        except ProviderError as exc:
+            raise HTTPException(502, str(exc)) from None
+        secret = secret_box.encrypt(provider.to_secret())
+        with connect() as conn:
+            account_id = repo.save_signed_in_account(conn, "icloud", "token", body.apple_id, secret)
+        syncer.request_sync()
+        return {"state": "connected", "account_id": account_id}
+
     @router.get("/accounts/{account_id}/calendars")
     async def account_calendars(account_id: int):
         with connect() as conn:
-            account = repo.get_account_row(conn, account_id)
-        if account is None or account["provider"] != "proton":
-            raise HTTPException(404, "Proton account not found")
-        provider = None
-        try:
-            provider = providers.proton(account)
-            return await provider.calendars()
-        except ProviderError as exc:
-            raise HTTPException(502, str(exc)) from None
-        finally:
-            _save_session_if_changed(provider, account_id)
+            account = _signed_in_account(conn, account_id)
+        return await _calendars(account)
 
     @router.delete("/accounts/{account_id}", status_code=204)
     async def delete_account(account_id: int):

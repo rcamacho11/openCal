@@ -128,7 +128,7 @@ class Syncer:
 
         with db.connect(self.db_path) as conn:
             if provider is not None:
-                session = self.providers.changed_session(provider)
+                session = self.providers.changed_secret(provider)
                 if session:
                     repo.save_account_secret(conn, row["account_id"], session)
             if status == "ok":
