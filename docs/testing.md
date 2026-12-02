@@ -23,7 +23,7 @@ A visual bug that a test can't catch is checked against the Figma frame. If the 
 | `providers/proton.py` | Calendars listed, events decrypted into .ics that `ics.py` parses, an event encrypted then decrypted comes back the same, API errors become safe messages |
 | `writes.py` | Read-only source refused, success syncs the source, failure changes nothing |
 | `theme.py` | Before sunrise, daytime and after sunset, the fallback hours with no location, and polar day and night |
-| `api.py` | Range limits, validation errors, secrets never returned, people and source CRUD, file upload, sign-in states, event writes |
+| `api.py` | Range limits, validation errors, people and source CRUD, file upload, sign-in states, event writes. One test calls every `/api` route, including error paths, and fails if a share link shows up in any response or log line, or if a new route is left out of the scan |
 | `secrets.py` | Encrypt and decrypt round trip, key file permissions |
 
 Proton tests run against `tests/fake_proton.py`, a fake Proton API that checks the SRP proof with its own maths, decrypts and verifies what openCal sends, and serves events back encrypted with real keys. `tests/fixtures/locked-test-key.asc` is a throwaway key locked with the passphrase `s3cret`, made to test unlocking. A real account is checked by hand with `make check-proton`.
