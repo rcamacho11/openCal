@@ -65,3 +65,21 @@ export function eventDay(event) {
 export function nothingLabel(query) {
   return `No events match “${query.trim()}”`;
 }
+
+// The results panel's height after Done.
+export const PANEL_HEIGHT = 380;
+const GAP = 16;
+
+/**
+ * The results panel's height and the gap under it, in px, for the stage of `stage` px under the
+ * header. The calendar keeps its height below them, so these move it. With the keyboard up the
+ * panel ends 16 px above the keyboard and the gap pushes the calendar out of the bottom, so it
+ * slides all the way off instead of stopping behind the keyboard. Closed, both are 0.
+ */
+export function panelSpace({ open, keyboardUp, stage, keyboard }) {
+  if (!open) return { height: 0, gap: 0 };
+  if (!keyboardUp) return { height: PANEL_HEIGHT, gap: GAP };
+  // The stage ends 24 px above the bottom of the screen (the outer padding), so stage + 24 is
+  // the distance from the panel's top to the bottom of the screen.
+  return { height: stage + 24 - keyboard - GAP, gap: keyboard + GAP };
+}

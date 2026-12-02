@@ -4,9 +4,11 @@
   // focus, so the field keeps its caret. Each key writes into the field and sends an `input`
   // event, so `bind:value` sees it like normal typing. Next moves to the next field in the form,
   // Done closes the keyboard. While it is up, --keyboard-height and --keyboard-space tell the
-  // screen how much room it takes, and <html> has the keyboard-up class. Nothing typed is kept
-  // or logged here.
+  // screen how much room it takes, and keyboardState.up says it is up. It slides up and down in
+  // 250 ms. Nothing typed is kept or logged here.
   import { onMount } from 'svelte';
+  import { fly } from 'svelte/transition';
+  import { keyboardState } from '../lib/keyboardState.svelte.js';
   import {
     KEYBOARD_HEIGHT,
     isTypingField,
@@ -82,6 +84,8 @@
     }
   }
 
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   // Keys keep the focus where it is, so the caret stays in the field.
   function hold(e) {
     e.preventDefault();
@@ -89,7 +93,7 @@
 
   $effect(() => {
     const root = document.documentElement.style;
-    document.documentElement.classList.toggle('keyboard-up', !!target);
+    keyboardState.up = !!target;
     if (target) {
       root.setProperty('--keyboard-height', `${KEYBOARD_HEIGHT}px`);
       root.setProperty('--keyboard-space', `${KEYBOARD_HEIGHT + 16}px`);
@@ -129,7 +133,13 @@
 </script>
 
 {#if target}
-  <div class="keyboard" role="group" aria-label="Keyboard" onpointerdown={hold}>
+  <div
+    class="keyboard"
+    role="group"
+    aria-label="Keyboard"
+    onpointerdown={hold}
+    transition:fly|global={{ y: KEYBOARD_HEIGHT, opacity: 1, duration: still ? 0 : 250 }}
+  >
     {#each rows as row, i (i)}
       <div class="row">
         {#each row as key (key.label)}

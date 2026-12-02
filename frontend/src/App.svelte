@@ -76,6 +76,8 @@
   let query = $state('');
   // The event a search result opened. Closing its sheet outlines it on the calendar.
   let foundAfter = null;
+  // The height of the space under the header, which the search panel sizes itself from.
+  let stageHeight = $state(0);
 
   let sync = $derived(syncStatus({ online, status, sources, refreshMinutes, now }));
   let week = $derived(weekRange(anchor, weekStart));
@@ -136,9 +138,9 @@
     searching = true;
   }
 
+  // The words stay while the panel slides shut, and are cleared when search opens again.
   function closeSearch() {
     searching = false;
-    query = '';
   }
 
   // A result keeps the view in use, moves it to the event's day and opens its details. When the
@@ -313,18 +315,18 @@
       onsettings={() => openSettings()}
       onstatus={openFailing}
     />
-    <div class="stage">
-      {#if searching}
-        <SearchResults
-          {query}
-          {now}
-          {people}
-          {hidden}
-          ontry={(example) => (query = example)}
-          onpick={goToEvent}
-          ongoto={goToDay}
-        />
-      {/if}
+    <div class="stage" bind:clientHeight={stageHeight}>
+      <SearchResults
+        open={searching}
+        stage={stageHeight}
+        {query}
+        {now}
+        {people}
+        {hidden}
+        ontry={(example) => (query = example)}
+        onpick={goToEvent}
+        ongoto={goToDay}
+      />
       <div class="calendar">
         <Toolbar
           {title}

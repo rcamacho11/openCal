@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventDay, goToLabel, nothingLabel, resultGroups, whenLabel } from './search.js';
+import { eventDay, goToLabel, nothingLabel, panelSpace, resultGroups, whenLabel } from './search.js';
 
 const now = new Date(2026, 11, 1, 9, 41);
 const at = (d, h, m = 0) => new Date(2026, 11, d, h, m).toISOString();
@@ -62,5 +62,22 @@ describe('eventDay', () => {
   it('is the local day the event starts', () => {
     expect(eventDay(timed(1, 'Soccer', 2, 15))).toEqual(new Date(2026, 11, 2));
     expect(eventDay(allDay(1, 'Grandma', '2026-12-02', '2026-12-05'))).toEqual(new Date(2026, 11, 2));
+  });
+});
+
+describe('panelSpace', () => {
+  // Bug: with the keyboard up the calendar stopped at the keyboard's top edge and the keyboard
+  // popped over it, so it slid half way and vanished. It has to leave the screen.
+  it('pushes the calendar out of the bottom while the keyboard is up', () => {
+    const space = panelSpace({ open: true, keyboardUp: true, stage: 660, keyboard: 286 });
+    // The stage starts 116 px down a 800 px screen; the calendar sits below the panel and gap.
+    expect(116 + space.height + space.gap).toBeGreaterThanOrEqual(800);
+    // And the panel itself ends 16 px above the keyboard.
+    expect(116 + space.height).toBe(800 - 286 - 16);
+  });
+
+  it('shows the calendar under a 380 px panel after Done, and nothing when closed', () => {
+    expect(panelSpace({ open: true, keyboardUp: false, stage: 660, keyboard: 286 })).toEqual({ height: 380, gap: 16 });
+    expect(panelSpace({ open: false, keyboardUp: true, stage: 660, keyboard: 286 })).toEqual({ height: 0, gap: 0 });
   });
 });
