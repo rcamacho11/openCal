@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the date, the decision and the reason. Add an entry when a choice would surprise a new contributor.
 
+### 2026-12-01: Sign-in checks are solved on the wall
+When a service asks for a CAPTCHA or any other check, its own page opens in a window on the device, so nobody needs a phone. The window shows the service's domain, and openCal only displays the page: it never fills it in, reads it or solves it. A QR code for a phone stays as a fallback. Google's sign-in uses the same window.
+
+### 2026-12-01: Sign-in screens designed for Google, Outlook and iCloud
+The sign-in flow starts by picking a service, so other calendars can be added without a redesign. Version 1 builds only Proton, and the others show "Coming later". Each service signs in its own way. Google opens its own sign-in page on the screen, because its device code sign-in doesn't allow calendar access. Outlook shows a code to type on a phone. iCloud takes an app-specific password, kept encrypted. All of them end on the same step for choosing calendars.
+
 ### 2026-12-01: bcrypt and pysequoia for Proton sign-in
 SRP needs bcrypt, and Proton's keys and events need OpenPGP. `bcrypt` and `pysequoia` (Sequoia PGP) are both Apache-2.0, have wheels for macOS and 64-bit Linux on ARM, and handle Proton's Curve25519 keys. pysequoia has no session-key API, so a Proton edit creates the new event and then deletes the old one instead of updating it in place. openCal sends `x-pm-appversion: Other` rather than pretending to be one of Proton's apps; `OPENCAL_PROTON_APPVERSION` changes it if Proton refuses.
 

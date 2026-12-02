@@ -5,7 +5,7 @@ For exact hex codes, type sizes, icon rules, component states and interaction, s
 ## Source of truth
 
 - **Figma file:** `openCal`. Page `openCal / Foundations` holds the foundations and page `openCal / Screens` holds the screens.
-- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js` for the week view), run through the Claude Script Runner (see `CLAUDE.md`). Re-running a script rebuilds what it made. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
+- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `splash.js` for start up and first run, `signin.js` for Proton sign-in), run through the Claude Script Runner (see `CLAUDE.md`). The newer screen scripts share helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
 - **Exports:** `design/figma/out/*.png`.
 
 ## Foundations
@@ -37,13 +37,16 @@ Friendly and rounded, readable from across the room, with one color per person. 
 ## Screens to design (V1)
 
 - [x] Week view, with the header in every sync state
-- [ ] Day by person
+- [x] Day by person
 - [ ] Month view
 - [ ] Event details, with Edit and Delete for writable calendars
 - [ ] Event editor and on-screen keyboard
-- [ ] Proton sign-in: password, 2FA code, human check, pick calendars
+- [x] Choose a service: Proton, Google, Outlook, iCloud (only Proton is built in version 1, the rest show "Coming later")
+- [x] Proton sign-in: password, 2FA code, human check in a window on the device (phone as fallback), pick calendars
+- [x] Sign-in for later: Google (its own page), Outlook (code on a phone), iCloud (app-specific password)
+- [x] Start up splash
 - [ ] Import a calendar file
 - [ ] People and calendars (settings)
 - [ ] Display settings (theme, location, week start)
-- [ ] Empty state: first run, with no calendars yet
+- [x] Empty state: first run, with no calendars yet
 - [ ] Offline, sync error, save failed and reconnect needed states
