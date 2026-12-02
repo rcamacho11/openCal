@@ -28,6 +28,10 @@ class ReconnectNeeded(ProviderError):
     """The account's sign-in stopped working. Its sources keep their last events."""
 
 
+class NotSupported(ProviderError):
+    """openCal can't make this change on this service. Raised before anything is sent."""
+
+
 @dataclass(frozen=True)
 class Source:
     """What a provider needs to reach one calendar source.

@@ -119,6 +119,36 @@ def test_human_check_not_solved_asks_again(proton_client: TestClient, fake_proto
     assert verify(proton_client, again["attempt_id"]).json()["state"] == "connected"
 
 
+def test_human_check_keeps_the_same_attempt_until_solved(proton_client: TestClient, fake_proton) -> None:
+    """Found against real Proton (issue #21): a wrong or early verify used up the attempt.
+
+    The person kept the attempt_id they had, so every later try said "expired".
+    """
+    fake_proton.verification = True
+    first = sign_in(proton_client).json()
+    again = verify(proton_client, first["attempt_id"], "********").json()
+    assert again["state"] == "verification_required" and again["attempt_id"] == first["attempt_id"]
+    fake_proton.solve_captcha()
+    assert verify(proton_client, first["attempt_id"]).json()["state"] == "connected"
+
+
+def test_used_up_attempt_says_so(proton_client: TestClient, fake_proton) -> None:
+    fake_proton.verification = True
+    attempt = sign_in(proton_client).json()["attempt_id"]
+    fake_proton.solve_captcha()
+    assert verify(proton_client, attempt).json()["state"] == "connected"
+    again = verify(proton_client, attempt)
+    assert again.status_code == 400 and "already finished" in again.json()["detail"]
+
+
+def test_docs_verify_example_sends_no_token(proton_client: TestClient) -> None:
+    """/docs used to prefill {"token": "********"}, which Proton took as a wrong token."""
+    spec = proton_client.get("/openapi.json").json()
+    body = spec["paths"]["/api/accounts/proton/connect/{attempt_id}/verify"]["post"]["requestBody"]
+    examples = body["content"]["application/json"]["examples"]
+    assert [e["value"] for e in examples.values()][0] == {}
+
+
 def test_human_check_then_2fa(proton_client: TestClient, fake_proton) -> None:
     fake_proton.verification, fake_proton.two_fa = True, True
     first = sign_in(proton_client).json()
@@ -311,25 +341,37 @@ def test_fr15_edit_replaces_the_event(proton_client: TestClient, fake_proton) ->
     assert len(fake_proton.events) == 1
 
 
-def test_fr15_edit_one_occurrence_makes_an_exception(proton_client: TestClient, fake_proton) -> None:
+ONE_OCCURRENCE = "Proton calendars can only change the whole series from openCal for now."
+
+
+def test_fr15_edit_one_occurrence_is_refused_before_proton(proton_client: TestClient, fake_proton) -> None:
+    """Real Proton refuses a one-off change openCal can't link to its series (issue #21).
+
+    openCal says so plainly instead of trying, and Proton is left untouched.
+    """
     fake_proton.add_event("Swim", _ics_time(0, 17), _ics_time(0, 18), rrule="FREQ=DAILY;COUNT=3")
     add_calendar(proton_client)
     second = [e for e in events(proton_client) if e["title"] == "Swim"][1]
+    before = dict(fake_proton.events)
+    sent = len(fake_proton.requests)
 
     response = proton_client.patch(f"/api/events/{second['id']}", json={
         "title": "Swim (late)", "start": _api_time(1, 19), "end": _api_time(1, 20), "scope": "this"})
-    assert response.status_code == 200
-    titles = sorted(e["title"] for e in events(proton_client))
-    assert titles == ["Swim", "Swim", "Swim (late)"]
+    assert response.status_code == 422 and response.json()["detail"] == ONE_OCCURRENCE
+    assert fake_proton.events == before
+    assert not [r for r in fake_proton.requests[sent:] if r.url.path.endswith("/events/sync")]
+    assert sorted(e["title"] for e in events(proton_client)) == ["Swim", "Swim", "Swim"]
 
 
-def test_fr15_delete_one_occurrence(proton_client: TestClient, fake_proton) -> None:
+def test_fr15_delete_one_occurrence_is_refused_before_proton(proton_client: TestClient, fake_proton) -> None:
     fake_proton.add_event("Swim", _ics_time(0, 17), _ics_time(0, 18), rrule="FREQ=DAILY;COUNT=3")
     add_calendar(proton_client)
     second = [e for e in events(proton_client) if e["title"] == "Swim"][1]
+    before = dict(fake_proton.events)
 
-    assert proton_client.delete(f"/api/events/{second['id']}", params={"scope": "this"}).status_code == 204
-    assert len(events(proton_client)) == 2
+    response = proton_client.delete(f"/api/events/{second['id']}", params={"scope": "this"})
+    assert response.status_code == 422 and response.json()["detail"] == ONE_OCCURRENCE
+    assert fake_proton.events == before and len(events(proton_client)) == 3
 
 
 def test_fr15_delete_series(proton_client: TestClient, fake_proton) -> None:

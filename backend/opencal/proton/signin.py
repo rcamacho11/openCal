@@ -26,6 +26,8 @@ from .crypto import CryptoError, Key
 from .srp import SrpError, hash_password, key_passphrase, make_proofs, read_modulus
 
 PENDING_SECONDS = 5 * 60
+# An attempt is gone once it times out or its last step ran, whatever the outcome.
+GONE = "This sign-in has expired or already finished. Start again."
 TOTP = 1  # bit in the 2FA "Enabled" field
 TWO_PASSWORD_MODE = 2
 
@@ -92,15 +94,16 @@ class SignIns:
         self._expire()
         pending = self._pending.get(attempt_id)
         if pending is None or pending.hv_token is None:
-            raise SignInError("This sign-in has expired. Start again.")
+            raise SignInError(GONE)
         token = (token or "").strip() or pending.hv_token
         token_type = "captcha" if "captcha" in pending.hv_methods or not pending.hv_methods else pending.hv_methods[0]
         del self._pending[attempt_id]
         return await self._sign_in(pending.username, pending.password, pending.mailbox_password,
-                                   HumanVerification(token, token_type), pending.expires)
+                                   HumanVerification(token, token_type), pending.expires, attempt_id)
 
     async def _sign_in(self, username: str, password: str, mailbox_password: str | None,
-                       human: HumanVerification | None, expires: float | None = None) -> Result:
+                       human: HumanVerification | None, expires: float | None = None,
+                       attempt_id: str | None = None) -> Result:
         try:
             info = await self.api.call("POST", "core/v4/auth/info", json_body={"Username": username}, human=human)
             modulus = read_modulus(info["Modulus"])
@@ -122,8 +125,9 @@ class SignIns:
         except HumanVerificationRequired as exc:
             if not exc.token:
                 raise SignInError("Proton wants a human check but didn't say how. Try again later.") from None
+            # Still not solved: keep the attempt id the person already has.
             pending = Pending(
-                id=secrets.token_urlsafe(16),
+                id=attempt_id or secrets.token_urlsafe(16),
                 username=username,
                 password=password,
                 mailbox_password=mailbox_password,
@@ -168,7 +172,7 @@ class SignIns:
         self._expire()
         pending = self._pending.get(attempt_id)
         if pending is None or pending.session is None:
-            raise SignInError("This sign-in has expired. Start again.")
+            raise SignInError(GONE)
         code = code.strip().replace(" ", "")
         if not code.isdigit():
             raise SignInError("Enter the 6-digit code from your authenticator app.")

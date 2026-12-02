@@ -10,7 +10,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 
 from . import db, repo
@@ -143,6 +143,13 @@ class TwoFactorIn(BaseModel):
 
 class VerifyIn(BaseModel):
     token: SecretStr | None = None  # only when Proton's page hands back a new token
+
+
+# /docs would otherwise prefill {"token": "********"}, which Proton takes as a wrong answer.
+VERIFY_EXAMPLES = {
+    "solved": {"summary": "CAPTCHA solved", "value": {}},
+    "pasted": {"summary": "Proton's page showed a new token", "value": {"token": "paste it here"}},
+}
 
 
 def _parse_instant(value: str) -> datetime:
@@ -418,7 +425,7 @@ def build_router(
         return _signin_result(result)
 
     @router.post("/accounts/proton/connect/{attempt_id}/verify")
-    async def proton_verify(attempt_id: str, body: VerifyIn | None = None):
+    async def proton_verify(attempt_id: str, body: VerifyIn | None = Body(None, openapi_examples=VERIFY_EXAMPLES)):
         token = body.token.get_secret_value() if body and body.token else None
         try:
             result = await signins.submit_verification(attempt_id, token)

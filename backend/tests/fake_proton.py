@@ -293,6 +293,12 @@ class FakeProton:
                 responses.append({"Index": index, "Response": {"Code": 2001}})
                 continue
             vevent = icalendar.Calendar.from_ical(signed_text).walk("VEVENT")[0]
+            # Seen on real Proton (issue #21): a one-off change must be linked to its
+            # series and reuse the series' session key. A plain create with a UID that
+            # is already taken gets code 2001.
+            if any(e["UID"] == str(vevent["UID"]) for e in self.events.values()):
+                responses.append({"Index": index, "Response": {"Code": 2001}})
+                continue
             rec = vevent.get("RECURRENCE-ID")
             rec_text = rec.to_ical().decode() if rec is not None else None
             event_id = self._store(str(vevent["UID"]), event["SharedKeyPacket"], shared,

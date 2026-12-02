@@ -21,10 +21,10 @@ Writes go to the calendar service first. Local events change only in the sync th
 | Method | Path | Does |
 |---|---|---|
 | POST | `/api/events` | Add an event: `{source_id, title, start, end, all_day, location, description}` |
-| PATCH | `/api/events/{id}` | Change an event. `scope` is `this` or `series` for repeating events. |
+| PATCH | `/api/events/{id}` | Change an event. `scope` is `this` or `series` for repeating events. Proton calendars accept only `series` for now: `this` returns 422 before anything is sent. |
 | DELETE | `/api/events/{id}?scope=` | Delete an event, with the same `scope` |
 
-Each returns 403 if the source isn't writable, and 502 with a plain message if the service refused or couldn't be reached. Nothing changes locally on failure.
+Each returns 403 if the source isn't writable, 422 if openCal can't make that change on that service, and 502 with a plain message if the service refused or couldn't be reached. Nothing changes locally on failure.
 
 ## Admin
 
@@ -40,7 +40,7 @@ Each returns 403 if the source isn't writable, and 502 with a plain message if t
 | DELETE | `/api/sources/{id}` | Remove a source and its events |
 | GET | `/api/accounts` | Accounts with `id, provider, label, status`. Never the secret. |
 | POST | `/api/accounts/proton/connect` | Start a Proton sign-in: `{username, password, mailbox_password?}`. Returns `{state, attempt_id}`, where `state` is `connected`, `2fa_required` or `verification_required`. With `verification_required` it also returns `verify_url`, Proton's CAPTCHA page. |
-| POST | `/api/accounts/proton/connect/{attempt_id}/verify` | Say the CAPTCHA is solved. openCal signs in again with Proton's verification token. Returns the same shape. |
+| POST | `/api/accounts/proton/connect/{attempt_id}/verify` | Say the CAPTCHA is solved, with an empty body `{}`. openCal signs in again with Proton's verification token. Returns the same shape, keeping the same `attempt_id` if Proton still wants the check. |
 | POST | `/api/accounts/proton/connect/{attempt_id}/2fa` | Send the 2FA code: `{code}`. Returns the same shape. |
 | GET | `/api/accounts/{id}/calendars` | The Proton calendars this account can see, with decrypted names |
 | DELETE | `/api/accounts/{id}` | Sign out, delete the session and remove the account's sources |
@@ -59,7 +59,7 @@ Each returns 403 if the source isn't writable, and 502 with a plain message if t
 
 ## Errors
 
-Errors use `{"detail": "message"}` with a fitting status: 400 for a bad range, 401 for a wrong Proton password or 2FA code, 403 for a write to a read-only source, 404 for a missing item, 422 for invalid input, 502 when a calendar service fails. Messages are written for people and never include URLs, tokens or stack traces.
+Errors use `{"detail": "message"}` with a fitting status: 400 for a bad range, 401 for a wrong Proton password or 2FA code, 403 for a write to a read-only source, 404 for a missing item, 422 for invalid input or a change the service doesn't support, 502 when a calendar service fails. Messages are written for people and never include URLs, tokens or stack traces.
 
 ## Rules
 

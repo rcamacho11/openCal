@@ -8,8 +8,8 @@ share links. Writing follows docs/api.md and diagrams page 8:
 - Editing replaces the event: the new version is created first, then the
   old one deleted, so a failure never loses the event. Editing a whole
   repeating series this way drops its one-off changes.
-- Editing one occurrence of a repeating event creates an exception for it.
-- Deleting one occurrence creates a cancelled exception.
+- Editing or deleting one occurrence of a repeating event is refused for
+  now, before anything is sent (see `_whole_series_only`).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from ..ics import expansion_window
 from ..proton import calendar as cal
 from ..proton.api import ProtonApi, ProtonAuthError, Session
 from ..proton.crypto import CryptoError
-from .base import CalendarProvider, EventFields, EventRef, ProviderError, ReconnectNeeded, Scope, Source
+from .base import CalendarProvider, EventFields, EventRef, NotSupported, ProviderError, ReconnectNeeded, Scope, Source
 
 
 def _parse_time(value: str, all_day: bool, tz: str | None) -> date | datetime:
@@ -33,10 +33,18 @@ def _parse_time(value: str, all_day: bool, tz: str | None) -> date | datetime:
     return moment.astimezone(ZoneInfo(tz)) if tz else moment.astimezone(timezone.utc)
 
 
-def _recurrence_value(value: str) -> date | datetime:
-    if "T" in value:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
-    return date.fromisoformat(value)
+ONE_OCCURRENCE = "Proton calendars can only change the whole series from openCal for now."
+
+
+def _whole_series_only(ref: EventRef, scope: Scope) -> None:
+    """Refuse a change to one occurrence of a repeating event, before anything is sent.
+
+    Proton links a one-off change to its series and encrypts it with the
+    series' session key. pysequoia can't reuse a session key, and Proton
+    refuses an unlinked one with code 2001 (found in issue #21).
+    """
+    if ref.recurrence_id is not None and scope == "this":
+        raise NotSupported(ONE_OCCURRENCE)
 
 
 class ProtonAccountProvider(CalendarProvider):
@@ -77,9 +85,11 @@ class ProtonAccountProvider(CalendarProvider):
         await self._guard(self._create(source, fields))
 
     async def update_event(self, source: Source, ref: EventRef, fields: EventFields, scope: Scope) -> None:
+        _whole_series_only(ref, scope)
         await self._guard(self._update(source, ref, fields, scope))
 
     async def delete_event(self, source: Source, ref: EventRef, scope: Scope) -> None:
+        _whole_series_only(ref, scope)
         await self._guard(self._delete(source, ref, scope))
 
     def _new(self, source: Source, fields: EventFields, uid: str) -> cal.NewEvent:
@@ -111,15 +121,6 @@ class ProtonAccountProvider(CalendarProvider):
         main, events = await self._series(source, access, ref.uid)
         repeating = ref.recurrence_id is not None
 
-        if repeating and scope == "this":
-            new = self._new(source, fields, ref.uid)
-            new.recurrence_id = _recurrence_value(ref.recurrence_id)
-            existing = [e["ID"] for e in events if e["ID"] == ref.remote_id and e.get("RecurrenceID")]
-            if existing:  # replace an earlier one-off change for this occurrence
-                await self._send(access, [], existing)
-            await self._send(access, [new], [])
-            return
-
         new = self._new(source, fields, cal.NewEvent.new_uid())
         if repeating and main is not None:
             old = cal.event_component(main, access)
@@ -138,17 +139,6 @@ class ProtonAccountProvider(CalendarProvider):
     async def _delete(self, source: Source, ref: EventRef, scope: Scope) -> None:
         access = await cal.calendar_access(self.api, self.session, source.remote_ref)
         main, events = await self._series(source, access, ref.uid)
-
-        if ref.recurrence_id is not None and scope == "this":
-            existing = [e["ID"] for e in events if e["ID"] == ref.remote_id and e.get("RecurrenceID")]
-            if existing:
-                await self._send(access, [], existing)
-            start = _parse_time(ref.starts_at, ref.all_day, None)
-            end = _parse_time(ref.ends_at, ref.all_day, None)
-            cancelled = cal.NewEvent(uid=ref.uid, start=start, end=end, title="Cancelled", cancelled=True,
-                                     recurrence_id=_recurrence_value(ref.recurrence_id))
-            await self._send(access, [cancelled], [])
-            return
 
         ids = [e["ID"] for e in events] or ([ref.remote_id] if ref.remote_id else [])
         if not ids:

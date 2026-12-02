@@ -44,11 +44,13 @@ openCal uses `bcrypt` and `pysequoia` for this (see [decisions.md](decisions.md)
 - 2FA works with authenticator app codes, not security keys.
 - Proton's human check is completed on Proton's own page (below).
 
-**Human check.** Proton often asks unofficial apps to prove a person is signing in. It answers with code 9001, a verification token and the methods it accepts. openCal keeps the sign-in pending, with the password in memory for at most 5 minutes as for 2FA, and shows a link to `verify.proton.me` with that token. The person solves the CAPTCHA there in a browser, then taps "Done" in openCal. openCal runs the sign-in again and sends the token in the `x-pm-human-verification-token` and `x-pm-human-verification-token-type` headers. openCal never solves or bypasses the CAPTCHA itself, and never logs the token. `make check-proton` does the same: it prints the link and waits for Enter.
+**Human check.** Proton often asks unofficial apps to prove a person is signing in. It answers with code 9001, a verification token and the methods it accepts. openCal keeps the sign-in pending, with the password in memory for at most 5 minutes as for 2FA, and shows a link to `verify.proton.me` with that token. The person solves the CAPTCHA there in a browser, then taps "Done" in openCal. openCal runs the sign-in again and sends the token in the `x-pm-human-verification-token` and `x-pm-human-verification-token-type` headers. If Proton still wants the check, openCal keeps the same attempt so the person can solve it and tap "Done" again. openCal never solves or bypasses the CAPTCHA itself, and never logs the token. `make check-proton` does the same: it prints the link and waits for Enter.
 
 Checked against a real account on 2026-12-01: Proton accepts its original token once the CAPTCHA is solved, so "Done" is enough. openCal still accepts a pasted token in case Proton's page ever hands back a new one.
 
 **Reading events.** openCal asks for events the way Proton's web client does: about 6 weeks per request, in four kinds (timed and all-day, inside the window and starting before it). A single request for the whole sync window was refused with code 2000. When Proton refuses a request, `make check-proton` prints which one and Proton's reason, with IDs masked.
+
+**One occurrence of a repeating event.** Proton links a one-off change to its series and encrypts it with the series' session key. pysequoia can't reuse a session key, and Proton refuses an unlinked change with code 2001. So for now openCal refuses to edit or delete one occurrence on a Proton calendar, with a plain message and before anything is sent. Changing the whole series works.
 
 Check this again before step 7b starts. Proton may ship CalDAV or a public API, which would replace the private API plan.
 

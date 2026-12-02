@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import db, repo
-from .providers.base import READ_ONLY, EventFields, EventRef, ProviderError, ReconnectNeeded, Scope
+from .providers.base import READ_ONLY, EventFields, EventRef, NotSupported, ProviderError, ReconnectNeeded, Scope
 from .providers.registry import Providers
 from .settings import load_settings
 from .sync import Syncer
@@ -63,6 +63,8 @@ class WriteService:
         try:
             provider = self.providers.for_source(row, account)
             await operation(provider, self.providers.source(row, settings.timezone))
+        except NotSupported as exc:
+            raise WriteError(422, str(exc)) from None
         except ReconnectNeeded as exc:
             with db.connect(self.db_path) as conn:
                 repo.set_account_status(conn, row["account_id"], "reconnect_needed")
