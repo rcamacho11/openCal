@@ -1,9 +1,10 @@
 <script>
   // The shell every view sits inside: header, toolbar, polling of status and theme, and the clock.
-  // Week view is the only view so far. Day and month come in later steps.
+  // Day and week views so far. Month comes in step 19.
   import { onMount } from 'svelte';
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
+  import DayView from './views/DayView.svelte';
   import WeekView from './views/WeekView.svelte';
   import {
     getPeople,
@@ -17,10 +18,11 @@
     THEME_EVERY_MS
   } from './lib/api.js';
   import { msToNextMinute } from './lib/clock.js';
-  import { addDays, SUNDAY, weekRange } from './lib/dates.js';
+  import { addDays, startOfDay, SUNDAY, weekRange } from './lib/dates.js';
   import { hiddenIds, withVisible } from './lib/people.js';
   import { syncStatus } from './lib/syncStatus.js';
   import { applyTheme } from './lib/theme.js';
+  import { dayTitle } from './lib/day.js';
   import { rangeTitle } from './lib/week.js';
 
   let now = $state(new Date());
@@ -31,11 +33,15 @@
   let weekStart = $state(SUNDAY);
   let people = $state([]);
 
-  // Any day in the week on screen. Arrows and swipes move it a week, "Today" brings it back.
+  // 'Day' or 'Week', from the view switch.
+  let view = $state('Week');
+  // The day on screen, or any day in the week on screen. Arrows and swipes move it a day or a
+  // week, "Today" brings it back.
   let anchor = $state(new Date());
 
   let sync = $derived(syncStatus({ online, status, sources, refreshMinutes, now }));
   let week = $derived(weekRange(anchor, weekStart));
+  let title = $derived(view === 'Day' ? dayTitle(anchor) : rangeTitle(week.days));
   // Null while offline, so the view keeps its events. Coming back online fetches again.
   let version = $derived(online && status ? status.sync_version : null);
   let hidden = $derived(hiddenIds(people));
@@ -67,8 +73,13 @@
     }
   }
 
-  function moveWeeks(n) {
-    anchor = addDays(anchor, 7 * n);
+  function move(n) {
+    anchor = addDays(anchor, view === 'Day' ? n : 7 * n);
+  }
+
+  function openDay(day) {
+    anchor = day;
+    view = 'Day';
   }
 
   async function checkStatus() {
@@ -112,16 +123,20 @@
 </script>
 
 <main>
-  <Header {now} {sync} />
+  <Header {now} {sync} {view} onview={(next) => (view = next)} />
   <Toolbar
-    title={rangeTitle(week.days)}
+    {title}
     {people}
-    onback={() => moveWeeks(-1)}
+    onback={() => move(-1)}
     ontoday={() => (anchor = new Date())}
-    onforward={() => moveWeeks(1)}
+    onforward={() => move(1)}
     ontoggleperson={togglePerson}
   />
-  <WeekView days={week.days} {now} {version} {hidden} onswipe={(direction) => moveWeeks(direction === 'next' ? 1 : -1)} />
+  {#if view === 'Day'}
+    <DayView day={startOfDay(anchor)} {now} {version} {people} {hidden} onswipe={(direction) => move(direction === 'next' ? 1 : -1)} />
+  {:else}
+    <WeekView days={week.days} {now} {version} {hidden} onswipe={(direction) => move(direction === 'next' ? 1 : -1)} onmore={openDay} />
+  {/if}
 </main>
 
 <style>

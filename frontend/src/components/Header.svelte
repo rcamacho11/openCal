@@ -1,12 +1,14 @@
 <script>
   // The header from the week view frame: clock, today's date and sync status on the left,
-  // the view switch, theme and settings buttons on the right. The view switch and the two
-  // buttons are wired up with the views (step 18) and settings (step 21).
+  // the view switch, theme and settings buttons on the right. Month stays off until the month
+  // view is built (step 19). The two buttons are wired up with settings (step 21).
   import Icon from './Icon.svelte';
   import SyncStatus from './SyncStatus.svelte';
   import { clockParts, longDate } from '../lib/clock.js';
 
-  let { now, sync, view = 'Week' } = $props();
+  let { now, sync, view = 'Week', onview } = $props();
+
+  const READY = ['Day', 'Week'];
 
   let clock = $derived(clockParts(now));
 </script>
@@ -26,7 +28,12 @@
   <div class="tools">
     <div class="view-switch" role="group" aria-label="View">
       {#each ['Day', 'Week', 'Month'] as label}
-        <button class:on={label === view} aria-pressed={label === view}>{label}</button>
+        <button
+          class:on={label === view}
+          aria-pressed={label === view}
+          disabled={!READY.includes(label)}
+          onclick={() => onview?.(label)}>{label}</button
+        >
       {/each}
     </div>
     <button class="icon-button" aria-label="Theme"><Icon name="auto theme" /></button>
@@ -96,6 +103,11 @@
     font-size: 15px;
     font-weight: 800;
     color: var(--theme-muted);
+  }
+
+  .view-switch button:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 
   .view-switch button.on {

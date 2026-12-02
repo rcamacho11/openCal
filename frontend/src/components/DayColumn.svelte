@@ -1,6 +1,6 @@
 <script>
   // One day of the week view: the day header, all-day pills, then event cards in time order.
-  // Whatever doesn't fit becomes "+N more", which will open the day view (step 18).
+  // Whatever doesn't fit becomes "+N more", which opens this day in the day view.
   import { onMount, tick } from 'svelte';
   import EventCard from './EventCard.svelte';
   import { dayHeader, eventColors, fitCount, isPast, timeLabel } from '../lib/week.js';
@@ -8,7 +8,7 @@
   // The more chip is 26 px tall, plus the 6 px gap above it.
   const CHIP_ROOM = 32;
 
-  let { day, events, today = false, now, loaded = true } = $props();
+  let { day, events, today = false, now, loaded = true, onmore } = $props();
 
   let head = $derived(dayHeader(day));
   let limit = $state(Infinity);
@@ -56,7 +56,7 @@
       </div>
     {/each}
     {#if hidden > 0}
-      <button class="more">+{hidden} more</button>
+      <button class="more" onclick={() => onmore?.(day)}>+{hidden} more</button>
     {:else if loaded && events.length === 0}
       <div class="empty">Nothing planned</div>
     {/if}
