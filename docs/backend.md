@@ -25,6 +25,8 @@ One Python process (FastAPI on Uvicorn) does three jobs: it serves the built fro
 | `ics.py` | Parses .ics data and expands repeats into occurrences. |
 | `sync.py` | The background loop: fetch, compare, parse, store, log. |
 | `theme.py` | Works out light or dark from sunrise and sunset. |
+| `network.py` | `NetworkService`: Wi-Fi through NetworkManager's `nmcli`, and whether the clock is set (`timedatectl`). |
+| `usb.py` | `UsbFiles`: finds `.ics` files on USB sticks mounted read-only under `/media/opencal`. |
 | `api.py` | HTTP routes. See [api.md](api.md). |
 | `main.py` | Builds the app and starts the sync loop. |
 
@@ -52,6 +54,21 @@ Error messages must never contain the URL or a token (see [security.md](security
 For Proton, an edit creates the new version first and then deletes the old one, so a failure never loses the event. Editing a whole repeating series this way drops its one-off changes. Editing or deleting one occurrence creates an exception for it (a cancelled one for a delete).
 
 The sequence is page 8 of `diagrams/opencal.drawio`, and Proton sign-in is page 7.
+
+## Wi-Fi
+
+`network.py` runs `nmcli` and `timedatectl` with `asyncio.create_subprocess_exec`, never through a shell, with `LC_ALL=C` so their output reads the same everywhere, and a 45 second limit. It reads `nmcli`'s terse output (`-t`), where `:` inside a value is written `\:`.
+
+- **Status** comes from `nmcli device status` (is a cable or Wi-Fi connected, and which network), `nmcli networking connectivity check` (`full` means the internet works) and `timedatectl show -p NTPSynchronized`.
+- **Scan** is `nmcli device wifi list --rescan yes`. Rows with the same name keep the strongest. Signal 0 to 100 becomes 1 to 4 bars.
+- **Connect** is `nmcli --ask device wifi connect <ssid>`, with the password written to `nmcli`'s stdin, so it never shows in the process list. If the password is refused, the profile `nmcli` half made is deleted, so the wall doesn't keep trying the wrong one. Only one connect or forget runs at a time.
+- **Forget** deletes the connection profile in use with `nmcli connection delete`.
+
+`nmcli`'s own error text is never passed on, since it can quote what was sent. Errors are picked from a fixed set by exit code. Without `nmcli` (a dev machine), `wifi` is false and the Wi-Fi routes return 503. `OPENCAL_NMCLI` can point at another `nmcli`. The tests hand `NetworkService` a fake command runner instead, so they never touch a real network. The sequence is page 10 of `diagrams/opencal.drawio`.
+
+## USB sticks
+
+On the Pi, a udev rule from `deploy/pi/` mounts each USB stick partition read-only with `nosuid,nodev,noexec` under `/media/opencal/<name>`. `usb.py` looks there (`OPENCAL_USB_DIR` changes the folder, which is how to try it on a dev machine) for `.ics` files at most 3 folders deep, skipping hidden folders and never following links, and lists at most 50. Each file's `id` is the first 16 hex characters of a SHA-256 of its path, so the screen never sends a path. Reading finds the file by its `id` again, and refuses anything over 10 MB. The preview counts `VEVENT`s and finds the first and last start day. Importing saves a copy exactly as a sent file does, and the stick is never written to. The sequence is page 11 of `diagrams/opencal.drawio`.
 
 ## Search
 

@@ -24,6 +24,8 @@ A visual bug that a test can't catch is checked against the Figma frame. If the 
 | `writes.py` | Read-only source refused, success syncs the source, failure changes nothing |
 | `theme.py` | Before sunrise, daytime and after sunset, the fallback hours with no location, and polar day and night |
 | `api.py` | Range limits, validation errors, people and source CRUD, file upload, sign-in states, event writes. One test calls every `/api` route, including error paths, and fails if a share link shows up in any response or log line, or if a new route is left out of the scan |
+| `network.py` | With a fake `nmcli`: status with a cable, with Wi-Fi and with neither, scan rows merged by name and turned into bars, `\:` in names, a wrong password gives 401 and deletes the profile, a missing network gives 404, two connects at once give 409, and the password goes only to stdin, never into the arguments, a response or a log line |
+| `usb.py` | Files found up to 3 folders deep, hidden folders and links skipped, files over 10 MB marked, ids never hold a path, an unknown id is 404, a file that doesn't parse is 422, import saves a copy and leaves the stick alone |
 | `secrets.py` | Encrypt and decrypt round trip, key file permissions |
 | `seed.py` | Every demo person has events this week, repeating and all-day events through the API, running again resets, the real data dir is refused, no link is seeded |
 
@@ -51,6 +53,10 @@ Before each release, run on a real Pi:
 - [ ] Theme flips at the right sunset time for the set location
 - [ ] Sign in to a free Proton test account on the wall, add an event, and see it in Proton's own app
 - [ ] Turn the network off while saving: the editor shows a plain message and the calendar is unchanged
+- [ ] Flash with no Wi-Fi set: the wall opens Connect to Wi-Fi, a wrong password says so, the right one joins and the clock is set
+- [ ] Plug in a cable on a fresh install: the Wi-Fi step skips itself
+- [ ] Plug in a USB stick with an exported `.ics` file and import it from the wall
+- [ ] Complete Proton's human check on the wall: its page loads inside openCal and Done signs in
 
 ## Requirement coverage
 

@@ -9,6 +9,7 @@ openCal holds the keys to a family's calendars. The main job is to keep those ke
 | Share links | Anyone holding one can read the calendar. Proton links include the decryption key. |
 | Proton sessions and key passphrases (V1) | Full access to the Proton account, including mail, not only the calendar. |
 | Proton passwords | Used only in memory during sign-in, never stored. |
+| Wi-Fi passwords | Anyone holding one can join the home network. openCal uses it only in memory to join, and NetworkManager keeps it, readable by root only. |
 | OAuth refresh tokens (V4) | Full access to the calendar, and possibly more. |
 | Imported .ics files | Private plans, stored in the data dir. |
 | Event data | Private plans, places and notes. |
@@ -22,6 +23,10 @@ openCal holds the keys to a family's calendars. The main job is to keep those ke
 | Someone on the Wi-Fi changes settings or reads links | The server listens on `127.0.0.1` by default. LAN admin needs pairing (see [auth.md](auth.md)). |
 | A stolen SD card | Secrets are encrypted at rest with a key file kept apart from the database. Full-disk encryption is documented as an option, and recommended when Proton sign-in is used, because a card holding both the database and the key file opens the Proton account. Signing out from openCal, or ending the session in Proton's settings, cuts it off. |
 | A Proton password leaks | It is sent only to `127.0.0.1`, kept in memory for at most the 5 minute sign-in, then dropped. It is never stored, logged, returned or kept in browser storage, and the field is masked on screen. The API takes it as a secret type and validation errors never echo input. Tests check that it appears in no response, log line or database file. |
+| A Wi-Fi password leaks | It is sent only to `127.0.0.1` and passed to `nmcli` on stdin, never on a command line where other users could see it in the process list. openCal never stores, logs or returns it, and `nmcli`'s error text is never passed on. NetworkManager saves it in `/etc/NetworkManager/system-connections`, mode `0600` and owned by root, so the wall can join again after a power cut. The field is masked unless Show is tapped. |
+| The service user changes the network in other ways | A polkit rule (`deploy/pi/50-opencal-network.rules`) lets only members of the `opencal` group (the service user) scan, join and save Wi-Fi networks through NetworkManager. It gets no other root rights. |
+| A USB stick carries something harmful | Sticks are mounted read-only with `nosuid`, `nodev` and `noexec`. openCal only reads `.ics` files up to 10 MB, never follows links, and only takes an opaque file id from the screen, never a path. A file is parsed like any other calendar file, and its text is shown as text. |
+| The human check link is seen | Proton's `verify_url` holds a short-lived check token, not a sign-in. It is only used to load the check page on the wall, never logged or stored, and it stops working when the 5 minute sign-in ends. |
 | Proton's private API changes or blocks openCal | Sign-in is opt-in and experimental. Its sources keep their last events, the account shows "Reconnect needed", and other sources are not affected. |
 | A bad write damages a calendar | Writing is off per calendar until the admin turns it on. Each write is checked against the source and sent once. Local events are only replaced by the following sync. |
 | Malicious event text (XSS) | Event fields are rendered as text, never HTML. A strict Content Security Policy allows no inline scripts in the built app. |

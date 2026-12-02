@@ -21,6 +21,9 @@ frontend/
     lib/month.js        # month view: title, weekday names, each day's events and the more chip
     lib/people.js       # bubble letter and color, and the events left once people are hidden
     lib/settings.js     # settings words: calendar status, place on the people bar, display choices
+    lib/signin.js       # sign-in services, the 2FA code, the calendars to add
+    lib/usb.js          # words for files on a USB stick: size, saved day, what a file holds
+    lib/wifi.js         # when Connect to Wi-Fi opens, its steps and failures, the Wi-Fi row in settings
     lib/swipe.js        # swipe left or right to move a day, a week or a month
     lib/syncStatus.js   # the dot color and words for the sync status
     lib/viewSlide.js    # which way Day, Week and Month slide, and how a switch thumb moves
@@ -31,7 +34,7 @@ frontend/
     views/DayView.svelte
     views/WeekView.svelte
     views/MonthView.svelte
-    views/FirstRun.svelte         # no calendars yet: three ways to add the first one
+    views/FirstRun.svelte         # no calendars yet: three ways to add the first one, or a USB stick and Connect to Wi-Fi with no network
     components/Header.svelte      # clock, date, sync status, search, view switch, theme and settings buttons; the search field while searching
     components/SearchResults.svelte # examples, results, "Go to" a day, nothing found
     components/Bubble.svelte      # a person's letter on their color
@@ -48,18 +51,23 @@ frontend/
     components/EventEditor.svelte
     components/Keyboard.svelte    # on-screen keyboard for every text field
     components/SyncStatus.svelte
+    components/WifiBars.svelte    # the Wi-Fi icon with 1 to 4 arcs lit
     settings/Settings.svelte      # top bar with back, tabs and Sync now; the tab panels slide like the views
     settings/PeopleAndCalendars.svelte
     settings/PersonSheet.svelte   # name, color, place on the people bar, remove
     settings/CalendarSheet.svelte # on or off, whose, color, editing, replace link, remove
     settings/AddShareLink.svelte  # add a share link, or replace one
-    settings/Display.svelte
+    settings/Device.svelte        # Wi-Fi, date and time, location, theme, week start, how often to check
     settings/Sheet.svelte         # the sheet that slides up over the dimmed screen
     settings/Swatches.svelte      # person colors to pick from
     settings/PersonPicker.svelte  # "Whose calendar"
     settings/controls.css         # buttons, chips, setting rows and fields the settings share
-    settings/ImportFile.svelte
-    settings/ProtonSignIn.svelte
+    settings/Flow.svelte          # the layout setup and add a calendar screens share: words left, controls right
+    settings/Steps.svelte         # the card of steps while connecting or signing in
+    settings/AddCalendar.svelte   # sign in, a share link or a USB stick, for one person
+    settings/ImportFile.svelte    # a calendar file from a USB stick
+    settings/ProtonSignIn.svelte  # services, password, 2FA, the human check, pick calendars
+    settings/WifiSetup.svelte     # networks, password, connecting, failed; on first run and in settings
 ```
 
 Names match the Figma components where they overlap (Person bubble, Event card, View switch).
@@ -84,12 +92,16 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 - **Add a share link.** Name, link and whose calendar. The link is sent once with `POST /api/sources` (or `PATCH` with `url` to replace one), the field is cleared, and the server syncs it at once. The link is never shown again.
 - **Keyboard.** openCal's keyboard (`Keyboard.svelte`, layers and key handling in `lib/keyboard.js`) comes up whenever a text field has focus and goes away when focus leaves or the field disappears. It has the letters, numbers and symbols layers from Figma, with 54 px keys. Keys never take the focus, so the caret stays in the field, and each key sends an `input` event, so `bind:value` works as usual. Shift gives one capital, and starts on in an empty field for words. Number fields start on the numbers layer. Next moves to the next field in the same form, and Done on the last field closes the keyboard. While it is up, `--keyboard-space` pads the bottom of the screen and sheets sit on top of it. Nothing typed is kept or logged.
 - **Search.** The search button grows leftwards into a search pill with a close button, while the clock, view switch, theme and settings stay put, and the keyboard comes up. The results panel slides open under the header and pushes the view down: the view keeps its height and slides instead of squeezing. With the keyboard up the panel reaches 16 px above it and the view slides all the way out of the bottom, and after Done the panel is 380 px tall and the view slides back up under it (`panelSpace` in `lib/search.js`). The keyboard slides up and down with it. Every move takes 250 ms, uses CSS transitions so a change partway through carries on smoothly, and is instant with reduced motion. Before anything is typed, examples show, and tapping one searches for it. Results come from `GET /api/events/search` 250 ms after the last key: "Coming up" then "Earlier", or "On this day" under a "Go to" row when the words name a day. Each row has the person's bubble, the title, when it is, the place and a "Video call" chip. Hidden people stay hidden. Touches in the results keep the keyboard up until Done. Tapping a result closes search, moves the view in use (day, week or month) to that event's day and opens its details sheet. Closing that sheet outlines the event in accent for 4 seconds. The "Go to" row moves the view to that day, month or year. Close leaves the screen as it was.
-- **Display.** Theme, location, week start and how often calendars are checked. Each saves at once with `PUT /api/settings`, sending the whole object since PUT replaces it. The location is typed as latitude and longitude, and both empty clears it.
-- **First run.** When `/api/sources` answers with no calendars, the wall shows first run instead of an empty week. Paste a share link opens the add a share link screen. Sign in and import a file show at 40% until step 21b.
+- **Device.** Wi-Fi, the date and time, location, theme, week start and how often calendars are checked. Wi-Fi shows the network in use (or the cable) and Change opens the Wi-Fi screen. Date and time shows the clock and the time zone, and whether it was set from the internet. Setting it by hand comes with its own issue, so it has no Change button yet. The other settings each save at once with `PUT /api/settings`, sending the whole object since PUT replaces it. The location is typed as latitude and longitude, and both empty clears it.
+- **First run.** When `/api/sources` answers with no calendars, the wall shows first run instead of an empty week, with sign in, paste a share link and import a calendar file. With no network at all it offers only the USB stick, with Connect to Wi-Fi under it.
+- **Connect to Wi-Fi.** `GET /api/network` runs at start and every 30 seconds. When the wall has no calendars and no network (`wifi` true, `connected` null), Connect to Wi-Fi opens before anything else. It lists `GET /api/wifi/networks` with bars, a lock for a password and a check on the one in use, Look again scans again, and Other network takes a hidden network's name. A plugged in cable moves on by itself within 5 seconds. Skip for now goes to first run without Wi-Fi. A network with a password opens the password screen, where the keyboard's last key says Connect. The password is sent once with `POST /api/wifi/connect` and the field is cleared at once. Then three steps show: joined, reaching the internet (up to 30 seconds) and setting the clock (up to 60 seconds), checking `GET /api/network` every second. A wrong password, a network that's gone, no internet or no clock each say so on the failed screen, with a button to type the password again or try again, and Other networks. In settings the same screen has Forget for the network in use, and the calendars stay on the wall while it changes.
+- **Add a calendar.** Add calendar in settings opens the three ways in for the chosen person: sign in, paste a share link, or import from a USB stick. Back from each returns to the three ways.
+- **Import from a USB stick.** It asks `GET /api/usb/files` every 2 seconds and waits for a stick. Then it lists the calendar files, newest first, with the day saved and the size. Files over 10 MB are at 40% and can't be picked. Tapping a file asks `GET /api/usb/files/{id}`: a file that can't be read is outlined in red with "Nothing was added", and one that reads opens Name this calendar with its event count and days, a name made from the file name, and whose calendar. Import calendar sends `POST /api/sources/import/usb` with the file's id, never a path.
+- **Sign in.** The service list has Proton, and Google, Outlook and iCloud at 40% until V4. Proton asks for the email or username (the keyboard has @) and the password, with Show. Signing in shows its steps. Proton may ask for a 2FA code, typed on a number pad or a real keyboard, or a human check: Proton's page fills the screen in a frame with its domain on top, and Done tells the backend to try again. A wrong password or code says so in red and clears the field. Then every calendar the account can see is listed, ticked and given to the chosen person, each with its own person picker, plus a switch to add and change events from the wall. Add N calendars adds them with `POST /api/sources`, and turns writing on where Proton allows it. Calendars the account already shows are left out, so Reconnect on the banner signs in again, starting at the password with the account's name filled in.
 - **Person filter.** The people bar sits on the right of the toolbar, in the order from `GET /api/people`. A tap on a bubble shows or hides that person's events in every view. A shown bubble has a ring in the person's color, and a hidden one is at 40% with no ring. The choice is saved with `PATCH /api/people/{id}` (`person.visible`), so it survives a reboot. The bubble changes at once and goes back if saving fails. Events with no person always show. People are fetched again whenever `sync_version` changes.
 - **Offline.** If `/api/status` fails or takes over 10 seconds, the screen keeps the last data and shows "Offline. Showing events from 9:12 AM", using the last sync it heard about. So "Offline" shows within 30 seconds of the backend stopping.
 - **Editing.** Edit and Delete show only for writable sources. After a save, the screen waits for the next `sync_version` instead of changing events itself. If saving fails, the editor stays open with the changes and a plain message.
-- **Proton sign-in.** The password lives only in the component while the request is sent, then is cleared. It is never put in `localStorage`, `sessionStorage` or the URL.
+- **Passwords.** A Proton or Wi-Fi password lives only in its field until it is sent, and the field is cleared as the request leaves. It is never put in `localStorage`, `sessionStorage` or the URL.
 
 ## Theming
 
