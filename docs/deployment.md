@@ -1,10 +1,10 @@
 # Deployment
 
-How openCal gets onto a Raspberry Pi and stays up to date. The scripts in `deploy/pi/` are not written yet. This is the plan they will follow.
+How openCal gets onto a Raspberry Pi and stays up to date. The install scripts in `deploy/pi/` are not written yet. This is the plan they will follow. The polkit and udev rules they install are already there.
 
 ## First install
 
-1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. Set the hostname (`opencal`), user, Wi-Fi, time zone, and turn on SSH.
+1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. Set the hostname (`opencal`), user, time zone, and turn on SSH. Setting Wi-Fi here is optional: a wall with no network asks for it on screen (see below).
 2. Boot the Pi with the touchscreen attached.
 3. From the dev machine: `make deploy PI=user@opencal.local`. This:
    - builds the frontend
@@ -16,8 +16,16 @@ How openCal gets onto a Raspberry Pi and stays up to date. The scripts in `deplo
    - creates the data dir and the secret key (mode `0600`)
    - installs and enables two systemd units:
      - `opencal.service`: the server on `127.0.0.1:8000`, restarting on failure
-     - `opencal-kiosk.service`: `cage -- chromium --kiosk http://127.0.0.1:8000` on tty1. It waits for the server and restarts on failure.
+     - `opencal-kiosk.service`: `cage -- chromium --kiosk http://127.0.0.1:8000/?kiosk`. The `?kiosk` tells the screen it can't open a second window, so Proton's human check is offered on a phone only. on tty1. It waits for the server and restarts on failure.
    - turns off screen blanking
+   - copies `deploy/pi/50-opencal-network.rules` to `/etc/polkit-1/rules.d/`, so the service user can scan and join Wi-Fi through NetworkManager
+   - copies `deploy/pi/99-opencal-usb.rules` to `/etc/udev/rules.d/` and creates `/media/opencal`, so USB sticks mount read-only for import
+
+## Wi-Fi on the wall
+
+When the wall has no calendars yet and no network (no cable and no Wi-Fi), it opens Connect to Wi-Fi before anything else. Pick a network, type its password on the on-screen keyboard or a real keyboard, and the wall joins it, checks the internet and waits for the clock to be set. A plugged in cable skips the step, and Skip for now goes to first run without Wi-Fi, where a calendar can still be imported from a USB stick. Later, Settings, Device, Wi-Fi changes or forgets the network.
+
+This uses NetworkManager, which Raspberry Pi OS uses since Bookworm. To try it by hand on the Pi: `nmcli device wifi list`.
 
 ## Adding calendars before LAN admin exists (V1)
 
@@ -47,5 +55,7 @@ The theme turns dark at sunset. Turning the backlight off on a schedule depends 
 |---|---|
 | Black screen | `systemctl status opencal-kiosk`, then `journalctl -u opencal-kiosk` |
 | "Offline" on screen | `systemctl status opencal`, and the network |
+| Wi-Fi list is empty or Connect fails at once | `nmcli general status`, and that `/etc/polkit-1/rules.d/50-opencal-network.rules` is there |
+| A USB stick never shows up | `ls /media/opencal`, then `journalctl -t systemd-mount` |
 | A calendar shows a sync error | Settings, then People and calendars. The message there is safe to share. |
 | Wrong times | The time zone in Raspberry Pi OS, or the timezone setting in openCal |

@@ -15,7 +15,8 @@ from opencal.main import create_app
 @pytest.fixture
 def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("OPENCAL_DATA_DIR", str(tmp_path))
-    for name in ("OPENCAL_DB", "OPENCAL_HOST", "OPENCAL_PORT", "OPENCAL_STATIC_DIR"):
+    for name in ("OPENCAL_DB", "OPENCAL_HOST", "OPENCAL_PORT", "OPENCAL_STATIC_DIR", "OPENCAL_USB_DIR",
+                 "OPENCAL_NMCLI"):
         monkeypatch.delenv(name, raising=False)
     return tmp_path
 
@@ -32,12 +33,16 @@ def config(data_dir: Path) -> Config:
         host=cfg.host,
         port=cfg.port,
         static_dir=static,
+        usb_dir=data_dir / "media",
     )
 
 
 @pytest.fixture
 def client(config: Config) -> Iterator[TestClient]:
-    with TestClient(create_app(config)) as c:
+    # No nmcli, so a Linux machine running the tests never touches its real Wi-Fi.
+    from opencal.network import NetworkService
+
+    with TestClient(create_app(config, network=NetworkService(None, None))) as c:
         yield c
 
 

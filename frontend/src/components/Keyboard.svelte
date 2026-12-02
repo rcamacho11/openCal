@@ -11,8 +11,10 @@
   import { keyboardState } from '../lib/keyboardState.svelte.js';
   import {
     KEYBOARD_HEIGHT,
+    isEmailField,
     isTypingField,
     keyLabel,
+    lastAction,
     keyRows,
     nextField,
     press,
@@ -24,8 +26,9 @@
   let layer = $state('letters');
   let shift = $state(false);
   let action = $state('Done');
+  let email = $state(false);
 
-  let rows = $derived(keyRows(layer, action));
+  let rows = $derived(keyRows(layer, action, { email }));
 
   function fieldsNear(el) {
     const scope = el.form ?? el.closest('[data-keyboard-group]') ?? document;
@@ -38,7 +41,8 @@
     target = el;
     layer = startLayer(el);
     shift = startShift(el, el.value);
-    action = nextField(fieldsNear(el), el) ? 'Next' : 'Done';
+    action = nextField(fieldsNear(el), el) ? 'Next' : lastAction(el);
+    email = isEmailField(el);
   }
 
   function close() {
@@ -70,8 +74,10 @@
     if (!el || !el.isConnected) return close();
     if (key.kind === 'action') {
       const next = action === 'Next' ? nextField(fieldsNear(el), el) : null;
-      if (next) next.focus();
-      else el.blur();
+      if (next) return next.focus();
+      // A word like Connect submits the field's form, as Enter would.
+      if (action !== 'Done' && action !== 'Next') el.form?.requestSubmit();
+      el.blur();
       return;
     }
     const [start, end] = selection(el);

@@ -18,6 +18,8 @@ class Config:
     host: str
     port: int
     static_dir: Path
+    # Where the udev rule in deploy/pi/ mounts USB sticks, read-only.
+    usb_dir: Path = Path("/media/opencal")
 
     @property
     def imports_dir(self) -> Path:
@@ -35,4 +37,5 @@ def load_config() -> Config:
         host=os.environ.get("OPENCAL_HOST", "127.0.0.1"),
         port=int(os.environ.get("OPENCAL_PORT", "8000")),
         static_dir=Path(os.environ.get("OPENCAL_STATIC_DIR", Path(__file__).parent / "static")),
+        usb_dir=Path(os.environ.get("OPENCAL_USB_DIR", "/media/opencal")),
     )

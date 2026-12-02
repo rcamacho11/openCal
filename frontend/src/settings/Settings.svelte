@@ -1,18 +1,25 @@
 <script>
   // Settings, opened from the gear in the header. V1 has no LAN admin page, so everything an
   // admin needs is here on the wall. Two tabs share one top bar: back, the title, the tabs and
-  // Sync now, which is the only sync status here. Adding or replacing a share link takes over the whole screen.
+  // Sync now, which is the only sync status here. Adding a calendar (sign in, a share link or a
+  // file from a USB stick), replacing a link, reconnecting an account and changing the Wi-Fi each
+  // take over the whole screen.
   import Icon from '../components/Icon.svelte';
   import Segmented from '../components/Segmented.svelte';
   import { fade } from 'svelte/transition';
   import { listStep, slidePane } from '../lib/viewSlide.js';
+  import AddCalendar from './AddCalendar.svelte';
   import AddShareLink from './AddShareLink.svelte';
-  import Display from './Display.svelte';
+  import Device from './Device.svelte';
+  import ImportFile from './ImportFile.svelte';
   import PeopleAndCalendars from './PeopleAndCalendars.svelte';
+  import ProtonSignIn from './ProtonSignIn.svelte';
+  import WifiSetup from './WifiSetup.svelte';
 
-  // tab: 'people' or 'display'. selected: the person shown on the people tab.
+  // tab: 'people' or 'device'. selected: the person shown on the people tab.
   // onsyncnow() wakes the sync and resolves true once it has finished. onchanged() fetches people and sources again.
-  // onsavesettings(next) saves display settings.
+  // onsavesettings(next) saves device settings. network: GET /api/network, and onnetwork(next)
+  // hands back a newer one after a Wi-Fi change.
   let {
     tab = $bindable('people'),
     selected = $bindable(),
@@ -22,14 +29,17 @@
     settings,
     theme,
     now,
+    network = null,
     onback,
     onsyncnow,
     onchanged,
-    onsavesettings
+    onsavesettings,
+    onnetwork = () => {}
   } = $props();
 
-  // { personId } to add a link, or { replacing: source } to replace one. Null shows the tabs.
-  let linking = $state(null);
+  // A screen over the tabs, or null for the tabs: { kind: 'add' | 'link' | 'import' | 'signin',
+  // personId }, { kind: 'replace', source }, { kind: 'reconnect', account } or { kind: 'wifi' }.
+  let flow = $state(null);
   // The Sync now button says what it is doing: 'idle', 'syncing' while the arrows spin, then
   // 'done' with a check for DONE_MS before it goes back to idle (Figma, Settings / 8 sync button).
   let syncButton = $state('idle');
@@ -45,10 +55,10 @@
 
   const TABS = [
     ['people', 'People and calendars'],
-    ['display', 'Display']
+    ['device', 'Device']
   ];
 
-  // Which way the last tab change went: 1 to Display, -1 back to People and calendars. The
+  // Which way the last tab change went: 1 to Device, -1 back to People and calendars. The
   // panel slides that way (lib/viewSlide.js).
   let tabDir = 0;
   const tabDirection = () => tabDir;
@@ -80,20 +90,48 @@
   }
 
   async function linked(source) {
-    linking = null;
+    flow = null;
     if (source?.person_id !== undefined) selected = source.person_id;
     await onchanged();
   }
+
+  const close = () => (flow = null);
+  // Back from a way to add a calendar goes to the list of ways.
+  const backToAdd = () => (flow = { kind: 'add', personId: flow.personId });
+  let flowPerson = $derived(people.find((p) => p.id === flow?.personId) ?? null);
 </script>
 
-{#if linking}
+{#if flow?.kind === 'add'}
+  <AddCalendar
+    person={flowPerson}
+    onsignin={() => (flow = { kind: 'signin', personId: flow.personId })}
+    onsharelink={() => (flow = { kind: 'link', personId: flow.personId })}
+    onimport={() => (flow = { kind: 'import', personId: flow.personId })}
+    onback={close}
+    onclose={close}
+  />
+{:else if flow?.kind === 'link' || flow?.kind === 'replace'}
   <AddShareLink
     {people}
-    personId={linking.personId}
-    replacing={linking.replacing ?? null}
-    onclose={() => (linking = null)}
+    personId={flow.personId ?? null}
+    replacing={flow.source ?? null}
+    onclose={flow.kind === 'link' ? backToAdd : close}
     ondone={linked}
   />
+{:else if flow?.kind === 'import'}
+  <ImportFile {people} personId={flow.personId} onback={backToAdd} onclose={close} ondone={linked} />
+{:else if flow?.kind === 'signin' || flow?.kind === 'reconnect'}
+  <ProtonSignIn
+    {people}
+    {sources}
+    personId={flow.personId ?? null}
+    username={flow.account?.label ?? ''}
+    onback={flow.kind === 'signin' ? backToAdd : close}
+    onclose={close}
+    ondone={(added) => linked(added[0])}
+  />
+{:else if flow?.kind === 'wifi'}
+  <WifiSetup mode="settings" {network} onback={() => ((flow = null), (tab = 'device'))} ondone={onnetwork} />
 {:else}
   <div class="settings">
     <div class="top-bar">
@@ -118,9 +156,9 @@
     <div class="panes">
       {#key tab}
         <div class="pane" in:slidePane={{ step: tabDirection }} out:slidePane={{ step: tabDirection, out: true }}>
-          {#if tab === 'display'}
+          {#if tab === 'device'}
             {#if settings}
-              <Display {settings} {theme} onsave={onsavesettings} />
+              <Device {settings} {theme} {network} {now} onsave={onsavesettings} onwifi={() => (flow = { kind: 'wifi' })} />
             {/if}
           {:else}
             <PeopleAndCalendars
@@ -130,8 +168,9 @@
               {now}
               bind:selected
               {onchanged}
-              onaddcalendar={(personId) => (linking = { personId })}
-              onreplacelink={(source) => (linking = { replacing: source })}
+              onaddcalendar={(personId) => (flow = { kind: 'add', personId })}
+              onreplacelink={(source) => (flow = { kind: 'replace', source })}
+              onreconnect={(account) => (flow = { kind: 'reconnect', account })}
             />
           {/if}
         </div>

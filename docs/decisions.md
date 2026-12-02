@@ -118,3 +118,21 @@ After 2 minutes with no touch the wall goes back to today and also leaves settin
 
 ### 2026-12-01: First run shows sign in and import before they work
 First run is designed with three ways in, but Proton sign-in and file import on the wall come in step 21b. Until then those two show at 40% and do nothing, and Paste a share link works. Add person adds "New person" in an unused color and opens its sheet, since there is no separate design for adding a person.
+
+### 2026-12-02: Wi-Fi is set up through NetworkManager, with the password on stdin
+Raspberry Pi OS uses NetworkManager, so openCal joins Wi-Fi with `nmcli` instead of writing config files. The service user gets only the NetworkManager rights it needs through one polkit rule, not root. The password goes to `nmcli --ask` on stdin, because a password in the command line can be read by any user from the process list. NetworkManager keeps it, root only, so the wall can join again after a power cut. This is the one place a password is kept on the device, and it is kept by the system, not by openCal.
+
+### 2026-12-02: Connect to Wi-Fi shows only on first run
+The Wi-Fi step opens before anything else only when the wall has no calendars and no network. A wall that already has calendars and loses Wi-Fi (the router is down) keeps showing its events with "Offline", since taking them off the screen would be worse. Wi-Fi can be changed any time in Settings, Device.
+
+### 2026-12-02: Calendar files come from a USB stick
+The design imports a file from a USB stick, because a kiosk has no file picker a finger can use. Sticks are mounted read-only by a udev rule, and the backend lists their `.ics` files. The screen only sends an opaque id that the backend made, so no path from the browser is ever opened. `POST /api/sources/import` with the file in the body stays for scripts and the tunnel in deployment.md.
+
+### 2026-12-02: The human check is solved on a phone, never in a frame
+Proton's check page won't load inside another site: `verify.proton.me` refuses to be framed, and the captcha it loads only allows `verify.proton.me` to frame it. So the wall shows a QR code of the check link and the person solves it on a phone, then taps Done. Off the kiosk (a laptop through the SSH tunnel, or a dev machine) Solve it here opens Proton's page in its own window, with no opener so the page can't reach openCal. The kiosk starts at `/?kiosk` and offers only the phone, since a second window can't be left by touch. The code is drawn on the device with `qrcode-generator` (MIT, no dependencies), so the link, which holds the check token, never goes to an outside service.
+
+### 2026-12-02: Parts of the setup design wait for their own issues
+Issue #69 covers Wi-Fi, USB import and Proton sign-in. The setup boards also show setting the date, time and time zone by hand, "Add events yourself" with no calendar, and Google, Outlook and iCloud sign-in. Those need new backend work (the system clock and time zone, a local calendar, OAuth in V4), so they get their own issues. Until then the other services show at 40% on the service list, and the Device tab shows the date and time without a Change button.
+
+### 2026-12-02: Choose calendars doesn't count events
+The pick calendars design says "36 events coming up" under each Proton calendar. Counting means downloading and decrypting every calendar before one is picked, which is slow on a Pi, so the row shows the calendar's color and name. The count shows in the calendar's sheet once it syncs.

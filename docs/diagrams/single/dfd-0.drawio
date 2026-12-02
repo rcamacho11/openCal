@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="openCal" version="24.0.0">
   <diagram id="dfd0" name="4 DFD level 0">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="920" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -29,7 +29,7 @@
         <mxCell id="f2" value="taps: change view, show or hide a person,&lt;br&gt;add, edit or delete events" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="family" target="p0">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="300" y="380" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="f3" value="people, share links, .ics files,&lt;br&gt;Proton sign-in and 2FA code,&lt;br&gt;colors, theme, location" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="admin" target="p0">
+        <mxCell id="f3" value="people, share links, Wi-Fi password,&lt;br&gt;Proton sign-in and 2FA code,&lt;br&gt;colors, theme, location" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="admin" target="p0">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="360" y="560" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="f4" value="sync status, reconnect needed" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="admin">
@@ -50,6 +50,11 @@
         <mxCell id="f9" value="new, changed and deleted events&lt;br&gt;(encrypted, opt-in)" style="endArrow=block;html=1;rounded=0;curved=1;" edge="1" parent="1" source="p0" target="proton">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="760" y="200" /></Array></mxGeometry>
         </mxCell>
+        <mxCell id="wifi" value="Home network&lt;br&gt;(Wi-Fi router)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="560" y="800" width="200" height="70" as="geometry" /></mxCell>
+        <mxCell id="usb" value="USB stick&lt;br&gt;(read only)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="880" y="800" width="200" height="70" as="geometry" /></mxCell>
+        <mxCell id="f-wifi" value="Wi-Fi name and password&lt;br&gt;(through NetworkManager)" style="endArrow=block;html=1;rounded=0;exitX=0.4;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="wifi"><mxGeometry x="0.35" relative="1" as="geometry"><mxPoint x="-90" y="0" as="offset" /></mxGeometry></mxCell>
+        <mxCell id="f-wifi2" value="networks nearby,&lt;br&gt;internet" style="endArrow=block;html=1;rounded=0;exitX=0.7;exitY=0;exitDx=0;exitDy=0;entryX=0.55;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="wifi" target="p0"><mxGeometry x="-0.35" relative="1" as="geometry"><mxPoint x="60" y="0" as="offset" /></mxGeometry></mxCell>
+        <mxCell id="f-usb" value=".ics files (copied)" style="endArrow=block;html=1;rounded=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=0.95;entryDx=0;entryDy=0;" edge="1" parent="1" source="usb" target="p0"><mxGeometry x="-0.4" relative="1" as="geometry"><mxPoint x="60" y="0" as="offset" /></mxGeometry></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

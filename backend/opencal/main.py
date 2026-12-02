@@ -14,15 +14,21 @@ from fastapi.staticfiles import StaticFiles
 from . import db, repo
 from .api import build_router
 from .config import Config, load_config
+from .network import NetworkService
 from .proton.api import ProtonApi
 from .proton.signin import SignIns
 from .providers.registry import Providers
 from .secrets import SecretBox
 from .sync import Syncer
+from .usb import UsbFiles
 from .writes import WriteService
 
 
-def create_app(config: Config | None = None, proton_api: ProtonApi | None = None) -> FastAPI:
+def create_app(
+    config: Config | None = None,
+    proton_api: ProtonApi | None = None,
+    network: NetworkService | None = None,
+) -> FastAPI:
     config = config or load_config()
     db.init_db(config.db_path)
     with db.connect(config.db_path) as conn:
@@ -35,6 +41,8 @@ def create_app(config: Config | None = None, proton_api: ProtonApi | None = None
     syncer = Syncer(config.db_path, providers)
     signins = SignIns(proton_api)
     writes = WriteService(config.db_path, providers, syncer)
+    network = network or NetworkService.from_env()
+    usb = UsbFiles(config.usb_dir)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -60,7 +68,7 @@ def create_app(config: Config | None = None, proton_api: ProtonApi | None = None
         detail = [{"loc": list(e.get("loc", ())), "msg": e.get("msg", "Invalid value")} for e in exc.errors()]
         return JSONResponse({"detail": detail}, status_code=422)
 
-    app.include_router(build_router(config, syncer, secret_box, providers, signins, writes), prefix="/api")
+    app.include_router(build_router(config, syncer, secret_box, providers, signins, writes, network, usb), prefix="/api")
 
     if (config.static_dir / "index.html").exists():
         app.mount("/", StaticFiles(directory=config.static_dir, html=True), name="ui")

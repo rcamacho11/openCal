@@ -1,15 +1,20 @@
 <script>
   // First run (Figma "Start / 2 first run"): no calendars yet, so the wall offers three ways in.
-  // No sync status, since nothing syncs yet. Sign in and import a file arrive with step 21b, so
-  // until then they show at 40% and do nothing.
+  // No sync status, since nothing syncs yet. With no network at all (Figma "Start / first run
+  // offline") only a file from a USB stick works, so that is the way in, with Connect to Wi-Fi
+  // under it.
   import Icon from '../components/Icon.svelte';
   import { clockParts, longDate } from '../lib/clock.js';
+  import { offline } from '../lib/wifi.js';
 
-  let { now, onsharelink, onsignin = null, onimport = null } = $props();
+  let { now, network = null, onsharelink, onsignin = null, onimport = null, onwifi = null } = $props();
 
   let clock = $derived(clockParts(now));
+  let noNetwork = $derived(offline(network));
 
-  let choices = $derived([
+  let choices = $derived(noNetwork ? [
+    { icon: 'list', title: 'Import a calendar file', note: 'Copy events from a file on a USB stick.', first: true, go: onimport }
+  ] : [
     {
       icon: 'private',
       title: 'Sign in to your calendar',
@@ -23,7 +28,7 @@
       note: 'Show a calendar from Proton, Google or another app. Read only.',
       go: onsharelink
     },
-    { icon: 'list', title: 'Import a calendar file', note: 'Copy events from a file exported from another app.', go: onimport }
+    { icon: 'list', title: 'Import a calendar file', note: 'Copy events from a file on a USB stick.', go: onimport }
   ]);
 </script>
 
@@ -65,6 +70,13 @@
           <span class="chevron"><Icon name="forward" /></span>
         </button>
       {/each}
+      {#if noNetwork}
+        <div class="no-wifi">
+          <Icon name="wifi" />
+          <span class="no-wifi-words">No Wi-Fi yet. Connect to sign in or add share links.</span>
+          {#if onwifi}<button class="pill-button" onclick={onwifi}>Connect to Wi-Fi</button>{/if}
+        </div>
+      {/if}
     </div>
   </div>
 </div>
@@ -230,5 +242,19 @@
   .chevron {
     flex: none;
     color: var(--theme-muted);
+  }
+
+  .no-wifi {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 4px 8px 0 20px;
+    color: var(--theme-muted);
+  }
+
+  .no-wifi-words {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 700;
   }
 </style>

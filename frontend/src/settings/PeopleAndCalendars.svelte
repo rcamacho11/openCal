@@ -30,7 +30,8 @@
     selected = $bindable(),
     onchanged,
     onaddcalendar,
-    onreplacelink
+    onreplacelink,
+    onreconnect
   } = $props();
 
   let editing = $state(false);
@@ -98,6 +99,7 @@
         <div class="banner-title">Reconnect needed for {account.label}</div>
         <div class="setting-hint">{waitingWords(account)}</div>
       </div>
+      <button class="pill-button primary reconnect" onclick={() => onreconnect(account)}>Reconnect</button>
     </div>
   {/each}
 
@@ -226,6 +228,10 @@
 
   .problem-icon {
     color: var(--theme-error);
+  }
+
+  .banner .reconnect {
+    margin-left: auto;
   }
 
   .banner-title {

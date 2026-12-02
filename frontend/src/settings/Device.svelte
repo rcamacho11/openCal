@@ -1,9 +1,13 @@
 <script>
-  // Display settings (Figma "Settings / 6 display"): theme, location, week start and how often
-  // calendars are checked. Each choice saves at once with PUT /api/settings, which replaces the
-  // whole object, so every save sends all of it.
+  // Device settings (Figma "Settings / device"): Wi-Fi, the date and time, location, theme, week
+  // start and how often calendars are checked. Each choice saves at once with PUT /api/settings,
+  // which replaces the whole object, so every save sends all of it. Wi-Fi opens its own screen.
+  // Setting the clock by hand comes with its own issue, so Date and time only shows it for now.
   import Icon from '../components/Icon.svelte';
   import Segmented from '../components/Segmented.svelte';
+  import WifiBars from '../components/WifiBars.svelte';
+  import { clockParts } from '../lib/clock.js';
+  import { wifiHint, wifiName } from '../lib/wifi.js';
   import {
     locationWords,
     parseLocation,
@@ -13,9 +17,18 @@
     WEEK_START_CHOICES
   } from '../lib/settings.js';
 
-  // settings: GET /api/settings. theme: GET /api/theme, for today's sunset.
-  // onsave(next) saves the whole settings object and throws with plain words if it fails.
-  let { settings, theme, onsave } = $props();
+  // settings: GET /api/settings. theme: GET /api/theme, for today's sunset. network: GET
+  // /api/network. onsave(next) saves the whole settings object and throws with plain words if it
+  // fails. onwifi() opens the Wi-Fi screen.
+  let { settings, theme, network = null, now = new Date(), onsave, onwifi } = $props();
+
+  let clock = $derived(clockParts(now));
+  // "Central Time", in the device's time zone.
+  let zone = $derived(
+    new Intl.DateTimeFormat('en-US', { timeZoneName: 'longGeneric' })
+      .formatToParts(now)
+      .find((p) => p.type === 'timeZoneName')?.value ?? ''
+  );
 
   let problem = $state('');
   let editingPlace = $state(false);
@@ -52,22 +65,33 @@
   }
 </script>
 
-<section class="panel" aria-label="Display">
-  <div class="setting-row tall">
+<section class="panel" aria-label="Device">
+  <div class="setting-row">
     <div class="setting-words">
-      <div class="setting-label">Theme</div>
-      <div class="setting-hint">{themeHint(settings.theme_mode, theme)}</div>
+      <div class="setting-label">Wi-Fi</div>
+      <div class="setting-hint">{wifiHint(network)}</div>
     </div>
-    <Segmented
-      label="Theme"
-      choices={THEME_CHOICES}
-      value={settings.theme_mode}
-      onchange={(theme_mode) => save({ theme_mode })}
-    />
+    <div class="place">
+      {#if network?.connected === 'wifi'}<WifiBars bars={4} />{:else}<Icon name="wifi" />{/if}
+      <span class="place-words">{wifiName(network)}</span>
+      {#if network?.wifi}<button class="pill-button" onclick={onwifi}>Change</button>{/if}
+    </div>
   </div>
   <div class="divider"></div>
 
-  <div class="setting-row tall">
+  <div class="setting-row">
+    <div class="setting-words">
+      <div class="setting-label">Date and time</div>
+      <div class="setting-hint">{network?.clock_synced === false ? 'Not set from the internet yet.' : 'Set from the internet.'}</div>
+    </div>
+    <div class="place">
+      <Icon name="time" size={22} />
+      <span class="place-words">{clock.time} {clock.ampm}{zone ? `, ${zone}` : ''}</span>
+    </div>
+  </div>
+  <div class="divider"></div>
+
+  <div class="setting-row">
     <div class="setting-words">
       <div class="setting-label">Location</div>
       <div class="setting-hint">Used only to work out sunrise and sunset. It stays on this device.</div>
@@ -103,7 +127,21 @@
   </div>
   <div class="divider"></div>
 
-  <div class="setting-row tall">
+  <div class="setting-row">
+    <div class="setting-words">
+      <div class="setting-label">Theme</div>
+      <div class="setting-hint">{themeHint(settings.theme_mode, theme)}</div>
+    </div>
+    <Segmented
+      label="Theme"
+      choices={THEME_CHOICES}
+      value={settings.theme_mode}
+      onchange={(theme_mode) => save({ theme_mode })}
+    />
+  </div>
+  <div class="divider"></div>
+
+  <div class="setting-row">
     <div class="setting-words">
       <div class="setting-label">Week starts on</div>
       <div class="setting-hint">For the week and month views.</div>
@@ -117,7 +155,7 @@
   </div>
   <div class="divider"></div>
 
-  <div class="setting-row tall">
+  <div class="setting-row">
     <div class="setting-words">
       <div class="setting-label">Check calendars every</div>
       <div class="setting-hint">Sync now on the top bar checks them right away.</div>
@@ -137,6 +175,8 @@
 
 <style>
   .panel {
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     padding: 8px 32px;

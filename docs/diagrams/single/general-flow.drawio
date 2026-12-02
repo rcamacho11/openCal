@@ -123,6 +123,12 @@
         <mxCell id="g25" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="tapEdit" target="sent"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="g26" value="yes" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sent" target="sentYes"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="g27" value="no" style="endArrow=block;html=1;rounded=0;edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sent" target="sentNo"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g-net" value="No calendars yet&lt;br&gt;and no network?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16181D;" vertex="1" parent="1"><mxGeometry x="290" y="70" width="160" height="90" as="geometry" /></mxCell>
+        <mxCell id="g-wifi" value="Connect to Wi-Fi&lt;br&gt;(or Skip for now)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1"><mxGeometry x="520" y="85" width="170" height="60" as="geometry" /></mxCell>
+        <mxCell id="g-first" value="First run: sign in, share link&lt;br&gt;or a file from a USB stick" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B6B82;" vertex="1" parent="1"><mxGeometry x="740" y="85" width="200" height="60" as="geometry" /></mxCell>
+        <mxCell id="g-e1" value="" style="endArrow=block;html=1;rounded=0;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="start" target="g-net"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g-e2" value="yes" style="endArrow=block;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="g-net" target="g-wifi"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="g-e3" value="" style="endArrow=block;html=1;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="g-wifi" target="g-first"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

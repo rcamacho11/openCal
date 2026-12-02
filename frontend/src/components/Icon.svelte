@@ -27,6 +27,11 @@
   {:else if name === 'video'}
     <rect x="3" y="6.5" width="12.5" height="11" rx="2.5" />
     <path d="M15.5 10.5l5-3v9l-5-3z" />
+  {:else if name === 'wifi'}
+    <path d="M2.5 9.2a14 14 0 0 1 19 0" />
+    <path d="M5.6 12.7a9.5 9.5 0 0 1 12.8 0" />
+    <path d="M8.8 16.1a5 5 0 0 1 6.4 0" />
+    <circle cx="12" cy="19.4" r="1.1" fill="currentColor" />
   {:else if name === 'back'}
     <path d="M15 5l-7 7 7 7" />
   {:else if name === 'forward'}

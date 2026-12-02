@@ -36,6 +36,7 @@ Each returns 403 if the source isn't writable, 422 if openCal can't make that ch
 | GET | `/api/sources` | Sources with `id, name, person_id, account_id, provider, color_override, enabled, writable, can_write, source_label, account_status, imported_at, last_synced_at, last_error, event_count`. Never the link. |
 | POST | `/api/sources` | Add a share link: `{name, url, person_id}`, which creates an `ics` account if needed. Or add a Proton calendar: `{account_id, calendar_id, person_id}`. |
 | POST | `/api/sources/import?name=&person_id=` | Import an `.ics` file sent as the raw request body (`Content-Type: text/calendar`). At most 10 MB, and it must parse. |
+| POST | `/api/sources/import/usb` | Import a file from a USB stick: `{file_id, name, person_id}`, where `file_id` comes from `GET /api/usb/files`. Same checks as a sent file. |
 | POST | `/api/sources/{id}/import` | Replace a file source with a newer file, sent the same way |
 | PATCH | `/api/sources/{id}` | `name, person_id, color_override, enabled, writable`, or a new `url`. `writable` can only be turned on when `can_write` is true. |
 | DELETE | `/api/sources/{id}` | Remove a source and its events |
@@ -50,6 +51,21 @@ Each returns 403 if the source isn't writable, 422 if openCal can't make that ch
 | GET | `/api/settings` | Settings |
 | PUT | `/api/settings` | Replace settings (validated) |
 
+## Device
+
+Wi-Fi and USB sticks on the Pi itself. The flows are pages 10 and 11 of `diagrams/opencal.drawio`.
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/api/network` | `{wifi, connected, network, internet, clock_synced}`. `wifi` is true when this device can set up Wi-Fi (NetworkManager is there). `connected` is `ethernet`, `wifi` or null, and `network` is the Wi-Fi name in use. `internet` is NetworkManager's connectivity check, and `clock_synced` says the clock was set from the internet. |
+| GET | `/api/wifi/networks` | Networks nearby: `[{ssid, bars, secure, connected}]`, one row per name with its strongest signal, the one in use first, then strongest first. `bars` is 1 to 4. Networks with no name are left out. |
+| POST | `/api/wifi/connect` | Join a network: `{ssid, password?, hidden?}`. `hidden` is for a network typed in by name. Returns the same shape as `GET /api/network`. 401 when the password didn't work, 404 when the network isn't there, 409 while another change runs, 502 when it fails for another reason. |
+| DELETE | `/api/wifi` | Forget the Wi-Fi network in use, so the wall stops joining it. |
+| GET | `/api/usb/files` | `{plugged_in, files}`. Each file has `id, name, size, modified, too_big`. Only `.ics` files, at most 3 folders deep and 50 files. `id` is a hash of the file's place on the stick, never a path. |
+| GET | `/api/usb/files/{id}` | `{name, events, first, last}`: how many events the file has and the days of the first and last. 404 if the file is gone, 413 if it is over 10 MB, 422 if it isn't a calendar file. |
+
+The Wi-Fi routes return 503 with "Wi-Fi can only be set up on the openCal device" where NetworkManager isn't installed, such as a dev machine. The password is write-only, like every secret.
+
 ## Later
 
 | Version | Method | Path |
@@ -60,10 +76,10 @@ Each returns 403 if the source isn't writable, 422 if openCal can't make that ch
 
 ## Errors
 
-Errors use `{"detail": "message"}` with a fitting status: 400 for a bad range, 401 for a wrong Proton password or 2FA code, 403 for a write to a read-only source, 404 for a missing item, 422 for invalid input or a change the service doesn't support, 502 when a calendar service fails. Messages are written for people and never include URLs, tokens or stack traces.
+Errors use `{"detail": "message"}` with a fitting status: 400 for a bad range, 401 for a wrong Proton password, 2FA code or Wi-Fi password, 403 for a write to a read-only source, 404 for a missing item, 422 for invalid input or a change the service doesn't support, 502 when a calendar service fails. Messages are written for people and never include URLs, tokens or stack traces.
 
 ## Rules
 
-- Secret fields (share links, passwords, tokens, sessions) are write-only. They can be set but are never returned or logged.
+- Secret fields (share links, passwords, Wi-Fi passwords, tokens, sessions) are write-only. They can be set but are never returned or logged.
 - Validation errors (422) say which field is wrong but never echo the value sent, so a mistyped password or link can't come back in a response.
 - All input is validated by Pydantic models. Colors must match `^#[0-9a-fA-F]{6}$` or be a person color key.
