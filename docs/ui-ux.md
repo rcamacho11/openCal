@@ -206,7 +206,7 @@ Some patterns show up so often in AI made designs that they make a product look 
 
 | State | What shows |
 |---|---|
-| First run | The logo, "Add your first calendar", and three choices: sign in to Proton, paste a share link, or import a calendar file. |
+| First run | Connect to Wi-Fi (only when offline), then Set your location (found automatically when online, otherwise town search, or Skip for now), then the logo, "Add your first calendar", and three choices: sign in to Proton, paste a share link, or import a calendar file. |
 | No events in range | Empty columns with a quiet "Nothing planned" in muted text. Never an illustration that hides the grid. |
 | Syncing | Sync status says "Syncing…" with a dot. No spinner over content. |
 | Offline | The last data stays visible. Status shows "Offline. Showing events from 9:12 AM" with a warning dot. Offline wins over every other problem, since every calendar fails with it. |

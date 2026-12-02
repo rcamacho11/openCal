@@ -148,3 +148,10 @@ The main screen has no Add button yet, so a tap on the empty part of a day in we
 
 ### 2026-12-02: A + button adds events
 New events start from a round + button at the bottom right of the main views, which grows into the editor. It shows only when a calendar has editing turned on, so a wall with only share links has no button that does nothing. It floats over the last day, so on a busy day it can cover the bottom of the last event. The tap on an empty day in week view stays as a second way in.
+
+### 2026-12-02: Location is set automatically, or by town
+Issue #65 asks for the location on first run, after Wi-Fi, as well as in Settings, Device. A place fills in latitude, longitude and time zone together, and also sets the Pi's own time zone so the system clock agrees. The service user may change the system time zone and nothing else, through one polkit rule. If that fails, openCal's own time zone setting still drives the clock and events.
+
+Online, first run finds the place by itself and turns on Set automatically. openCal sends the wall's internet address to ipapi.co, keeps only the nearest town from its own list, and stores nothing else from the answer. With the switch on it checks again at start up, then every hour, and 5 minutes after a check that didn't work, so a wall that was offline catches up soon after it comes back. It moves the location only when the wall has moved more than 50 km, so a jumpy address never flips the town. Picking a town or typing latitude and longitude turns the switch off. This is the one outside call for location, and it is named on the screen.
+
+Offline, or when the lookup fails, the town search works from GeoNames cities15000 (about 34,000 towns, CC BY 4.0), shipped with openCal. Typing latitude and longitude stays for a place that isn't on the list, and keeps the time zone as it was. The sequence is page 14 of `diagrams/opencal.drawio`.
