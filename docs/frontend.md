@@ -15,6 +15,7 @@ frontend/
     lib/api.js          # fetch wrappers for docs/api.md, and polling
     lib/clock.js        # header clock and date
     lib/dates.js        # week start, ranges, which events fall on which day
+    lib/people.js       # bubble letter and color, and the events left once people are hidden
     lib/swipe.js        # swipe left or right to move a week
     lib/syncStatus.js   # the dot color and words for the sync status
     lib/theme.js        # applies light or dark from /api/theme
@@ -28,7 +29,7 @@ frontend/
     components/Toolbar.svelte     # back, Today, forward and the range title
     components/DayColumn.svelte   # one day of the week view
     components/Icon.svelte        # the Figma icons as inline SVG
-    components/PeopleBar.svelte
+    components/PeopleBar.svelte   # one bubble per person, tap to show or hide their events
     components/EventCard.svelte
     components/EventDetails.svelte
     components/EventEditor.svelte
@@ -52,7 +53,7 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 - **Colors.** An event's `color` is a person color key or a calendar's `#rrggbb` override. A key uses the person dot and tint tokens, a hex color is mixed into a tint, and anything else (or no person) uses slate.
 - **Times.** Timed events arrive in UTC and are shown in the device's time zone. All-day events arrive as dates with an exclusive end.
 - **Idle.** After 2 minutes with no touch, the view jumps to today and any open sheet closes.
-- **Person filter.** Hidden people are saved on the server (`person.visible`), so the choice survives a reboot.
+- **Person filter.** The people bar sits on the right of the toolbar, in the order from `GET /api/people`. A tap on a bubble shows or hides that person's events in every view. A shown bubble has a ring in the person's color, and a hidden one is at 40% with no ring. The choice is saved with `PATCH /api/people/{id}` (`person.visible`), so it survives a reboot. The bubble changes at once and goes back if saving fails. Events with no person always show. People are fetched again whenever `sync_version` changes.
 - **Offline.** If `/api/status` fails or takes over 10 seconds, the screen keeps the last data and shows "Offline. Showing events from 9:12 AM", using the last sync it heard about. So "Offline" shows within 30 seconds of the backend stopping.
 - **Editing.** Edit and Delete show only for writable sources. After a save, the screen waits for the next `sync_version` instead of changing events itself. If saving fails, the editor stays open with the changes and a plain message.
 - **Proton sign-in.** The password lives only in the component while the request is sent, then is cleared. It is never put in `localStorage`, `sessionStorage` or the URL.
