@@ -6,6 +6,8 @@
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
   import EventDetails from './components/EventDetails.svelte';
+  import EventEditor from './components/EventEditor.svelte';
+  import ScopeDialog from './components/ScopeDialog.svelte';
   import Keyboard from './components/Keyboard.svelte';
   import SearchResults from './components/SearchResults.svelte';
   import DayView from './views/DayView.svelte';
@@ -18,6 +20,7 @@
   import Settings from './settings/Settings.svelte';
   import WifiSetup from './settings/WifiSetup.svelte';
   import {
+    deleteEvent,
     getAccounts,
     getNetwork,
     getPeople,
@@ -42,6 +45,7 @@
   import { syncStatus, waitForSync } from './lib/syncStatus.js';
   import { applyTheme } from './lib/theme.js';
   import { dayTitle } from './lib/day.js';
+  import { canChangeOne, deleteFailure, onlyThisLabel, serviceName, waitForVersion, writableCalendars } from './lib/editor.js';
   import { monthTitle } from './lib/month.js';
   import { rangeTitle } from './lib/week.js';
   import { slidePane, viewStep } from './lib/viewSlide.js';
@@ -92,6 +96,14 @@
   let anchor = $state(new Date());
   // The event whose details sheet is open, or null.
   let picked = $state(null);
+  // The editor while it is open: { event } to change one, or { day } to add one there.
+  let editing = $state(null);
+  // The event the delete confirm asks about, and the plain message if deleting failed.
+  let deleting = $state(null);
+  let deleteBusy = $state(false);
+  let deleteError = $state(null);
+  // Calendars that can be written to. With none, the wall offers no way to add an event.
+  let writable = $derived(writableCalendars(sources));
   // Search grows the search button into a pill and slides the calendar down under the results.
   let searching = $state(false);
   let query = $state('');
@@ -147,6 +159,8 @@
   function backToToday() {
     anchor = new Date();
     picked = null;
+    editing = null;
+    if (!deleteBusy) deleting = null;
     screen = 'calendar';
     closeSearch();
     clearFound();
@@ -177,6 +191,68 @@
     picked = null;
     if (foundAfter != null) showFound(foundAfter, FOUND_MS);
     foundAfter = null;
+  }
+
+  // Edit and Delete in the details sheet, and a tap on a day's empty space, open the editor.
+  function openEditor(next) {
+    picked = null;
+    foundAfter = null;
+    editing = next;
+  }
+
+  function askDelete(event) {
+    picked = null;
+    foundAfter = null;
+    deleteError = null;
+    deleting = event;
+  }
+
+  // The screen never changes events itself after a write: it waits for the next sync_version,
+  // and the views fetch again when it comes (docs/frontend.md, Editing).
+  function afterWrite() {
+    const before = status?.sync_version ?? null;
+    waitForVersion({
+      before,
+      check: async () => {
+        await checkStatus();
+        return status;
+      }
+    });
+  }
+
+  function saved() {
+    editing = null;
+    afterWrite();
+  }
+
+  async function confirmDelete(scope) {
+    const event = deleting;
+    deleteBusy = true;
+    deleteError = null;
+    try {
+      await deleteEvent(event.id, scope);
+      deleting = null;
+      afterWrite();
+    } catch (error) {
+      deleteError = deleteFailure(error);
+    } finally {
+      deleteBusy = false;
+    }
+  }
+
+  function deleteChoices(event) {
+    if (!event.repeating) return [];
+    const source = sources.find((s) => s.id === event.source_id);
+    const one = canChangeOne(source);
+    return [
+      {
+        value: 'this',
+        label: onlyThisLabel(event),
+        hint: one ? 'The other repeats stay' : `${serviceName(source)} can only delete every repeat for now.`,
+        disabled: !one
+      },
+      { value: 'series', label: 'Every repeat', hint: 'Every repeat, past and future' }
+    ];
   }
 
   // The "Go to" row for a day, month or year: the view in use, moved there.
@@ -442,6 +518,7 @@
                   onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
                   onmore={openDay}
                   onpick={(event) => (picked = event)}
+                  onadd={writable.length ? (day) => openEditor({ day }) : undefined}
                 />
               {/if}
             </div>
@@ -450,7 +527,40 @@
       </div>
     </div>
     {#if picked}
-      <EventDetails event={picked} {people} {sources} onclose={closeDetails} />
+      <EventDetails
+        event={picked}
+        {people}
+        {sources}
+        onclose={closeDetails}
+        onedit={(event) => openEditor({ event })}
+        ondelete={askDelete}
+      />
+    {/if}
+    {#if editing}
+      <EventEditor
+        event={editing.event ?? null}
+        day={editing.day ?? null}
+        {now}
+        calendars={writable}
+        {people}
+        onclose={() => (editing = null)}
+        onsaved={saved}
+      />
+    {/if}
+    {#if deleting}
+      <ScopeDialog
+        title="Delete {deleting.title}?"
+        text={deleting.repeating
+          ? 'It repeats. Choose which ones to delete. This can’t be undone here.'
+          : 'This can’t be undone here.'}
+        choices={deleteChoices(deleting)}
+        action="Delete"
+        danger
+        busy={deleteBusy}
+        error={deleteError}
+        onconfirm={confirmDelete}
+        oncancel={() => (deleting = null)}
+      />
     {/if}
   {/if}
 </main>

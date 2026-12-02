@@ -9,8 +9,14 @@
   // The more chip is 26 px tall, plus the 6 px gap above it.
   const CHIP_ROOM = 32;
 
-  // onpick: an event was tapped, so open its details.
-  let { day, events, today = false, now, loaded = true, onmore, onpick } = $props();
+  // onpick: an event was tapped, so open its details. onadd: the empty part of the day was
+  // tapped, so open a new event on it. Without onadd (no writable calendar) the tap does nothing.
+  let { day, events, today = false, now, loaded = true, onmore, onpick, onadd } = $props();
+
+  // Only a tap on the day's empty space, not on an event or the more chip.
+  function tapBody(e) {
+    if (onadd && (e.target === body || e.target.classList?.contains('empty'))) onadd(day);
+  }
 
   let head = $derived(dayHeader(day));
   let limit = $state(Infinity);
@@ -47,7 +53,8 @@
     <div class="date">{head.date}</div>
   </div>
 
-  <div class="body" bind:this={body}>
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="body" class:addable={!!onadd} bind:this={body} onclick={tapBody}>
     {#each shown as event (event.id)}
       <div data-item class="item" role="button" tabindex="0" onclick={() => onpick?.(event)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick?.(event)}>
         {#if event.all_day}
@@ -124,7 +131,8 @@
     overflow: hidden;
   }
 
-  .item {
+  .item,
+  .addable {
     cursor: pointer;
   }
 
