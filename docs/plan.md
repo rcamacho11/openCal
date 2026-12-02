@@ -10,7 +10,7 @@ Each version ships on its own and is useful by itself. Dates will be set once th
 | Data model, UML, DFD and general flow diagrams | Done |
 | Figma foundations: logo, colors, type, icons, symbols | In review |
 | Project brief | Done |
-| Figma screens | Next |
+| Figma screens | Done |
 | Backend: sync, API, file import, Proton sign-in, reading and writing | Done. Checked against a real Proton account without 2FA. Changing one occurrence of a repeating Proton event isn't supported yet. |
 | Frontend | Not started |
 | Pi image and kiosk setup | Not started |
