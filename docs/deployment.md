@@ -16,7 +16,7 @@ How openCal gets onto a Raspberry Pi and stays up to date. The install scripts i
    - creates the data dir and the secret key (mode `0600`)
    - installs and enables two systemd units:
      - `opencal.service`: the server on `127.0.0.1:8000`, restarting on failure
-     - `opencal-kiosk.service`: `cage -- chromium --kiosk http://127.0.0.1:8000` on tty1. It waits for the server and restarts on failure.
+     - `opencal-kiosk.service`: `cage -- chromium --kiosk http://127.0.0.1:8000/?kiosk`. The `?kiosk` tells the screen it can't open a second window, so Proton's human check is offered on a phone only. on tty1. It waits for the server and restarts on failure.
    - turns off screen blanking
    - copies `deploy/pi/50-opencal-network.rules` to `/etc/polkit-1/rules.d/`, so the service user can scan and join Wi-Fi through NetworkManager
    - copies `deploy/pi/99-opencal-usb.rules` to `/etc/udev/rules.d/` and creates `/media/opencal`, so USB sticks mount read-only for import

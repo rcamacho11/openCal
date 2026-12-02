@@ -56,7 +56,7 @@ Before each release, run on a real Pi:
 - [ ] Flash with no Wi-Fi set: the wall opens Connect to Wi-Fi, a wrong password says so, the right one joins and the clock is set
 - [ ] Plug in a cable on a fresh install: the Wi-Fi step skips itself
 - [ ] Plug in a USB stick with an exported `.ics` file and import it from the wall
-- [ ] Complete Proton's human check on the wall: its page loads inside openCal and Done signs in
+- [ ] Complete Proton's human check by scanning the QR code on the wall with a phone, then Done signs in
 
 ## Requirement coverage
 
