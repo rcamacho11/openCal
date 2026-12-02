@@ -35,7 +35,7 @@
   import { eventDay, FOUND_MS } from './lib/search.js';
   import { hiddenIds, withVisible } from './lib/people.js';
   import { nextThemeMode } from './lib/settings.js';
-  import { syncStatus } from './lib/syncStatus.js';
+  import { syncStatus, waitForSync } from './lib/syncStatus.js';
   import { applyTheme } from './lib/theme.js';
   import { dayTitle } from './lib/day.js';
   import { monthTitle } from './lib/month.js';
@@ -206,9 +206,23 @@
     }
   }
 
+  // Sync now. Resolves true once the sync it woke has finished, false if it could not be
+  // asked for or took too long.
   async function syncAll() {
-    await syncNow().catch(() => {});
-    await checkStatus().catch(() => {});
+    const before = status?.last_sync ?? null;
+    try {
+      await syncNow();
+    } catch {
+      await checkStatus().catch(() => {});
+      return false;
+    }
+    return waitForSync({
+      before,
+      check: async () => {
+        await checkStatus();
+        return status;
+      }
+    });
   }
 
   function useSettings(next) {
@@ -287,7 +301,6 @@
     <Settings
       bind:tab={settingsTab}
       bind:selected={settingsPerson}
-      {sync}
       {people}
       {sources}
       {accounts}
