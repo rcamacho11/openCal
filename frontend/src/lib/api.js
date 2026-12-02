@@ -154,6 +154,19 @@ const utc = (date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 /** Search what sync stored: `{day, span, events}` (docs/api.md). */
 export const searchEvents = (q, fetcher) => getJSON(`/api/events/search?q=${encodeURIComponent(q)}`, fetcher);
 
+// Writes go to the calendar service before they answer, so they get the longer wait.
+const eventPath = (id) => `/api/events/${encodeURIComponent(id)}`;
+
+/** Add an event: `{source_id, title, start, end, all_day, location, description}`. */
+export const addEvent = (body, fetcher) => send('POST', '/api/events', body, fetcher, SLOW_MS);
+
+/** Change an event. `scope` in the body is `this` or `series` for a repeating event. */
+export const updateEvent = (id, body, fetcher) => send('PATCH', eventPath(id), body, fetcher, SLOW_MS);
+
+/** Delete an event, or every repeat with `scope` `series`. */
+export const deleteEvent = (id, scope, fetcher) =>
+  send('DELETE', `${eventPath(id)}?scope=${encodeURIComponent(scope)}`, undefined, fetcher, SLOW_MS);
+
 /** Events in [start, end), two Dates. The server allows at most 62 days. */
 export function getEvents(start, end, fetcher) {
   const query = new URLSearchParams({ start: utc(start), end: utc(end) });

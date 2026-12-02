@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  addEvent,
   addPerson,
   addShareLink,
+  deleteEvent,
   getEvents,
   getJSON,
   poll,
@@ -11,6 +13,7 @@ import {
   send,
   setPersonVisible,
   syncNow,
+  updateEvent,
   updatePerson,
   updateSource
 } from './api.js';
@@ -152,5 +155,33 @@ describe('poll', () => {
     stop();
     await vi.advanceTimersByTimeAsync(90_000);
     expect(calls).toBe(3);
+  });
+});
+
+describe('event writes', () => {
+  const recorder = () => {
+    const calls = [];
+    const fetcher = async (path, init) => {
+      calls.push({ path, method: init.method, body: init.body && JSON.parse(init.body) });
+      return { ok: true, status: init.method === 'DELETE' ? 204 : 200, json: async () => ({ saved: true }) };
+    };
+    return { calls, fetcher };
+  };
+
+  it('adds, changes and deletes with the scope', async () => {
+    const { calls, fetcher } = recorder();
+    await addEvent({ source_id: 3, title: 'Pizza night' }, fetcher);
+    await updateEvent(9, { title: 'Soccer', scope: 'series' }, fetcher);
+    await expect(deleteEvent(9, 'this', fetcher)).resolves.toBeNull();
+    expect(calls).toEqual([
+      { path: '/api/events', method: 'POST', body: { source_id: 3, title: 'Pizza night' } },
+      { path: '/api/events/9', method: 'PATCH', body: { title: 'Soccer', scope: 'series' } },
+      { path: '/api/events/9?scope=this', method: 'DELETE', body: undefined }
+    ]);
+  });
+
+  it('throws the server words and status when the service refuses', async () => {
+    const fetcher = async () => ({ ok: false, status: 502, json: async () => ({ detail: 'Could not save the change.' }) });
+    await expect(addEvent({}, fetcher)).rejects.toMatchObject({ status: 502, message: 'Could not save the change.' });
   });
 });

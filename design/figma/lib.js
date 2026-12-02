@@ -449,6 +449,7 @@ var DV_WIFI = 'Device / 1 wifi', DV_TIME = 'Device / 2 date and time';
 var DV_LOC = ['', '', '', 'Device / 3 location search', 'Device / 4 location results', 'Device / 5 location picked',
   'Device / 6 location advanced'];
 var M_WEEK = 'Main view / 1 week', M_DAY = 'Main view / 2 day', M_BUSY = 'Main view / 3 busy day', M_MONTH = 'Main view / 4 month';
+var M_ADD = 'Main view / 7 add button';
 var D_EDIT = 'Event details / 1 editable', D_READ = 'Event details / 2 read only';
 var E_NEW = 'Event editor / 1 new', E_EDIT = 'Event editor / 2 edit', E_TIME = 'Event editor / 3 pick time',
   E_NUM = 'Event editor / 4 place numbers', E_REPEAT = 'Event editor / 5 save repeating',
@@ -474,7 +475,7 @@ var FLOWS = [['openCal', S_SPLASH + ', light'], ['openCal, dark', S_SPLASH + ', 
   ['Google public link, dark', SET_ADD_PUBLIC + ', dark'], ['Google calendar not public, dark', SET_NOT_PUBLIC + ', dark']];
 
 // Boards that show pieces side by side. They are laid out with their flow but are not screens.
-var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Event editor / 8 keyboard', 'States / 3 problem words', 'Settings / 8 sync button', 'Settings / 9 switch motion', 'Settings / 10 tab slide'];
+var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Main view / 8 add button motion', 'Event editor / 8 keyboard', 'States / 3 problem words', 'Settings / 8 sync button', 'Settings / 9 switch motion', 'Settings / 10 tab slide'];
 
 // [screens, layer path, target, motion, trigger]
 // - screens: one frame name or a list, without ", light" or ", dark". Links are made in both themes.
@@ -521,6 +522,9 @@ var LINKS = [
   [CARD_SCREENS, function (f) { return eventCards(f).filter(function (c) { return c.name === 'Swim lesson'; }); }, D_READ, 'sheet'],
   [WEEK_SCREENS, 'WED 2 > More chip', M_BUSY, 'view'],
   [WEEK_SCREENS, 'SAT 5', E_NEW, 'sheet'],
+  // The + grows into the editor (add.js). Figma can't grow one layer into another frame, so the
+  // prototype dissolves and the motion board shows the real motion.
+  [M_ADD, 'Add event', E_NEW, 'page'],
   [M_MONTH, 'Dec 1 > More chip', M_DAY, 'view'],
   [M_MONTH, 'Dec 2 > More chip', M_BUSY, 'view'],
   [M_MONTH, 'Nov 29', M_WEEK, 'view'], [M_MONTH, 'Nov 30', M_WEEK, 'view'], [M_MONTH, 'Dec 1', M_WEEK, 'view'],

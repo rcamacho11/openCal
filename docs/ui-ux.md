@@ -155,7 +155,8 @@ All of these exist as Figma symbols. States must be designed before code.
 | Tap "+N more" | Opens that day |
 | No touch for 2 minutes | Back to today, and sheets close |
 | Tap Edit or Delete in event details | Opens the event editor, or asks to confirm the delete. Shown only for writable calendars. |
-| Tap Add | Opens the event editor for a new event. Shown only when a writable calendar exists. |
+| Tap + (bottom right) | The editor grows out of the button for a new event. Shown only when a writable calendar exists. |
+| Tap the empty part of a day in week view | Opens the event editor for a new event on that day. Only when a writable calendar exists. |
 | Tap search | The search button grows into a pill, the results open under the header and push the view down, and the keyboard comes up. Results show as you type. |
 | Tap a search result | Search closes, the view in use moves to that event's day, and the event's details sheet opens. Closing the sheet outlines the event in accent for 4 seconds. |
 | Long press | Not used |
@@ -170,6 +171,7 @@ All of these exist as Figma symbols. States must be designed before code.
 - Sheets: slide up 250 ms.
 - Search: the button grows leftwards into the pill and the view slides down under the results, 250 ms, ease-out. Closing runs it backwards.
 - Button press: 100 ms scale.
+- Add button: the + circle grows into the event editor, 300 ms, ease-out. Its corners round off then square, its color turns from accent to the background, and the editor fades in on it in the second half. Closing shrinks it back into the button. Figma: "Main view / 8 add button motion".
 - `prefers-reduced-motion`: fades only, no slides.
 - Nothing loops or animates while idle, apart from the clock ticking each minute.
 

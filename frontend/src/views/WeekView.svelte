@@ -10,7 +10,8 @@
   // version: the server's sync_version, or null while offline so the last events stay.
   // hidden: ids of the people whose events the person filter hides.
   // onmore: a "+N more" chip was tapped, with its day. onpick: an event was tapped.
-  let { days, now, version, hidden, onswipe, onmore, onpick } = $props();
+  // onadd: a day's empty space was tapped, to add an event on it.
+  let { days, now, version, hidden, onswipe, onmore, onpick, onadd } = $props();
 
   let events = $state([]);
   let loadedFor = $state(null);
@@ -46,6 +47,7 @@
       loaded={loadedFor === weekKey}
       {onmore}
       {onpick}
+      {onadd}
     />
   {/each}
 </div>

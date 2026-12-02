@@ -142,3 +142,9 @@ Issue #69 covers Wi-Fi, USB import and Proton sign-in. The setup boards also sho
 
 ### 2026-12-02: Choose calendars doesn't count events
 The pick calendars design says "36 events coming up" under each Proton calendar. Counting means downloading and decrypting every calendar before one is picked, which is slow on a Pi, so the row shows the calendar's color and name. The count shows in the calendar's sheet once it syncs.
+
+### 2026-12-02: New events start from a tap on an empty day
+The main screen has no Add button yet, so a tap on the empty part of a day in week view opens a new event on that day, as in the Figma flow. It does nothing when no calendar is writable. A change can't move an event to another calendar, because `PATCH /api/events` has no `source_id`, so when editing the other calendars show at 40%. The events API says only that an event repeats, not how, so the editor says "Repeats" and to use the service to change the rule, instead of "Repeats every Tuesday and Wednesday" from the design.
+
+### 2026-12-02: A + button adds events
+New events start from a round + button at the bottom right of the main views, which grows into the editor. It shows only when a calendar has editing turned on, so a wall with only share links has no button that does nothing. It floats over the last day, so on a busy day it can cover the bottom of the last event. The tap on an empty day in week view stays as a second way in.
