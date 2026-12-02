@@ -5,7 +5,7 @@ For exact hex codes, type sizes, icon rules, component states and interaction, s
 ## Source of truth
 
 - **Figma file:** `openCal`. Page `openCal / Foundations` holds the foundations and page `openCal / Screens` holds the screens.
-- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `splash.js` for start up and first run, `signin.js` for Proton sign-in), run through the Claude Script Runner (see `CLAUDE.md`). The newer screen scripts share helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
+- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `month.js`, `splash.js` for start up and first run, `signin.js` for Proton sign-in), run through the Claude Script Runner (see `CLAUDE.md`). The newer screen scripts share helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
 - **Exports:** `design/figma/out/*.png`.
 
 ## Foundations
@@ -38,7 +38,7 @@ Friendly and rounded, readable from across the room, with one color per person. 
 
 - [x] Week view, with the header in every sync state
 - [x] Day by person
-- [ ] Month view
+- [x] Month view
 - [ ] Event details, with Edit and Delete for writable calendars
 - [ ] Event editor and on-screen keyboard
 - [x] Choose a service: Proton, Google, Outlook, iCloud (only Proton is built in version 1, the rest show "Coming later")
