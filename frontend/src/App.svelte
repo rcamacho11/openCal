@@ -5,9 +5,20 @@
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
   import WeekView from './views/WeekView.svelte';
-  import { getSettings, getSources, getStatus, getTheme, poll, STATUS_EVERY_MS, THEME_EVERY_MS } from './lib/api.js';
+  import {
+    getPeople,
+    getSettings,
+    getSources,
+    getStatus,
+    getTheme,
+    poll,
+    setPersonVisible,
+    STATUS_EVERY_MS,
+    THEME_EVERY_MS
+  } from './lib/api.js';
   import { msToNextMinute } from './lib/clock.js';
   import { addDays, SUNDAY, weekRange } from './lib/dates.js';
+  import { hiddenIds, withVisible } from './lib/people.js';
   import { syncStatus } from './lib/syncStatus.js';
   import { applyTheme } from './lib/theme.js';
   import { rangeTitle } from './lib/week.js';
@@ -18,6 +29,7 @@
   let sources = $state([]);
   let refreshMinutes = $state(5);
   let weekStart = $state(SUNDAY);
+  let people = $state([]);
 
   // Any day in the week on screen. Arrows and swipes move it a week, "Today" brings it back.
   let anchor = $state(new Date());
@@ -26,6 +38,34 @@
   let week = $derived(weekRange(anchor, weekStart));
   // Null while offline, so the view keeps its events. Coming back online fetches again.
   let version = $derived(online && status ? status.sync_version : null);
+  let hidden = $derived(hiddenIds(people));
+
+  // People are fetched again whenever sync_version changes, which a person edit also bumps.
+  // A tap bumps peopleAsk too, so an answer that left before the tap can't undo it.
+  let peopleAsk = 0;
+  $effect(() => {
+    if (version == null) return;
+    const ask = ++peopleAsk;
+    getPeople()
+      .then((list) => {
+        if (ask === peopleAsk) people = list;
+      })
+      .catch(() => {
+        // The header shows the failure. Keep the bar as it is.
+      });
+  });
+
+  // The bubble changes at once. If saving fails it goes back, since the server didn't keep it.
+  async function togglePerson(person) {
+    const visible = !person.visible;
+    const ask = ++peopleAsk;
+    people = withVisible(people, person.id, visible);
+    try {
+      await setPersonVisible(person.id, visible);
+    } catch {
+      if (ask === peopleAsk) people = withVisible(people, person.id, !visible);
+    }
+  }
 
   function moveWeeks(n) {
     anchor = addDays(anchor, 7 * n);
@@ -75,11 +115,13 @@
   <Header {now} {sync} />
   <Toolbar
     title={rangeTitle(week.days)}
+    {people}
     onback={() => moveWeeks(-1)}
     ontoday={() => (anchor = new Date())}
     onforward={() => moveWeeks(1)}
+    ontoggleperson={togglePerson}
   />
-  <WeekView days={week.days} {now} {version} onswipe={(direction) => moveWeeks(direction === 'next' ? 1 : -1)} />
+  <WeekView days={week.days} {now} {version} {hidden} onswipe={(direction) => moveWeeks(direction === 'next' ? 1 : -1)} />
 </main>
 
 <style>

@@ -1,9 +1,10 @@
 <script>
-  // The row under the header: back, "Today", forward and the range title. The people bar on the
-  // right comes with the person filter (step 17).
+  // The row under the header: back, "Today", forward and the range title, with the people bar
+  // on the right.
   import Icon from './Icon.svelte';
+  import PeopleBar from './PeopleBar.svelte';
 
-  let { title, onback, ontoday, onforward } = $props();
+  let { title, people, onback, ontoday, onforward, ontoggleperson } = $props();
 </script>
 
 <div class="toolbar">
@@ -13,6 +14,7 @@
     <button class="icon-button" aria-label="Forward" onclick={onforward}><Icon name="forward" /></button>
     <h1>{title}</h1>
   </div>
+  <PeopleBar {people} ontoggle={ontoggleperson} />
 </div>
 
 <style>

@@ -4,16 +4,18 @@
   import DayColumn from '../components/DayColumn.svelte';
   import { getEvents } from '../lib/api.js';
   import { addDays, dayKey, eventsByDay } from '../lib/dates.js';
+  import { visibleEvents } from '../lib/people.js';
   import { swipe } from '../lib/swipe.js';
 
   // version: the server's sync_version, or null while offline so the last events stay.
-  let { days, now, version, onswipe } = $props();
+  // hidden: ids of the people whose events the person filter hides.
+  let { days, now, version, hidden, onswipe } = $props();
 
   let events = $state([]);
   let loadedFor = $state(null);
 
   let weekKey = $derived(dayKey(days[0]));
-  let byDay = $derived(eventsByDay(events, days));
+  let byDay = $derived(eventsByDay(visibleEvents(events, hidden), days));
   let todayKey = $derived(dayKey(now));
 
   let request = 0;
