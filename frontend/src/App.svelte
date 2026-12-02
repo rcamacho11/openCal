@@ -1,5 +1,6 @@
 <script>
-  // The shell every view sits inside: header, toolbar, polling of status and theme, and the clock.
+  // The shell every view sits inside: header, toolbar, polling of status and theme, the clock,
+  // and the idle return to today.
   import { onMount } from 'svelte';
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
@@ -19,6 +20,7 @@
     THEME_EVERY_MS
   } from './lib/api.js';
   import { msToNextMinute } from './lib/clock.js';
+  import { watchIdle } from './lib/idle.js';
   import { addDays, addMonths, monthRange, startOfDay, SUNDAY, weekRange } from './lib/dates.js';
   import { hiddenIds, withVisible } from './lib/people.js';
   import { syncStatus } from './lib/syncStatus.js';
@@ -85,6 +87,12 @@
     else anchor = addDays(anchor, view === 'Day' ? n : 7 * n);
   }
 
+  // After 2 minutes with no touch: back to today, and any open sheet closes (FR-25).
+  function backToToday() {
+    anchor = new Date();
+    picked = null;
+  }
+
   function openWeek(day) {
     anchor = day;
     view = 'Week';
@@ -127,8 +135,10 @@
     tick();
     const stopStatus = poll(checkStatus, STATUS_EVERY_MS);
     const stopTheme = poll(checkTheme, THEME_EVERY_MS);
+    const stopIdle = watchIdle(window, backToToday);
     return () => {
       clearTimeout(clockTimer);
+      stopIdle();
       stopStatus();
       stopTheme();
     };
