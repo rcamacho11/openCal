@@ -13,7 +13,8 @@
   // version: the server's sync_version, or null while offline so the last events stay.
   // hidden: ids of the people whose events the person filter hides.
   // onopen: a day was tapped, so open its week. onmore: "+N more" was tapped, so open the day.
-  let { range, month, now, version, hidden, onswipe, onopen, onmore } = $props();
+  // onpick: an event in a day was tapped, so open its details.
+  let { range, month, now, version, hidden, onswipe, onopen, onmore, onpick } = $props();
 
   let events = $state([]);
 
@@ -45,7 +46,7 @@
   </div>
   <div class="grid">
     {#each cells as cell (cell.key)}
-      <MonthDay {cell} {onopen} {onmore} />
+      <MonthDay {cell} {onopen} {onmore} {onpick} />
     {/each}
   </div>
 </div>

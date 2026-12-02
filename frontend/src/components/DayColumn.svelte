@@ -8,7 +8,8 @@
   // The more chip is 26 px tall, plus the 6 px gap above it.
   const CHIP_ROOM = 32;
 
-  let { day, events, today = false, now, loaded = true, onmore } = $props();
+  // onpick: an event was tapped, so open its details.
+  let { day, events, today = false, now, loaded = true, onmore, onpick } = $props();
 
   let head = $derived(dayHeader(day));
   let limit = $state(Infinity);
@@ -47,7 +48,7 @@
 
   <div class="body" bind:this={body}>
     {#each shown as event (event.id)}
-      <div data-item>
+      <div data-item class="item" role="button" tabindex="0" onclick={() => onpick?.(event)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick?.(event)}>
         {#if event.all_day}
           <div class="pill" style:--dot={eventColors(event).dot}>{event.title}</div>
         {:else}
@@ -120,6 +121,10 @@
     flex-direction: column;
     gap: 6px;
     overflow: hidden;
+  }
+
+  .item {
+    cursor: pointer;
   }
 
   .pill {

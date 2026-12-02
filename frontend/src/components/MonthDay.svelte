@@ -1,11 +1,12 @@
 <script>
   // One day of the month grid: the date, "+N more" beside it on a busy day, and up to two
   // events. All-day events are solid pills, timed ones a tint row with a dot. Tapping the day
-  // opens its week, and tapping "+N more" opens the day. Titles are text, never HTML.
+  // opens its week, tapping "+N more" opens the day, and tapping an event opens its details.
+  // Titles are text, never HTML.
   import { eventColors } from '../lib/week.js';
 
   // cell: one entry from monthCells in lib/month.js.
-  let { cell, onopen, onmore } = $props();
+  let { cell, onopen, onmore, onpick } = $props();
 
   function open() {
     onopen?.(cell.day);
@@ -14,6 +15,11 @@
   function more(event) {
     event.stopPropagation();
     onmore?.(cell.day);
+  }
+
+  function pick(e, event) {
+    e.stopPropagation();
+    onpick?.(event);
   }
 </script>
 
@@ -37,7 +43,17 @@
   <div class="events">
     {#each cell.shown as event (event.id)}
       {@const colors = eventColors(event)}
-      <div class="item" class:all-day={event.all_day} style:--dot={colors.dot} style:--tint={colors.tint}>
+      <div
+        class="item"
+        class:all-day={event.all_day}
+        style:--dot={colors.dot}
+        style:--tint={colors.tint}
+        role="button"
+        tabindex="0"
+        aria-label={event.title}
+        onclick={(e) => pick(e, event)}
+        onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && pick(e, event)}
+      >
         {#if !event.all_day}<span class="dot"></span>{/if}
         <span class="title">{event.title}</span>
       </div>
