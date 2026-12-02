@@ -70,3 +70,6 @@ Each sync replaces a source's events, and SQLite reused the freed ids, so an id 
 
 ### 2026-12-01: Month cells show two lines and a smaller date
 A month cell is about 88 px tall. At the 22 px day number size it fits one event, so month cells use 18 px dates and show two events. A busier day puts "+N more" beside the date rather than in a third line. Days from the months before and after have no cell fill, a muted date and events at 60% opacity.
+
+### 2026-12-01: Event details is a bottom sheet over a dimmed screen
+Tapping an event opens a 720 px sheet from the bottom, in `theme/surface` with a 1 px line. The screen behind is covered by `theme/background` at 60%, which dims it in both themes without a new token or a shadow. The sheet lists time, repeating, place, notes and the calendar with its source chip, each with a muted icon. Writable calendars get Edit and Delete at the bottom. Read-only calendars show a lock and "Read only" there instead, so the layout stays the same. Three icons were added for it: edit, repeat and notes.
