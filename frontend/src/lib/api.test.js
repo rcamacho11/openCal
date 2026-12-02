@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getEvents, getJSON, poll } from './api.js';
+import { getEvents, getJSON, poll, setPersonVisible } from './api.js';
 
 describe('getJSON', () => {
   it('returns the body', async () => {
@@ -32,6 +32,25 @@ describe('getEvents', () => {
     expect(asked.startsWith('/api/events?')).toBe(true);
     expect(query.get('start')).toBe('2026-11-29T08:00:00Z');
     expect(query.get('end')).toBe('2026-12-06T08:00:00Z');
+  });
+});
+
+describe('setPersonVisible', () => {
+  it('sends only visible in a PATCH to that person', async () => {
+    let asked;
+    const fetcher = async (path, options) => {
+      asked = { path, options };
+      return { ok: true, json: async () => ({ id: 2, visible: false }) };
+    };
+    await expect(setPersonVisible(2, false, fetcher)).resolves.toEqual({ id: 2, visible: false });
+    expect(asked.path).toBe('/api/people/2');
+    expect(asked.options.method).toBe('PATCH');
+    expect(JSON.parse(asked.options.body)).toEqual({ visible: false });
+  });
+
+  it('throws when the server refuses, so the bubble can go back', async () => {
+    const fetcher = async () => ({ ok: false, status: 404 });
+    await expect(setPersonVisible(9, true, fetcher)).rejects.toThrow('404');
   });
 });
 

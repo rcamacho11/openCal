@@ -19,6 +19,20 @@ export const getStatus = (fetcher) => getJSON('/api/status', fetcher);
 export const getTheme = (fetcher) => getJSON('/api/theme', fetcher);
 export const getSources = (fetcher) => getJSON('/api/sources', fetcher);
 export const getSettings = (fetcher) => getJSON('/api/settings', fetcher);
+export const getPeople = (fetcher) => getJSON('/api/people', fetcher);
+
+/** Show or hide a person's events. Saved on the server, so it survives a reboot. */
+export async function setPersonVisible(id, visible, fetcher = fetch) {
+  const path = `/api/people/${encodeURIComponent(id)}`;
+  const response = await fetcher(path, {
+    method: 'PATCH',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ visible }),
+    signal: AbortSignal.timeout(TIMEOUT_MS)
+  });
+  if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+  return response.json();
+}
 
 // "2026-11-29T08:00:00Z": the UTC time of a local midnight, without milliseconds.
 const utc = (date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');
