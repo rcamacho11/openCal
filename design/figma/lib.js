@@ -50,7 +50,7 @@ async function loadVariables() {
 async function loadComponents() {
   await figma.loadAllPagesAsync();
   var icons = ['back', 'forward', 'settings', 'auto theme', 'close', 'done', 'private', 'share link',
-    'list', 'sync', 'problem', 'add person', 'time', 'place'];
+    'list', 'sync', 'problem', 'add person', 'time', 'place', 'edit', 'remove', 'repeat', 'notes', 'today'];
   var want = icons.map(function (i) { return 'Icon / ' + i; }).concat(
     ['Person bubble', 'More chip', 'View switch', 'Logo / App icon', 'Logo / Wordmark']);
   var found = figma.root.findAll(function (n) { return n.type === 'COMPONENT' && want.indexOf(n.name) >= 0; });

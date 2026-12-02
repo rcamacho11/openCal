@@ -64,7 +64,10 @@ var ICONS = [
   ['private', '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'],
   ['offline', '<path d="M7 18h10.5a3.5 3.5 0 0 0 .8-6.9A6 6 0 0 0 7.2 9.5 4.3 4.3 0 0 0 7 18z"/><path d="M4 4l16 16"/>'],
   ['problem', '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/>'],
-  ['remove', '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>']
+  ['remove', '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'],
+  ['edit', '<path d="M15.5 5.5l3 3L8.5 18.5 4.5 19.5l1-4z"/><path d="M13.5 7.5l3 3"/>'],
+  ['repeat', '<path d="M4.5 11.5V10a3 3 0 0 1 3-3h12M16.5 4l3 3-3 3M19.5 12.5V14a3 3 0 0 1-3 3h-12M7.5 20l-3-3 3-3"/>'],
+  ['notes', '<path d="M5 6.5h14M5 11h14M5 15.5h14M5 20h8"/>']
 ];
 
 var MARK_SVG = '<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
@@ -772,7 +775,7 @@ var typeL = board('Type and shape', 'Type and shape', 'Friendly, rounded, easy t
 buildType(typeL, LIGHT_CTX);
 rows.push([typeL]);
 
-var iconsL = board('Light icons', 'Light icons', '24 components', LIGHT_CTX, false);
+var iconsL = board('Light icons', 'Light icons', '27 components', LIGHT_CTX, false);
 buildIcons(iconsL, LIGHT_CTX, false);
 var iconsD = board('Dark icons', 'Dark icons', DARK_NOTE, DARK_CTX, true);
 buildIcons(iconsD, DARK_CTX, true);
