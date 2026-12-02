@@ -55,3 +55,9 @@ The header has one round theme button. The Auto, Light and Dark switch would cro
 
 ### 2026-12-01: The demo calendar comes back as a seed command
 `python -m opencal.demo` was removed in step 1. It is back as `make seed` (`python -m opencal.seed`), built on the new tables: four demo people, each with their own imported .ics file, synced like a real upload. It only resets a dev data dir (`.data/` by default) and refuses the real one, so a stray run can't wipe a household's calendars.
+
+### 2026-12-01: Proton calendars change whole series only, for now
+Checking against a real account (issue #21) showed Proton refuses openCal's one-off changes to a repeating event with code 2001: Proton wants them linked to the series and encrypted with its session key, which pysequoia can't reuse. Rewriting the series instead would unlink the change and lose other one-off changes. openCal refuses these changes plainly, before anything is sent, until proper support gets its own design.
+
+### 2026-12-01: Event ids are never reused
+Each sync replaces a source's events, and SQLite reused the freed ids, so an id the screen still held could name a different event and a delete could hit the wrong one. The event table now uses AUTOINCREMENT (migration 003), so an old id finds nothing instead.
