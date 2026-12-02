@@ -6,7 +6,7 @@ PORT   ?= 8000
 # npm 10.9 crashes resolving Vitest's optional peers, so installs use npm 11 or newer.
 NPM_INSTALL := $(shell [ "$$(npm -v 2>/dev/null | cut -d. -f1)" -ge 11 ] 2>/dev/null && echo "npm install" || echo "npx -y npm@11 install")
 
-.PHONY: help setup dev seed test build check-link check-proton clean
+.PHONY: help setup dev seed test build bundle deploy image boot-test check-link check-proton clean
 
 help:
 	@echo "make setup   create .venv, install the backend with dev tools and the frontend packages"
@@ -14,6 +14,10 @@ help:
 	@echo "make seed    reset .data/ to a demo household with people, calendars and events"
 	@echo "make test    run pytest and Vitest"
 	@echo "make build   build the frontend into backend/opencal/static"
+	@echo "make bundle  build dist/opencal-<id>.tar.gz, everything a Pi needs to install offline (Docker)"
+	@echo "make deploy PI=user@host  install a fresh bundle on a Pi over SSH, keeping the previous release"
+	@echo "make image   build dist/opencal-<id>.img.xz, the SD card image, with pi-gen (Docker)"
+	@echo "make boot-test  boot the newest image in QEMU with and without a network, and check the screen starts"
 	@echo "make check-link  fetch a real share link and list its next events"
 	@echo "make check-proton  sign in to Proton, list your calendars and next events"
 	@echo "make clean   remove .venv and caches"
@@ -46,6 +50,36 @@ test: $(PY)
 
 build:
 	cd frontend && npm run build
+
+# A release id is the UTC time and the commit, with -dirty for uncommitted changes.
+RELEASE_ID ?= $(shell date -u +%Y%m%d-%H%M%S)-$(shell git rev-parse --short HEAD)$(shell git diff --quiet HEAD || echo -dirty)
+
+# Runs deploy/pi/bundle.sh in an arm64 Debian bookworm container. Docker is
+# needed on the dev machine only, never on the Pi.
+bundle: build
+	@mkdir -p dist
+	docker run --rm --platform linux/arm64 -e RELEASE_ID=$(RELEASE_ID) \
+		-v "$(CURDIR)":/src:ro -v "$(CURDIR)/dist":/out \
+		debian:bookworm bash /src/deploy/pi/bundle.sh
+
+# Copies a fresh bundle to the Pi and installs it there. The Pi needs no
+# internet. Keeps the previous release; deploy/pi/rollback.sh goes back to it.
+deploy:
+	@test -n "$(PI)" || { echo "usage: make deploy PI=user@host"; exit 1; }
+	$(MAKE) bundle RELEASE_ID=$(RELEASE_ID)
+	scp dist/opencal-$(RELEASE_ID).tar.gz $(PI):/tmp/
+	ssh -t $(PI) 'set -e; cd /tmp; tar -xzf opencal-$(RELEASE_ID).tar.gz; \
+		sudo opencal-$(RELEASE_ID)/deploy/pi/install.sh; \
+		rm -r opencal-$(RELEASE_ID) opencal-$(RELEASE_ID).tar.gz'
+
+# The SD card image from a fresh bundle. BUNDLE=dist/opencal-<id>.tar.gz uses that one instead.
+image:
+	@if [ -z "$(BUNDLE)" ]; then $(MAKE) bundle RELEASE_ID=$(RELEASE_ID); fi
+	deploy/pi/image/build-image.sh $${BUNDLE:-dist/opencal-$(RELEASE_ID).tar.gz}
+
+# Boots the newest image (or IMAGE=dist/opencal-<id>.img.xz) in QEMU. See deploy/pi/image/boot-test.sh.
+boot-test:
+	deploy/pi/image/boot-test.sh $${IMAGE:-$$(ls -t dist/opencal-*.img.xz | head -1)}
 
 check-link: $(PY)
 	$(PY) -m opencal.check_link

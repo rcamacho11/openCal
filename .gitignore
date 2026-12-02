@@ -10,6 +10,10 @@ node_modules/
 frontend/dist/
 backend/opencal/static/
 
+# Pi bundles and images
+dist/
+.build/
+
 # Local data and secrets
 *.db
 *.db-wal
