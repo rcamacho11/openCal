@@ -28,7 +28,8 @@
 
   // version: the server's sync_version, or null while offline so the last events stay.
   // hidden: ids of the people whose events the person filter hides.
-  let { day, now, version, people, hidden, onswipe } = $props();
+  // onpick: an event was tapped, so open its details.
+  let { day, now, version, people, hidden, onswipe, onpick } = $props();
 
   let events = $state([]);
   let loadedFor = $state(null);
@@ -106,7 +107,16 @@
 
       <div class="allday" style:grid-column={i + 2}>
         {#each column.allDay as event (event.id)}
-          <div class="pill" style:--dot={eventColors(event).dot}>{event.title}</div>
+          <div
+            class="pill"
+            style:--dot={eventColors(event).dot}
+            role="button"
+            tabindex="0"
+            onclick={() => onpick?.(event)}
+            onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick?.(event)}
+          >
+            {event.title}
+          </div>
         {/each}
       </div>
 
@@ -126,6 +136,10 @@
             style:height="{height}px"
             style:left="{8 + p.lane * (laneWidth + 4)}px"
             style:width="{laneWidth}px"
+            role="button"
+            tabindex="0"
+            onclick={() => onpick?.(p.event)}
+            onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick?.(p.event)}
           >
             <DayEvent
               event={p.event}
@@ -265,6 +279,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    cursor: pointer;
   }
 
   .grid {
@@ -294,6 +309,7 @@
 
   .slot {
     position: absolute;
+    cursor: pointer;
   }
 
   .later {

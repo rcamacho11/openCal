@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
+  import EventDetails from './components/EventDetails.svelte';
   import DayView from './views/DayView.svelte';
   import MonthView from './views/MonthView.svelte';
   import WeekView from './views/WeekView.svelte';
@@ -39,6 +40,8 @@
   // The day on screen, or any day in the week or month on screen. Arrows and swipes move it a
   // day, a week or a month, "Today" brings it back.
   let anchor = $state(new Date());
+  // The event whose details sheet is open, or null.
+  let picked = $state(null);
 
   let sync = $derived(syncStatus({ online, status, sources, refreshMinutes, now }));
   let week = $derived(weekRange(anchor, weekStart));
@@ -143,7 +146,15 @@
     ontoggleperson={togglePerson}
   />
   {#if view === 'Day'}
-    <DayView day={startOfDay(anchor)} {now} {version} {people} {hidden} onswipe={(direction) => move(direction === 'next' ? 1 : -1)} />
+    <DayView
+      day={startOfDay(anchor)}
+      {now}
+      {version}
+      {people}
+      {hidden}
+      onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+      onpick={(event) => (picked = event)}
+    />
   {:else if view === 'Month'}
     <MonthView
       range={month}
@@ -154,9 +165,21 @@
       onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
       onopen={openWeek}
       onmore={openDay}
+      onpick={(event) => (picked = event)}
     />
   {:else}
-    <WeekView days={week.days} {now} {version} {hidden} onswipe={(direction) => move(direction === 'next' ? 1 : -1)} onmore={openDay} />
+    <WeekView
+      days={week.days}
+      {now}
+      {version}
+      {hidden}
+      onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+      onmore={openDay}
+      onpick={(event) => (picked = event)}
+    />
+  {/if}
+  {#if picked}
+    <EventDetails event={picked} {people} {sources} onclose={() => (picked = null)} />
   {/if}
 </main>
 
