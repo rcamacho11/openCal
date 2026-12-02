@@ -3,6 +3,7 @@ import {
   MONDAY,
   SUNDAY,
   addDays,
+  addMonths,
   dayKey,
   dayRange,
   eventDayKeys,
@@ -94,6 +95,12 @@ describe('ranges', () => {
   it('month grid follows Monday starts', () => {
     const r = monthRange(parseDay('2026-12-15'), MONDAY);
     expect(dayKey(r.start)).toBe('2026-11-30');
+  });
+
+  it('moving a month lands on the 1st, even from the 31st', () => {
+    expect(dayKey(addMonths(parseDay('2027-01-31'), 1))).toBe('2027-02-01');
+    expect(dayKey(addMonths(parseDay('2026-12-15'), 1))).toBe('2027-01-01');
+    expect(dayKey(addMonths(parseDay('2026-01-10'), -1))).toBe('2025-12-01');
   });
 
   it('month that starts on the week start begins on the 1st', () => {

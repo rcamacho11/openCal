@@ -1,10 +1,10 @@
 <script>
   // The shell every view sits inside: header, toolbar, polling of status and theme, and the clock.
-  // Day and week views so far. Month comes in step 19.
   import { onMount } from 'svelte';
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
   import DayView from './views/DayView.svelte';
+  import MonthView from './views/MonthView.svelte';
   import WeekView from './views/WeekView.svelte';
   import {
     getPeople,
@@ -18,11 +18,12 @@
     THEME_EVERY_MS
   } from './lib/api.js';
   import { msToNextMinute } from './lib/clock.js';
-  import { addDays, startOfDay, SUNDAY, weekRange } from './lib/dates.js';
+  import { addDays, addMonths, monthRange, startOfDay, SUNDAY, weekRange } from './lib/dates.js';
   import { hiddenIds, withVisible } from './lib/people.js';
   import { syncStatus } from './lib/syncStatus.js';
   import { applyTheme } from './lib/theme.js';
   import { dayTitle } from './lib/day.js';
+  import { monthTitle } from './lib/month.js';
   import { rangeTitle } from './lib/week.js';
 
   let now = $state(new Date());
@@ -33,15 +34,18 @@
   let weekStart = $state(SUNDAY);
   let people = $state([]);
 
-  // 'Day' or 'Week', from the view switch.
+  // 'Day', 'Week' or 'Month', from the view switch.
   let view = $state('Week');
-  // The day on screen, or any day in the week on screen. Arrows and swipes move it a day or a
-  // week, "Today" brings it back.
+  // The day on screen, or any day in the week or month on screen. Arrows and swipes move it a
+  // day, a week or a month, "Today" brings it back.
   let anchor = $state(new Date());
 
   let sync = $derived(syncStatus({ online, status, sources, refreshMinutes, now }));
   let week = $derived(weekRange(anchor, weekStart));
-  let title = $derived(view === 'Day' ? dayTitle(anchor) : rangeTitle(week.days));
+  let month = $derived(monthRange(anchor, weekStart));
+  let title = $derived(
+    view === 'Day' ? dayTitle(anchor) : view === 'Month' ? monthTitle(anchor) : rangeTitle(week.days)
+  );
   // Null while offline, so the view keeps its events. Coming back online fetches again.
   let version = $derived(online && status ? status.sync_version : null);
   let hidden = $derived(hiddenIds(people));
@@ -74,7 +78,13 @@
   }
 
   function move(n) {
-    anchor = addDays(anchor, view === 'Day' ? n : 7 * n);
+    if (view === 'Month') anchor = addMonths(anchor, n);
+    else anchor = addDays(anchor, view === 'Day' ? n : 7 * n);
+  }
+
+  function openWeek(day) {
+    anchor = day;
+    view = 'Week';
   }
 
   function openDay(day) {
@@ -134,6 +144,17 @@
   />
   {#if view === 'Day'}
     <DayView day={startOfDay(anchor)} {now} {version} {people} {hidden} onswipe={(direction) => move(direction === 'next' ? 1 : -1)} />
+  {:else if view === 'Month'}
+    <MonthView
+      range={month}
+      month={anchor}
+      {now}
+      {version}
+      {hidden}
+      onswipe={(direction) => move(direction === 'next' ? 1 : -1)}
+      onopen={openWeek}
+      onmore={openDay}
+    />
   {:else}
     <WeekView days={week.days} {now} {version} {hidden} onswipe={(direction) => move(direction === 'next' ? 1 : -1)} onmore={openDay} />
   {/if}
