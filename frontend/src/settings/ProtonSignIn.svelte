@@ -2,9 +2,10 @@
   // Sign in to a calendar account (Figma "Sign in / 1 choose service" to "8 pick calendars").
   // Only Proton works in V1. The password lives only in its field until Sign in, is sent once
   // and the field is cleared at once, so it is never kept in the page, browser storage or the
-  // URL (docs/security.md). Proton may then ask for a 2FA code or a human check, which runs on
-  // Proton's own page inside openCal. Last, the account's calendars are picked and given to
-  // people.
+  // URL (docs/security.md). Proton may then ask for a 2FA code or a human check. Proton's check
+  // page won't load inside openCal, so it is solved on a phone through a QR code, or off the
+  // kiosk in Proton's own window (lib/humanCheck.js). Last, the account's calendars are picked
+  // and given to people.
   import { onMount, tick } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import Toggle from '../components/Toggle.svelte';
@@ -19,6 +20,7 @@
     protonVerified,
     updateSource
   } from '../lib/api.js';
+  import { checkWays, isKiosk, openCheckWindow, qrCode } from '../lib/humanCheck.js';
   import { keyboardState } from '../lib/keyboardState.svelte.js';
   import {
     addLabel,
@@ -60,6 +62,8 @@
       return 'verify.proton.me';
     }
   });
+  let ways = checkWays({ kiosk: isKiosk(typeof location === 'undefined' ? '' : location.search) });
+  let qr = $derived(verifyUrl ? qrCode(verifyUrl) : null);
   let signingSteps = $derived(
     [
       ['password', 'Password checked', 'Checking your password'],
@@ -299,24 +303,37 @@
     <Steps steps={signingSteps} />
   </Flow>
 {:else if screen === 'verify'}
-  <div class="check" role="dialog" aria-label="Check that you’re a person">
-    <div class="check-bar">
-      <button class="round-button" aria-label="Cancel sign-in" onclick={() => ((screen = 'password'), (problem = ''))}>
-        <Icon name="close" />
-      </button>
-      <div class="check-title">
-        <div class="check-name">Check that you’re a person <span class="tag">Proton</span></div>
-        <div class="check-host"><Icon name="private" size={14} />{verifyHost}</div>
+  <Flow
+    where="Add a calendar"
+    tag="Proton"
+    onback={() => ((screen = 'password'), (problem = ''))}
+    {onclose}
+    title="Solve the check on your phone"
+    lead="Scan the code with your phone and solve the short puzzle on Proton’s page. When it says you’re done, tap Done here."
+  >
+    {#snippet hint()}
+      <div class="check-side">
+        {#if problem}<p class="problem-text" role="alert">{problem}</p>{/if}
+        <span class="wait"><Icon name="time" size={20} />This sign-in waits 5 minutes.</span>
       </div>
+    {/snippet}
+    {#snippet actions()}
       <button class="pill-button primary" disabled={busy} onclick={verified}><Icon name="done" size={22} />Done</button>
-    </div>
-    <div class="check-body">
-      {#if verifyUrl}
-        <iframe title="Proton’s human check" src={verifyUrl} referrerpolicy="no-referrer"></iframe>
+      {#if ways.includes('window')}
+        <button class="pill-button" onclick={() => openCheckWindow(verifyUrl)}>Solve it here</button>
       {/if}
+    {/snippet}
+    <div class="scan">
+      {#if qr}
+        <svg class="qr" viewBox="-2 -2 {qr.size + 4} {qr.size + 4}" role="img" aria-label="QR code for Proton’s check" shape-rendering="crispEdges">
+          <rect x="-2" y="-2" width={qr.size + 4} height={qr.size + 4} fill="#fff" />
+          <path d={qr.path} fill="#16181d" />
+        </svg>
+      {/if}
+      <span class="scan-title">Scan with your phone camera</span>
+      <span class="setting-hint">Opens {verifyHost}</span>
     </div>
-    <div class="check-note"><Icon name="time" size={18} />Solve Proton’s check, then tap Done. This sign-in waits 5 minutes.</div>
-  </div>
+  </Flow>
 {:else if screen === 'code'}
   <Flow
     where="Add a calendar"
@@ -479,77 +496,34 @@
     align-self: flex-start;
   }
 
-  /* The human check fills the screen, with Proton's own page in the middle. */
-  .check {
-    flex: 1;
-    min-height: 0;
+  /* The QR code is always dark on white, in both themes, so any phone can scan it. */
+  .scan {
+    align-self: center;
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--theme-line);
-    border-radius: 20px;
-    background: var(--theme-background);
-    overflow: hidden;
-  }
-
-  .check-bar {
-    display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
+    gap: 12px;
+    padding: 32px;
+    border-radius: 24px;
     background: var(--theme-surface);
-    border-bottom: 1px solid var(--theme-line);
   }
 
-  .check-title {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+  .qr {
+    width: 248px;
+    height: 248px;
+    border-radius: 8px;
   }
 
-  .check-name {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 20px;
+  .scan-title {
+    margin-top: 6px;
+    font-size: 17px;
     font-weight: 800;
   }
 
-  .check-host {
+  .check-side {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--theme-muted);
-  }
-
-  .check-host :global(svg) {
-    color: var(--theme-success);
-  }
-
-  .check-body {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-  }
-
-  iframe {
-    width: 100%;
-    height: 100%;
-    border: 0;
-    background: #fff;
-  }
-
-  .check-note {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--theme-muted);
+    flex-direction: column;
+    gap: 12px;
   }
 
   .code-side {
