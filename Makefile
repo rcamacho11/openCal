@@ -4,11 +4,12 @@ PY     := $(VENV)/bin/python
 HOST   ?= 127.0.0.1
 PORT   ?= 8000
 
-.PHONY: help setup dev test check-link check-proton clean
+.PHONY: help setup dev seed test check-link check-proton clean
 
 help:
 	@echo "make setup   create .venv and install the backend with dev tools"
 	@echo "make dev     run the backend on $(HOST):$(PORT) with reload"
+	@echo "make seed    reset .data/ to a demo household with people, calendars and events"
 	@echo "make test    run the test suite"
 	@echo "make check-link  fetch a real share link and list its next events"
 	@echo "make check-proton  sign in to Proton, list your calendars and next events"
@@ -29,6 +30,9 @@ dev: $(PY)
 	OPENCAL_DATA_DIR=$${OPENCAL_DATA_DIR:-$(CURDIR)/.data} \
 		$(PY) -m uvicorn opencal.main:create_app --factory --reload \
 		--reload-dir backend/opencal --host $(HOST) --port $(PORT)
+
+seed: $(PY)
+	OPENCAL_DATA_DIR=$${OPENCAL_DATA_DIR:-$(CURDIR)/.data} $(PY) -m opencal.seed
 
 test: $(PY)
 	cd backend && ../$(PY) -m pytest -q
