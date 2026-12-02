@@ -25,12 +25,13 @@ A visual bug that a test can't catch is checked against the Figma frame. If the 
 | `theme.py` | Before sunrise, daytime and after sunset, the fallback hours with no location, and polar day and night |
 | `api.py` | Range limits, validation errors, people and source CRUD, file upload, sign-in states, event writes. One test calls every `/api` route, including error paths, and fails if a share link shows up in any response or log line, or if a new route is left out of the scan |
 | `secrets.py` | Encrypt and decrypt round trip, key file permissions |
+| `seed.py` | Every demo person has events this week, repeating and all-day events through the API, running again resets, the real data dir is refused, no link is seeded |
 
 Proton tests run against `tests/fake_proton.py`, a fake Proton API that checks the SRP proof with its own maths, decrypts and verifies what openCal sends, and serves events back encrypted with real keys. `tests/fixtures/locked-test-key.asc` is a throwaway key locked with the passphrase `s3cret`, made to test unlocking. A real account is checked by hand with `make check-proton`.
 
 Fixtures are real .ics files with personal data removed, stored in `backend/tests/fixtures/`. A Proton share link sample is added once one can be scrubbed safely. Proton API responses are recorded from a throwaway test account, never a real one, and scrubbed of tokens.
 
-Run with `make test`.
+Run with `make test`. To try the API by hand with data in it, run `make seed` then `make dev` (see [backend.md](backend.md#demo-data)).
 
 ## Frontend
 

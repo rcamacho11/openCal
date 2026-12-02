@@ -57,12 +57,19 @@ The sequence is page 8 of `diagrams/opencal.drawio`, and Proton sign-in is page 
 
 ```
 make dev                       # uvicorn with --reload on 127.0.0.1:8000
+make seed                      # reset .data/ to a demo household (python -m opencal.seed)
 python -m opencal              # production entry point
 make check-link                # fetch a real share link, print its event count and next 10 events
 make check-proton              # sign in to Proton, list calendars, print the next 10 events, optionally add and delete a test event
 ```
 
 `make check-link` asks for the link without echoing it and never prints or logs it. `make check-proton` asks for the password the same way, saves nothing, and signs out at the end.
+
+### Demo data
+
+`make seed` gives you something to look at without a Proton account. It wipes the dev database and imported files in `.data/`, then adds a "Demo household" with four people (Ana, Ben, Sam and Mia). Each person gets their own imported .ics calendar with events this week, repeating events and all-day events, built by `opencal/demo.py`. The files are saved and synced like any uploaded file, so `/api/events`, `/api/people` and `/api/sources` show them straight away. Nothing seeded is a real share link, token or password.
+
+Run `make seed` again to reset to a clean state. `make dev` uses `.data/` too, so it shows the seeded data with no extra setup; restart it or wait for the next sync pass if it was already running. To seed somewhere else, set `OPENCAL_DATA_DIR`. Seeding refuses to run against the real data dir, `~/.local/share/opencal`.
 
 Environment variables: `OPENCAL_DATA_DIR`, `OPENCAL_DB`, `OPENCAL_HOST` (default `127.0.0.1`), `OPENCAL_PORT` (default `8000`), `OPENCAL_STATIC_DIR`.
 
