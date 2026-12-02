@@ -173,6 +173,7 @@ Done in Figma through the Script Runner bridge, one screen at a time, light and 
 | 12 | `design/settings` | People and calendars, and display settings |
 | 12a | `design/import-and-signin` | Import a calendar file, Proton sign-in with 2FA and the human check, picking calendars, reconnect needed |
 | 12b | `design/event-editor` | Event editor, on-screen keyboard, delete confirm, save failed |
+| 12c | `design/first-run-and-errors` | First run, offline and calendar errors on the main screen |
 
 Commits per step: the script in `design/figma/`, then the PNG exports in `design/figma/out/`.
 
