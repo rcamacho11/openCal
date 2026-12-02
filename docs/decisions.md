@@ -67,3 +67,6 @@ Checking against a real account (issue #21) showed Proton refuses openCal's one-
 
 ### 2026-12-01: Event ids are never reused
 Each sync replaces a source's events, and SQLite reused the freed ids, so an id the screen still held could name a different event and a delete could hit the wrong one. The event table now uses AUTOINCREMENT (migration 003), so an old id finds nothing instead.
+
+### 2026-12-01: Month cells show two lines and a smaller date
+A month cell is about 88 px tall. At the 22 px day number size it fits one event, so month cells use 18 px dates and show two events. A busier day puts "+N more" beside the date rather than in a third line. Days from the months before and after have no cell fill, a muted date and events at 60% opacity.
