@@ -135,7 +135,7 @@ function monthGrid(parent, height, ctx) {
 function monthFrame(name, ctx) {
   var f = screen(name, ctx);
   var hd = header(f, SYNCED, 'Month', ctx);
-  var tb = toolbar(f, TITLE, ctx);
+  var tb = toolbar(f, TITLE, ctx, 'Month');
   var gridH = H - PY * 2 - hd.height - tb.height - 32;
   monthGrid(f, gridH, ctx);
   retheme(f, ctx);

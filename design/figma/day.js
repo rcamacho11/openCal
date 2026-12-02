@@ -211,7 +211,7 @@ function dayGrid(parent, day, height, ctx) {
 function dayFrame(name, day, ctx) {
   var f = screen(name, ctx);
   var hd = header(f, SYNCED, 'Day', ctx);
-  var tb = toolbar(f, day.title, ctx);
+  var tb = toolbar(f, day.title, ctx, 'Day');
   var gridH = H - PY * 2 - hd.height - tb.height - 32;
   dayGrid(f, day, gridH, ctx);
   retheme(f, ctx);
