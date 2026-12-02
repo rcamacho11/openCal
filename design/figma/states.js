@@ -165,21 +165,21 @@ function wordsBoard(name, title, ctx) {
 
 await start();
 await loadDayHeaders();
-figma.currentPage.children.filter(function (n) { return n.name.indexOf('Main screen /') === 0; }).forEach(function (n) { n.remove(); });
+removePrefix('States /');
 
 var frames = [
-  mainFrame('Main screen / offline, light', OFFLINE, LIGHT_CTX),
-  mainFrame('Main screen / offline, dark', OFFLINE, DARK_CTX),
-  mainFrame('Main screen / calendar error, light', ONE_ERROR, LIGHT_CTX),
-  mainFrame('Main screen / calendar error, dark', ONE_ERROR, DARK_CTX),
-  wordsBoard('Main screen / problem words, light', 'Problems on the main screen, light', LIGHT_CTX),
-  wordsBoard('Main screen / problem words, dark', 'Problems on the main screen, dark', DARK_CTX)
+  mainFrame('States / 1 offline, light', OFFLINE, LIGHT_CTX),
+  mainFrame('States / 1 offline, dark', OFFLINE, DARK_CTX),
+  mainFrame('States / 2 calendar error, light', ONE_ERROR, LIGHT_CTX),
+  mainFrame('States / 2 calendar error, dark', ONE_ERROR, DARK_CTX),
+  wordsBoard('States / 3 problem words, light', 'Problems on the main screen, light', LIGHT_CTX),
+  wordsBoard('States / 3 problem words, dark', 'Problems on the main screen, dark', DARK_CTX)
 ];
-place(frames, bottomOfOthers('Main screen /'));
 var saved = await exportAll([
   [frames[0], 'main-offline-light.png'], [frames[1], 'main-offline-dark.png'],
   [frames[2], 'main-calendar-error-light.png'], [frames[3], 'main-calendar-error-dark.png'],
   [frames[4], 'main-problem-words-light.png'], [frames[5], 'main-problem-words-dark.png']
 ]);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };

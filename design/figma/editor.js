@@ -378,7 +378,7 @@ function editorFrame(name, ctx, ev, o) {
 
 function deleteFrame(name, weekName, ctx) {
   removeNode(name);
-  var week = figma.currentPage.findOne(function (n) { return n.name === weekName && n.parent === figma.currentPage; });
+  var week = findScreen(weekName);
   if (!week) throw new Error('No frame "' + weekName + '". Run week.js first.');
   var f = week.clone();
   f.name = name;
@@ -408,7 +408,7 @@ function keyboardBoard(name, ctx) {
 // ---------- run ----------
 
 await start();
-figma.currentPage.children.filter(function (n) { return n.name.indexOf('Event editor /') === 0; }).forEach(function (n) { n.remove(); });
+removePrefix('Event editor /');
 
 var steps = [
   ['new', function (n, c) { return editorFrame(n, c, NEW, { focus: 'title', keys: true, layer: 'letters' }); }],
@@ -416,7 +416,7 @@ var steps = [
   ['pick-time', function (n, c) { return editorFrame(n, c, EDIT, { keys: true, picking: 'start time' }); }],
   ['place-numbers', function (n, c) { return editorFrame(n, c, EDIT, { focus: 'place', keys: true, layer: 'numbers' }); }],
   ['save-repeating', function (n, c) { return editorFrame(n, c, EDIT, { sheet: 'save' }); }],
-  ['delete-confirm', function (n, c) { return deleteFrame(n, c.dark ? 'Week view / dark' : 'Week view / light', c); }],
+  ['delete-confirm', function (n, c) { return deleteFrame(n, c.dark ? 'Main view / 1 week, dark' : 'Main view / 1 week, light', c); }],
   ['save-failed', function (n, c) { return editorFrame(n, c, EDIT, { failed: true }); }],
   ['keyboard', function (n, c) { return keyboardBoard(n, c); }]
 ];
@@ -430,7 +430,7 @@ steps.forEach(function (s, i) {
   var file = s[0] === 'keyboard' ? 'keyboard' : 'event-editor-' + s[0];
   outs.push([l, file + '-light.png'], [d, file + '-dark.png']);
 });
-place(frames, bottomOfOthers('Event editor /'));
 var saved = await exportAll(outs);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };

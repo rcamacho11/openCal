@@ -533,7 +533,7 @@ function icloudFrame(name, ctx) {
 
 await start();
 // Steps are numbered in their names, so clear every old sign-in frame before drawing.
-figma.currentPage.children.filter(function (n) { return n.name.indexOf('Sign in /') === 0; }).forEach(function (n) { n.remove(); });
+removePrefix('Sign in /');
 
 var steps = [
   ['choose-service', serviceFrame, false],
@@ -559,7 +559,7 @@ steps.forEach(function (s, i) {
   frames.push(l, d);
   outs.push([l, 'signin-' + s[0] + '-light.png'], [d, 'signin-' + s[0] + '-dark.png']);
 });
-place(frames, bottomOfOthers('Sign in /'));
 var saved = await exportAll(outs);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };

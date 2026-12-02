@@ -147,10 +147,10 @@ function monthFrame(name, ctx) {
 await start();
 
 var frames = [
-  monthFrame('Month view / light', LIGHT_CTX),
-  monthFrame('Month view / dark', DARK_CTX)
+  monthFrame('Main view / 4 month, light', LIGHT_CTX),
+  monthFrame('Main view / 4 month, dark', DARK_CTX)
 ];
-place(frames, bottomOfOthers('Month view'));
 var saved = await exportAll([[frames[0], 'month-light.png'], [frames[1], 'month-dark.png']]);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };

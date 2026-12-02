@@ -1,6 +1,8 @@
 // openCal foundations: logo, colors, type, icons, symbols and design rules, in light and dark.
 // Run from this folder:
-//   node ../../../figma-agent-bridge-master/run.js foundations.js --out out --file openCal
+//   node ../../../figma-agent-bridge-master/run.js lib.js foundations.js --out out --file openCal
+//
+// lib.js goes first only for its layout: layoutFoundations() puts each board in its section.
 //
 // Colors are Figma variables: an "openCal" collection with Light and Dark modes, or, on a
 // plan with one mode, "openCal" for light and "openCal dark" under the same names.
@@ -241,9 +243,8 @@ function switchShadow(node) {
   node.effects = [{ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.12 }, offset: { x: 0, y: 1 }, radius: 3, spread: 0, visible: true, blendMode: 'NORMAL' }];
 }
 
-function removeBoard(name) {
-  figma.currentPage.children.filter(function (n) { return n.name === name; }).forEach(function (n) { n.remove(); });
-}
+// Boards may sit in a section, so this looks there too (removeNode is in lib.js).
+function removeBoard(name) { removeNode(name); }
 
 function board(name, title, note, ctx, isDark) {
   removeBoard(name);
@@ -756,30 +757,25 @@ await ensureVariables();
 LIGHT_CTX = { T: palette(false), bind: true };
 DARK_CTX = DARK_ID ? { T: palette(true), bind: true } : { T: palette(true), bind: true, V: VD };
 
-var rows = [];
 var DARK_NOTE = DARK_ID ? 'Instances, Dark mode' : 'Bound to the "openCal dark" variables';
 
 var logoL = board('Light logo', 'Light logo', 'Mark, wordmark and app icon', LIGHT_CTX, false);
 buildLogo(logoL, LIGHT_CTX, false);
 var logoD = board('Dark logo', 'Dark logo', DARK_NOTE, DARK_CTX, true);
 buildLogo(logoD, DARK_CTX, true);
-rows.push([logoL, logoD]);
 
 var colors = board('Theme colors', 'Theme colors', DARK_ID ? 'Variables: theme/<token>, Light and Dark modes' : 'Variables: theme/<token> in "openCal" and "openCal dark"', LIGHT_CTX, false);
 buildColors(colors, LIGHT_CTX);
 var people = board('Person colors', 'Person colors', 'Light on top, dark below', LIGHT_CTX, false);
 buildPeople(people, LIGHT_CTX);
-rows.push([colors, people]);
 
 var typeL = board('Type and shape', 'Type and shape', 'Friendly, rounded, easy to read from across the room', LIGHT_CTX, false);
 buildType(typeL, LIGHT_CTX);
-rows.push([typeL]);
 
 var iconsL = board('Light icons', 'Light icons', '27 components', LIGHT_CTX, false);
 buildIcons(iconsL, LIGHT_CTX, false);
 var iconsD = board('Dark icons', 'Dark icons', DARK_NOTE, DARK_CTX, true);
 buildIcons(iconsD, DARK_CTX, true);
-rows.push([iconsL, iconsD]);
 
 // Masters of components that the boards only show as instances live on a shelf below.
 removeBoard('Component masters');
@@ -796,22 +792,12 @@ var symL = board('Light symbols', 'Light symbols', 'Reusable pieces for every sc
 buildSymbols(symL, LIGHT_CTX, false);
 var symD = board('Dark symbols', 'Dark symbols', DARK_NOTE, DARK_CTX, true);
 buildSymbols(symD, DARK_CTX, true);
-rows.push([symL, symD]);
 
 var rulesB = board('Design rules', 'Design rules', 'Principles, how we build, and what to use sparingly', LIGHT_CTX, false);
 buildRules(rulesB, LIGHT_CTX);
-rows.push([rulesB]);
 
-// Lay the boards out in rows: light on the left, dark (or a partner board) on the right.
-var y = 0;
-rows.forEach(function (r) {
-  var tallest = 0;
-  r.forEach(function (node, i) { node.x = i * (BOARD_W + GAP); node.y = y; tallest = Math.max(tallest, node.height); });
-  y += tallest + GAP;
-});
-
-shelf.x = 0;
-shelf.y = y;
+// Each board goes into its section on the page, top to bottom (lib.js).
+layoutFoundations();
 
 var names = [
   [logoL, 'logo-light.png'], [logoD, 'logo-dark.png'], [colors, 'theme-colors.png'], [people, 'person-colors.png'],

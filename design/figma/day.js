@@ -223,15 +223,15 @@ function dayFrame(name, day, ctx) {
 await start();
 
 var frames = [
-  dayFrame('Day view / light', TUESDAY, LIGHT_CTX),
-  dayFrame('Day view / dark', TUESDAY, DARK_CTX),
-  dayFrame('Day view / busy day, light', WEDNESDAY, LIGHT_CTX),
-  dayFrame('Day view / busy day, dark', WEDNESDAY, DARK_CTX)
+  dayFrame('Main view / 2 day, light', TUESDAY, LIGHT_CTX),
+  dayFrame('Main view / 2 day, dark', TUESDAY, DARK_CTX),
+  dayFrame('Main view / 3 busy day, light', WEDNESDAY, LIGHT_CTX),
+  dayFrame('Main view / 3 busy day, dark', WEDNESDAY, DARK_CTX)
 ];
-place(frames, bottomOfOthers('Day view'));
 var saved = await exportAll([
   [frames[0], 'day-light.png'], [frames[1], 'day-dark.png'],
   [frames[2], 'day-busy-light.png'], [frames[3], 'day-busy-dark.png']
 ]);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };

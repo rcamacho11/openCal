@@ -4,9 +4,50 @@ For exact hex codes, type sizes, icon rules, component states and interaction, s
 
 ## Source of truth
 
-- **Figma file:** `openCal`. Page `openCal / Foundations` holds the foundations and page `openCal / Screens` holds the screens.
-- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `month.js`, `details.js` for the event details sheet, `splash.js` for start up and first run, `states.js` for offline and calendar errors on the main screen, `signin.js` for Proton sign-in, `import.js` for importing a calendar file, `settings.js` for people and calendars, display settings and reconnect needed), run through the Claude Script Runner (see `CLAUDE.md`). The newer screen scripts share helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. A big script like `settings.js` needs `--timeout 600`, or the bridge drops its exports. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
+- **Figma file:** `openCal`. Page `openCal / Foundations` holds the foundations and page `openCal / Screens` holds the screens and the prototype.
+- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `month.js`, `details.js` for the event details sheet, `editor.js` for the event editor, `splash.js` for start up and first run, `states.js` for offline and calendar errors on the main screen, `signin.js` for sign-in, `import.js` for importing a calendar file, `settings.js` for people and calendars, display settings and reconnect needed), run through the Claude Script Runner (see `CLAUDE.md`). Every script shares helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. A big script like `settings.js` needs `--timeout 600`, or the bridge drops its exports. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
 - **Exports:** `design/figma/out/*.png`.
+
+## Page layout
+
+Every script ends by calling `organize()` in `lib.js`, which lays out both pages and rebuilds the prototype links. To do only that, run `run.js lib.js organize.js --file openCal`. The order of sections, the links and the motion are tables at the end of `lib.js`, so a change there is a change to the file.
+
+**Foundations** is one column of sections, top to bottom: Logo, Color, Type and shape, Icons, Symbols, Design rules, Component masters. Light boards sit on the left and dark on the right.
+
+**Screens** is one row of sections, left to right, in the order a person meets them:
+
+| Section | Frames |
+|---|---|
+| 1 Start up | `Start /` splash, first run |
+| 2 Main views | `Main view /` week, day, busy day, month, and the sync states board |
+| 3 Event details and editor | `Event details /` and `Event editor /` |
+| 4 Settings | `Settings /` |
+| 5 Sign in | `Sign in /` |
+| 6 Import | `Import /` |
+| 7 Offline and errors | `States /` offline, calendar error, and the problem words board |
+
+Each frame is named `<Flow> / <n> <what>, <light or dark>`, for example `Settings / 6 display, dark`. Inside a section the frames run top to bottom by number, with light on the left and dark beside it.
+
+## Prototype
+
+Open the `openCal / Screens` page and press Present, or pick a flow in the Prototype panel:
+
+| Flow | Starts at |
+|---|---|
+| openCal, openCal dark | The start up splash. It moves on to first run by itself after 1.5 seconds. |
+| Offline, Calendar error | The main screen in that state, since these come from the network, not a tap |
+| Sign in for later, and dark | Choose a service with Google, Outlook and iCloud, which are not in version 1 |
+
+From the splash every version 1 screen can be reached by tapping. The view switch, Theme, Settings, event cards, "+N more", buttons, sheets, Close and Back are all linked. Theme jumps to the same screen in the other theme. Close, Back and tapping the dimmed screen go back one step.
+
+A few links stand in for things a person can't tap in Figma:
+
+- Signing in to Proton waits 2 seconds on "Signing in", and plugging in the USB stick waits 2 seconds.
+- The first Sign in shows the wrong password screen, and the second goes on, so both can be seen.
+- Saving a repeating event shows the save failed screen, and Save there succeeds.
+- Tapping the empty Saturday in week view opens a new event, since the main screen has no Add button yet.
+
+Motion follows [ui-ux.md](ui-ux.md#motion): sheets slide up in 250 ms with the screen behind them kept still, dialogs and confirmations fade in 150 ms, view and tab changes use smart animate in 200 ms, theme changes cross-fade in 1.5 seconds, and other screens fade in 200 ms. Keyboard layers change at once.
 
 ## Foundations
 

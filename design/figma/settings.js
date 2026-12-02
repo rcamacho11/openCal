@@ -256,7 +256,7 @@ function sheetActions(s, ctx) {
 
 function overlay(name, baseName, s, ctx) {
   removeNode(name);
-  var base = figma.currentPage.findOne(function (n) { return n.name === baseName && n.parent === figma.currentPage; });
+  var base = findScreen(baseName);
   var f = base.clone();
   f.name = name;
   figma.currentPage.appendChild(f);
@@ -456,7 +456,7 @@ function displayFrame(name, ctx) {
 // ---------- run ----------
 
 await start();
-figma.currentPage.children.filter(function (n) { return n.name.indexOf('Settings /') === 0; }).forEach(function (n) { n.remove(); });
+removePrefix('Settings /');
 
 var PL = 'Settings / 1 people and calendars, light';
 var PD = 'Settings / 1 people and calendars, dark';
@@ -478,7 +478,7 @@ steps.forEach(function (s, i) {
   frames.push(l, d);
   outs.push([l, 'settings-' + s[0] + '-light.png'], [d, 'settings-' + s[0] + '-dark.png']);
 });
-place(frames, bottomOfOthers('Settings /'));
 var saved = await exportAll(outs);
+var layout = await organize();
 figma.viewport.scrollAndZoomIntoView(frames);
-return { page: PAGE, exported: saved };
+return { page: PAGE, exported: saved, layout: layout };

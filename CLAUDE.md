@@ -26,7 +26,7 @@ Always write the name as **openCal** in anything people read: UI, docs, Figma, d
 5. **Figma** is reached through the user's own Claude Script Runner bridge, not an MCP server:
    - bridge: `../figma-agent-bridge-master` on `127.0.0.1:3055`, Figma file `openCal`
    - check: `node ../figma-agent-bridge-master/run.js --status`
-   - run: `cd design/figma && node ../../../figma-agent-bridge-master/run.js <script>.js --out out --file openCal`
+   - run: `cd design/figma && node ../../../figma-agent-bridge-master/run.js lib.js <script>.js --out out --file openCal` (every script, `foundations.js` too, needs `lib.js` first)
    - The Figma plan allows one variable mode, so dark values live in the `openCal dark` collection.
    - Figma is for screens and UI only.
 6. **Diagrams** are draw.io XML (`mxfile`), never Figma or PlantUML. After editing, validate with `xmllint --noout`, then export with `drawio -x -f png -s 2 -p <page> -o docs/diagrams/export/page-<n>.png docs/diagrams/opencal.drawio`.
