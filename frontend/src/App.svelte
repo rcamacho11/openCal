@@ -1,6 +1,6 @@
 <script>
   // The shell every view sits inside: header, toolbar, polling of status and theme, the clock,
-  // the idle return to today, and the settings screen.
+  // the idle return to today, the settings screen, and the first run screen.
   import { onMount } from 'svelte';
   import Header from './components/Header.svelte';
   import Toolbar from './components/Toolbar.svelte';
@@ -8,6 +8,8 @@
   import DayView from './views/DayView.svelte';
   import MonthView from './views/MonthView.svelte';
   import WeekView from './views/WeekView.svelte';
+  import FirstRun from './views/FirstRun.svelte';
+  import AddShareLink from './settings/AddShareLink.svelte';
   import Settings from './settings/Settings.svelte';
   import {
     getAccounts,
@@ -46,7 +48,13 @@
   let theme = $state(null);
   let accounts = $state([]);
 
-  // 'calendar' or 'settings'. settingsTab and settingsPerson keep the settings screen's place.
+  // True once /api/sources has answered, so first run never flashes while it loads.
+  let sourcesKnown = $state(false);
+  // With no calendars at all, the wall shows first run instead of an empty week.
+  let firstRun = $derived(sourcesKnown && sources.length === 0);
+
+  // 'calendar', 'settings', or 'first-link' (adding a share link from first run).
+  // settingsTab and settingsPerson keep the settings screen's place.
   let screen = $state('calendar');
   let settingsTab = $state('people');
   let settingsPerson = $state(undefined);
@@ -135,6 +143,7 @@
       const [list, all] = await Promise.all([getPeople(), getSources()]);
       if (ask === peopleAsk) people = list;
       sources = all;
+      sourcesKnown = true;
     } catch {
       // The next poll tries again.
     }
@@ -184,6 +193,7 @@
     }
     // Which calendars failed. If this one call fails, keep what we knew.
     sources = await getSources();
+    sourcesKnown = true;
   }
 
   let themeKnown = false;
@@ -232,6 +242,17 @@
       onchanged={reload}
       onsavesettings={saveDisplay}
     />
+  {:else if screen === 'first-link'}
+    <AddShareLink
+      {people}
+      onclose={() => (screen = 'calendar')}
+      ondone={async () => {
+        screen = 'calendar';
+        await reload();
+      }}
+    />
+  {:else if firstRun}
+    <FirstRun {now} onsharelink={() => (screen = 'first-link')} />
   {:else}
     <Header
       {now}
