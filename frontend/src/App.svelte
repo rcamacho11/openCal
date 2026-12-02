@@ -13,9 +13,13 @@
   import WeekView from './views/WeekView.svelte';
   import FirstRun from './views/FirstRun.svelte';
   import AddShareLink from './settings/AddShareLink.svelte';
+  import ImportFile from './settings/ImportFile.svelte';
+  import ProtonSignIn from './settings/ProtonSignIn.svelte';
   import Settings from './settings/Settings.svelte';
+  import WifiSetup from './settings/WifiSetup.svelte';
   import {
     getAccounts,
+    getNetwork,
     getPeople,
     getSettings,
     getSources,
@@ -41,6 +45,7 @@
   import { monthTitle } from './lib/month.js';
   import { rangeTitle } from './lib/week.js';
   import { slidePane, viewStep } from './lib/viewSlide.js';
+  import { needsWifiSetup } from './lib/wifi.js';
 
   let now = $state(new Date());
   let online = $state(true);
@@ -58,8 +63,14 @@
   let sourcesKnown = $state(false);
   // With no calendars at all, the wall shows first run instead of an empty week.
   let firstRun = $derived(sourcesKnown && sources.length === 0);
+  // GET /api/network. On first run with no network, Connect to Wi-Fi comes before anything else,
+  // unless Skip for now was tapped.
+  let network = $state(null);
+  let wifiSkipped = $state(false);
+  let wifiFirst = $derived(needsWifiSetup({ network, sourcesKnown, sources, skipped: wifiSkipped }));
 
-  // 'calendar', 'settings', or 'first-link' (adding a share link from first run).
+  // 'calendar', 'settings', or a first run screen: 'first-link', 'first-signin', 'first-import'
+  // or 'first-wifi' (Connect to Wi-Fi after Skip for now).
   // settingsTab and settingsPerson keep the settings screen's place.
   let screen = $state('calendar');
   let settingsTab = $state('people');
@@ -204,6 +215,10 @@
     } catch {
       // The next poll tries again.
     }
+    // A sign-in may have reconnected an account, which takes its banner away.
+    getAccounts()
+      .then((list) => (accounts = list))
+      .catch(() => {});
   }
 
   // Sync now. Resolves true once the sync it woke has finished, false if it could not be
@@ -267,6 +282,16 @@
     sourcesKnown = true;
   }
 
+  async function checkNetwork() {
+    network = await getNetwork();
+  }
+
+  // A first run screen finished: back to the wall, which shows the new calendar.
+  async function firstDone() {
+    screen = 'calendar';
+    await reload();
+  }
+
   let themeKnown = false;
   async function checkTheme() {
     const answer = await getTheme();
@@ -286,12 +311,14 @@
     tick();
     const stopStatus = poll(checkStatus, STATUS_EVERY_MS);
     const stopTheme = poll(checkTheme, THEME_EVERY_MS);
+    const stopNetwork = poll(checkNetwork, STATUS_EVERY_MS);
     const stopIdle = watchIdle(window, backToToday);
     return () => {
       clearTimeout(clockTimer);
       stopIdle();
       stopStatus();
       stopTheme();
+      stopNetwork();
     };
   });
 </script>
@@ -307,6 +334,8 @@
       {settings}
       {theme}
       {now}
+      {network}
+      onnetwork={(next) => (network = next)}
       onback={() => (screen = 'calendar')}
       onsyncnow={syncAll}
       onchanged={reload}
@@ -321,8 +350,26 @@
         await reload();
       }}
     />
+  {:else if screen === 'first-signin'}
+    <ProtonSignIn {people} {sources} onback={() => (screen = 'calendar')} onclose={() => (screen = 'calendar')} ondone={firstDone} />
+  {:else if screen === 'first-import'}
+    <ImportFile {people} onback={() => (screen = 'calendar')} onclose={() => (screen = 'calendar')} ondone={firstDone} />
+  {:else if screen === 'first-wifi' || wifiFirst}
+    <WifiSetup
+      mode="setup"
+      {network}
+      onskip={() => ((wifiSkipped = true), (screen = 'calendar'))}
+      ondone={(next) => ((network = next), (screen = 'calendar'))}
+    />
   {:else if firstRun}
-    <FirstRun {now} onsharelink={() => (screen = 'first-link')} />
+    <FirstRun
+      {now}
+      {network}
+      onsharelink={() => (screen = 'first-link')}
+      onsignin={() => (screen = 'first-signin')}
+      onimport={() => (screen = 'first-import')}
+      onwifi={() => (screen = 'first-wifi')}
+    />
   {:else}
     <Header
       {now}

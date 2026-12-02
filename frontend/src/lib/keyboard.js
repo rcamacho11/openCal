@@ -11,22 +11,25 @@ const chars = (row) => row.split(' ').map((c) => ({ kind: 'char', label: c, text
 const layer = (label, to) => ({ kind: 'layer', label, to, wide: true });
 const SHIFT = { kind: 'shift', label: 'Shift', wide: true };
 const DELETE = { kind: 'delete', label: 'Delete', wide: true };
-const bottom = (left, action) => [
+const bottom = (left, action, email) => [
   left,
-  { kind: 'char', label: ',', text: ',' },
+  email ? { kind: 'char', label: '@', text: '@' } : { kind: 'char', label: ',', text: ',' },
   { kind: 'space', label: 'Space', text: ' ' },
   { kind: 'char', label: '.', text: '.' },
   { kind: 'action', label: action, wide: true }
 ];
 
-/** The four rows of a layer: 'letters', 'numbers' or 'symbols'. */
-export function keyRows(name, action = 'Done') {
+/**
+ * The four rows of a layer: 'letters', 'numbers' or 'symbols'. An email field gets @ where the
+ * comma is (Figma "Sign in / 3 password").
+ */
+export function keyRows(name, action = 'Done', { email = false } = {}) {
   if (name === 'numbers') {
     return [
       chars('1 2 3 4 5 6 7 8 9 0'),
       chars('- / : ; ( ) $ & @ "'),
       [layer('#+=', 'symbols'), ...chars('? ! ’ % + = *'), DELETE],
-      bottom(layer('ABC', 'letters'), action)
+      bottom(layer('ABC', 'letters'), action, email)
     ];
   }
   if (name === 'symbols') {
@@ -34,14 +37,14 @@ export function keyRows(name, action = 'Done') {
       chars('[ ] { } # ^ _ \\ | ~'),
       chars('< > € £ ¥ • ° … ¿ ¡'),
       [layer('123', 'numbers'), ...chars('§ © ® ™ ¢ ‘ “'), DELETE],
-      bottom(layer('ABC', 'letters'), action)
+      bottom(layer('ABC', 'letters'), action, email)
     ];
   }
   return [
     chars('q w e r t y u i o p'),
     chars('a s d f g h j k l'),
     [SHIFT, ...chars('z x c v b n m'), DELETE],
-    bottom(layer('123', 'numbers'), action)
+    bottom(layer('123', 'numbers'), action, email)
   ];
 }
 
@@ -97,6 +100,17 @@ export function press(field, key) {
   }
   return field;
 }
+
+/**
+ * The action key on the last field: Done, or the field's own word from `data-keyboard-action`
+ * ("Connect", "Sign in"), which submits its form.
+ */
+export function lastAction(el) {
+  return el?.dataset?.keyboardAction || 'Done';
+}
+
+/** An email field types @ on the bottom row. */
+export const isEmailField = (el) => (el?.getAttribute?.('type') || '').toLowerCase() === 'email' || el?.getAttribute?.('inputmode') === 'email';
 
 /** The typing field after `current` in the same form, or null when it is the last one. */
 export function nextField(fields, current) {

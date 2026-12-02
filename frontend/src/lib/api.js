@@ -38,13 +38,16 @@ async function failure(path, response) {
   return error;
 }
 
-/** POST, PATCH, PUT or DELETE with a JSON body. Returns the answer, or null for 204. */
-export async function send(method, path, body, fetcher = fetch) {
+/**
+ * POST, PATCH, PUT or DELETE with a JSON body. Returns the answer, or null for 204. Joining Wi-Fi
+ * and signing in to Proton take longer than other calls, so they pass a longer `timeout`.
+ */
+export async function send(method, path, body, fetcher = fetch, timeout = TIMEOUT_MS) {
   const response = await fetcher(path, {
     method,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS)
+    signal: AbortSignal.timeout(timeout)
   });
   if (!response.ok) throw await failure(path, response);
   return response.status === 204 ? null : response.json();
@@ -81,6 +84,63 @@ export const syncNow = (fetcher) => send('POST', '/api/sync', {}, fetcher);
 
 /** Replace the settings. Send them all, since PUT replaces. */
 export const saveSettings = (settings, fetcher) => send('PUT', '/api/settings', settings, fetcher);
+
+// ---------- device: Wi-Fi and USB sticks (docs/api.md, Device)
+
+// nmcli waits up to 40 seconds for a network, and Proton's sign-in can be slow too.
+const SLOW_MS = 60_000;
+
+/** `{wifi, connected, network, internet, clock_synced}`. */
+export const getNetwork = (fetcher) => getJSON('/api/network', fetcher);
+
+/** Networks nearby, the one in use first: `[{ssid, bars, secure, connected}]`. */
+export const getWifiNetworks = (fetcher) => getJSON('/api/wifi/networks', fetcher);
+
+/** Join a network. The password is sent once and never comes back. */
+export const connectWifi = (ssid, password, hidden = false, fetcher) =>
+  send('POST', '/api/wifi/connect', { ssid, password: password || null, hidden }, fetcher, SLOW_MS);
+
+/** Forget the network in use. */
+export const forgetWifi = (fetcher) => send('DELETE', '/api/wifi', undefined, fetcher);
+
+/** `{plugged_in, files: [{id, name, size, modified, too_big}]}`. */
+export const getUsbFiles = (fetcher) => getJSON('/api/usb/files', fetcher);
+
+/** `{name, events, first, last}` for one file, or an error with the server's words. */
+export async function getUsbFile(id, fetcher = fetch) {
+  const path = `/api/usb/files/${encodeURIComponent(id)}`;
+  const response = await fetcher(path, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!response.ok) throw await failure(path, response);
+  return response.json();
+}
+
+/** Copy a file from the stick into a new calendar: `{file_id, name, person_id}`. */
+export const importUsbFile = (body, fetcher) => send('POST', '/api/sources/import/usb', body, fetcher, SLOW_MS);
+
+// ---------- Proton sign-in (docs/api.md, Admin)
+
+/** Start a sign-in. Answers `{state, attempt_id, account_id, verify_url}`. */
+export const protonConnect = (username, password, fetcher) =>
+  send('POST', '/api/accounts/proton/connect', { username, password }, fetcher, SLOW_MS);
+
+/** Send the 2FA code for a pending sign-in. */
+export const protonTwoFactor = (attemptId, code, fetcher) =>
+  send('POST', `/api/accounts/proton/connect/${encodeURIComponent(attemptId)}/2fa`, { code }, fetcher, SLOW_MS);
+
+/** Say the human check is done, so the backend signs in again. */
+export const protonVerified = (attemptId, fetcher) =>
+  send('POST', `/api/accounts/proton/connect/${encodeURIComponent(attemptId)}/verify`, {}, fetcher, SLOW_MS);
+
+/** The calendars a signed in account can see: `[{id, name, color}]`. */
+export async function getAccountCalendars(accountId, fetcher = fetch) {
+  const path = `/api/accounts/${encodeURIComponent(accountId)}/calendars`;
+  const response = await fetcher(path, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SLOW_MS) });
+  if (!response.ok) throw await failure(path, response);
+  return response.json();
+}
+
+/** Add one Proton calendar: `{account_id, calendar_id, person_id, name}`. */
+export const addProtonCalendar = (body, fetcher) => send('POST', '/api/sources', body, fetcher, SLOW_MS);
 
 // "2026-11-29T08:00:00Z": the UTC time of a local midnight, without milliseconds.
 const utc = (date) => date.toISOString().replace(/\.\d{3}Z$/, 'Z');

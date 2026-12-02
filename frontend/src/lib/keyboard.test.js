@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTypingField, keyLabel, keyRows, nextField, press, startLayer, startShift } from './keyboard.js';
+import { isEmailField, isTypingField, keyLabel, keyRows, lastAction, nextField, press, startLayer, startShift } from './keyboard.js';
 
 const key = (rows, label) => rows.flat().find((k) => k.label === label);
 const letters = keyRows('letters');
@@ -104,5 +104,16 @@ describe('fields', () => {
     expect(nextField(['name', 'link'], 'name')).toBe('link');
     expect(nextField(['name', 'link'], 'link')).toBe(null);
     expect(nextField([], 'name')).toBe(null);
+  });
+});
+
+describe('words on the action key', () => {
+  it('uses the field word on the last field, and @ for email', () => {
+    expect(lastAction({ dataset: { keyboardAction: 'Connect' } })).toBe('Connect');
+    expect(lastAction({ dataset: {} })).toBe('Done');
+    expect(keyRows('letters', 'Next', { email: true })[3].map((k) => k.label)).toEqual(['123', '@', 'Space', '.', 'Next']);
+    expect(keyRows('numbers', 'Done', { email: true })[3][1].label).toBe('@');
+    expect(isEmailField({ getAttribute: (name) => (name === 'type' ? 'email' : null) })).toBe(true);
+    expect(isEmailField({ getAttribute: () => null })).toBe(false);
   });
 });
