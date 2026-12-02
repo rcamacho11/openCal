@@ -3,8 +3,7 @@
   // added. The link is sent once and never shown again: the field is cleared as soon as it is
   // saved, and the API never sends it back (docs/security.md). Saving starts a sync, so the new
   // calendar's events show up on their own.
-  // The on-screen keyboard (step 21a) will sit under the fields. Until then the device's own
-  // keyboard is used.
+  // openCal's keyboard comes up under the fields, and Next moves from the name to the link.
   import { untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import PersonPicker from './PersonPicker.svelte';

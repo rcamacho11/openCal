@@ -41,11 +41,12 @@
   .sheet {
     position: fixed;
     z-index: 11;
-    bottom: 0;
+    /* Sits on top of the keyboard while a field in it is being typed in. */
+    bottom: var(--keyboard-height, 0px);
     left: 50%;
     translate: -50% 0;
     width: min(720px, 100vw);
-    max-height: 94vh;
+    max-height: calc(94vh - var(--keyboard-height, 0px));
     display: flex;
     flex-direction: column;
     padding: 24px 32px 28px;
