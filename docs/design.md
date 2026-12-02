@@ -5,7 +5,7 @@ For exact hex codes, type sizes, icon rules, component states and interaction, s
 ## Source of truth
 
 - **Figma file:** `openCal`. Page `openCal / Foundations` holds the foundations and page `openCal / Screens` holds the screens.
-- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `month.js`, `splash.js` for start up and first run, `signin.js` for Proton sign-in), run through the Claude Script Runner (see `CLAUDE.md`). The newer screen scripts share helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
+- **Built by:** `design/figma/foundations.js` for the foundations and one script per screen (`week.js`, `day.js`, `month.js`, `details.js` for the event details sheet, `splash.js` for start up and first run, `signin.js` for Proton sign-in), run through the Claude Script Runner (see `CLAUDE.md`). The newer screen scripts share helpers in `lib.js`, which goes first: `run.js lib.js day.js --out out --file openCal`. Re-running a script rebuilds what it made. Screen scripts reuse the foundations' variables and components, so run `foundations.js` first. Edit the script rather than editing by hand, so the two stay in sync.
 - **Exports:** `design/figma/out/*.png`.
 
 ## Foundations
@@ -17,7 +17,7 @@ For exact hex codes, type sizes, icon rules, component states and interaction, s
 | Person colors | Variables `person/<color>` and `person/<color>-tint` |
 | Type | Nunito: Clock 56, Title 30, Heading 20, Day number 22, Event 16 Bold, Body 16, Label 13 Bold, weekday label 13 ExtraBold |
 | Shape | Corner radii 8, 12, 14, 20 and pill. Spacing 4, 8, 12, 16, 24, 32. Touch targets at least 48 px. |
-| Icons | 24 components `Icon / <name>`, a 24 px grid with a 1.75 stroke |
+| Icons | 27 components `Icon / <name>`, a 24 px grid with a 1.75 stroke |
 | Design rules | Board `Design rules`: the principles, design first, and the overused patterns to use sparingly (see [ui-ux.md](ui-ux.md)) |
 | Symbols | Person bubble (shown and hidden), event card (and past), all-day pill, more chip, day headers, view and theme switches with the selected shadow, buttons (pressed and disabled), icon button, sync status (synced, syncing, late, offline, error), now line, source chips |
 
@@ -39,7 +39,7 @@ Friendly and rounded, readable from across the room, with one color per person. 
 - [x] Week view, with the header in every sync state
 - [x] Day by person
 - [x] Month view
-- [ ] Event details, with Edit and Delete for writable calendars
+- [x] Event details, with Edit and Delete for writable calendars
 - [ ] Event editor and on-screen keyboard
 - [x] Choose a service: Proton, Google, Outlook, iCloud (only Proton is built in version 1, the rest show "Coming later")
 - [x] Proton sign-in: password, 2FA code, human check in a window on the device (phone as fallback), pick calendars
