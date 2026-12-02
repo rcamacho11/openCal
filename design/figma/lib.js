@@ -52,7 +52,8 @@ async function loadComponents() {
   var icons = ['back', 'forward', 'settings', 'auto theme', 'close', 'done', 'private', 'share link',
     'list', 'sync', 'problem', 'add person', 'time', 'place', 'edit', 'remove', 'repeat', 'notes', 'today', 'add'];
   var want = icons.map(function (i) { return 'Icon / ' + i; }).concat(
-    ['Person bubble', 'More chip', 'View switch', 'Logo / App icon', 'Logo / Wordmark']);
+    ['Person bubble', 'More chip', 'View switch', 'Logo / App icon', 'Logo / Wordmark',
+      'Day header', 'Day header / today']);
   var found = figma.root.findAll(function (n) { return n.type === 'COMPONENT' && want.indexOf(n.name) >= 0; });
   found.forEach(function (c) { COMP[c.name] = c; });
   var missing = want.filter(function (n) { return !COMP[n]; });
@@ -311,8 +312,23 @@ function toolbar(parent, title, ctx) {
   return t;
 }
 
+// Top-level frames on the page, whether loose or already moved into a section by organize().
+function screenFrames() {
+  var list = [];
+  figma.currentPage.children.forEach(function (n) {
+    if (n.type === 'SECTION') n.children.forEach(function (c) { list.push(c); });
+    else list.push(n);
+  });
+  return list;
+}
+function findScreen(name) {
+  return screenFrames().filter(function (n) { return n.name === name; })[0] || null;
+}
 function removeNode(name) {
-  figma.currentPage.children.filter(function (n) { return n.name === name; }).forEach(function (n) { n.remove(); });
+  screenFrames().filter(function (n) { return n.name === name; }).forEach(function (n) { n.remove(); });
+}
+function removePrefix(prefix) {
+  screenFrames().filter(function (n) { return n.name.indexOf(prefix) === 0; }).forEach(function (n) { n.remove(); });
 }
 
 function setMode(node, ctx) {
@@ -331,27 +347,6 @@ function screen(name, ctx, gap) {
   return f;
 }
 
-// Lays frames out in rows of two (light left, dark right), below anything already at `top`.
-function place(frames, top) {
-  var y = top;
-  for (var i = 0; i < frames.length; i += 2) {
-    frames[i].x = 0; frames[i].y = y;
-    var hgt = frames[i].height;
-    if (frames[i + 1]) { frames[i + 1].x = W + GAP; frames[i + 1].y = y; hgt = Math.max(hgt, frames[i + 1].height); }
-    y += hgt + GAP;
-  }
-  return y;
-}
-
-// The lowest point used on the page by frames whose names don't start with `prefix`.
-function bottomOfOthers(prefix) {
-  var y = 0;
-  figma.currentPage.children.forEach(function (n) {
-    if (n.name.indexOf(prefix) !== 0) y = Math.max(y, n.y + n.height + GAP);
-  });
-  return y;
-}
-
 async function exportAll(list) {
   var saved = [];
   for (var i = 0; i < list.length; i++) {
@@ -366,4 +361,377 @@ async function start() {
   await h.page(PAGE);
   await loadVariables();
   await loadComponents();
+}
+
+// ---------- page layout and prototype ----------
+//
+// Every screen script ends with `await organize()`, and `organize.js` runs it on its own. It puts
+// each frame in the section for its flow, in the order a person moves through them (light left,
+// dark right), then wipes and rebuilds every prototype link. Scripts delete and rebuild their
+// frames, which gives them new ids, so the links are always rebuilt from the tables below.
+//
+// Frame names follow one pattern: "<Flow> / <n> <what>, <light|dark>".
+
+var SCREENS_PAGE = 'openCal / Screens';
+var FOUNDATIONS_PAGE = 'openCal / Foundations';
+
+// Section name, then the frame name prefixes it holds, in order.
+var SECTIONS = [
+  ['1 Start up', ['Start /']],
+  ['2 Main views', ['Main view /']],
+  ['3 Event details and editor', ['Event details /', 'Event editor /']],
+  ['4 Settings', ['Settings /']],
+  ['5 Sign in', ['Sign in /']],
+  ['6 Import', ['Import /']],
+  ['7 Offline and errors', ['States /']]
+];
+var SECTION_PAD = 120;
+var SECTION_TOP = 200;
+var SECTION_GAP = 400;
+
+// Motion follows docs/ui-ux.md. null means an instant change.
+var MOTION = {
+  view: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.2 },
+  state: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.2 },
+  sheet: { type: 'MOVE_IN', direction: 'TOP', matchLayers: true, easing: { type: 'EASE_OUT' }, duration: 0.25 },
+  dialog: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.15 },
+  page: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.2 },
+  theme: { type: 'DISSOLVE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 1.5 },
+  none: null
+};
+
+var S_SPLASH = 'Start / 1 splash', S_FIRST = 'Start / 2 first run';
+var M_WEEK = 'Main view / 1 week', M_DAY = 'Main view / 2 day', M_BUSY = 'Main view / 3 busy day', M_MONTH = 'Main view / 4 month';
+var D_EDIT = 'Event details / 1 editable', D_READ = 'Event details / 2 read only';
+var E_NEW = 'Event editor / 1 new', E_EDIT = 'Event editor / 2 edit', E_TIME = 'Event editor / 3 pick time',
+  E_NUM = 'Event editor / 4 place numbers', E_REPEAT = 'Event editor / 5 save repeating',
+  E_DELETE = 'Event editor / 6 delete confirm', E_FAILED = 'Event editor / 7 save failed';
+var SET_PEOPLE = 'Settings / 1 people and calendars', SET_PROTON = 'Settings / 2 calendar proton',
+  SET_LINK = 'Settings / 3 calendar share link', SET_PERSON = 'Settings / 4 edit person',
+  SET_ADD_LINK = 'Settings / 5 add share link', SET_DISPLAY = 'Settings / 6 display', SET_RECONNECT = 'Settings / 7 reconnect needed';
+var SI = ['', 'Sign in / 1 choose service', 'Sign in / 2 choose service v1', 'Sign in / 3 password', 'Sign in / 4 wrong password',
+  'Sign in / 5 2fa', 'Sign in / 6 human check', 'Sign in / 7 human check phone', 'Sign in / 8 signing in',
+  'Sign in / 9 pick calendars', 'Sign in / 10 google', 'Sign in / 11 google page', 'Sign in / 12 outlook', 'Sign in / 13 icloud'];
+var IM = ['', 'Import / 1 plug in', 'Import / 2 pick file', 'Import / 3 name', 'Import / 4 cant read'];
+var X_OFFLINE = 'States / 1 offline', X_ERROR = 'States / 2 calendar error';
+
+// Where the prototype starts. Each name is a flow in Figma's prototype panel.
+// Offline and calendar errors come from the network, not a tap, so they start flows of their own.
+var FLOWS = [['openCal', S_SPLASH + ', light'], ['openCal, dark', S_SPLASH + ', dark'],
+  ['Offline', X_OFFLINE + ', light'], ['Calendar error', X_ERROR + ', light'], ['Sign in for later', SI[1] + ', light'], ['Sign in for later, dark', SI[1] + ', dark']];
+
+// Boards that show pieces side by side. They are laid out with their flow but are not screens.
+var BOARDS = ['Main view / 5 sync states', 'Event editor / 8 keyboard', 'States / 3 problem words'];
+
+// [screens, layer path, target, motion, trigger]
+// - screens: one frame name or a list, without ", light" or ", dark". Links are made in both themes.
+// - layer path: layer names from the frame down, joined by " > ". Empty means the frame itself.
+//   A function instead gets the frame and returns the layers.
+// - target: a frame name, 'BACK', 'THEME' (the same screen in the other theme), 'LIGHT' or 'DARK'.
+// - trigger: a number of seconds to wait instead of a tap.
+var MAIN_SCREENS = [M_WEEK, M_DAY, M_BUSY, M_MONTH, X_OFFLINE, X_ERROR];
+var WEEK_SCREENS = [M_WEEK, X_OFFLINE, X_ERROR];
+var CARD_SCREENS = [M_WEEK, M_DAY, M_BUSY, X_OFFLINE, X_ERROR];
+var SHEETS = [SET_PROTON, SET_LINK, SET_PERSON];
+var TOP_BAR = [SET_ADD_LINK].concat(SI.slice(1).filter(function (n) { return n !== SI[6] && n !== SI[11]; }), IM.slice(1));
+var CALENDAR_ROWS = [SET_PEOPLE, SET_RECONNECT];
+
+var LINKS = [
+  // Start up
+  [S_SPLASH, '', S_FIRST, 'page', 1.5],
+  [S_FIRST, 'Sign in to your calendar', SI[2], 'page'],
+  [S_FIRST, 'Paste a share link', SET_ADD_LINK, 'page'],
+  [S_FIRST, 'Import a calendar file', IM[1], 'page'],
+
+  // Header on every main screen
+  [MAIN_SCREENS, 'View switch > Day', M_DAY, 'view'],
+  [MAIN_SCREENS, 'View switch > Week', M_WEEK, 'view'],
+  [MAIN_SCREENS, 'View switch > Month', M_MONTH, 'view'],
+  [MAIN_SCREENS, 'View, theme, settings > Theme', 'THEME', 'theme'],
+  [MAIN_SCREENS, 'View, theme, settings > Settings', SET_PEOPLE, 'page'],
+  [X_ERROR, 'Date and sync (opens settings)', SET_RECONNECT, 'page'],
+
+  // Week, day and month. Tapping an event opens its sheet; Swim lesson is on a read-only calendar.
+  [CARD_SCREENS, function (f) { return eventCards(f).filter(function (c) { return c.name !== 'Swim lesson'; }); }, D_EDIT, 'sheet'],
+  [CARD_SCREENS, function (f) { return eventCards(f).filter(function (c) { return c.name === 'Swim lesson'; }); }, D_READ, 'sheet'],
+  [WEEK_SCREENS, 'WED 2 > More chip', M_BUSY, 'view'],
+  [WEEK_SCREENS, 'SAT 5', E_NEW, 'sheet'],
+  [M_MONTH, 'Dec 1 > More chip', M_DAY, 'view'],
+  [M_MONTH, 'Dec 2 > More chip', M_BUSY, 'view'],
+  [M_MONTH, 'Nov 29', M_WEEK, 'view'], [M_MONTH, 'Nov 30', M_WEEK, 'view'], [M_MONTH, 'Dec 1', M_WEEK, 'view'],
+  [M_MONTH, 'Dec 2', M_WEEK, 'view'], [M_MONTH, 'Dec 3', M_WEEK, 'view'], [M_MONTH, 'Dec 4', M_WEEK, 'view'],
+  [M_MONTH, 'Dec 5', M_WEEK, 'view'],
+
+  // Event details
+  [[D_EDIT, D_READ], 'Event details sheet > Close', 'BACK'],
+  [[D_EDIT, D_READ], 'Dim (tap to close)', 'BACK'],
+  [D_EDIT, 'Button: Edit', E_EDIT, 'sheet'],
+  [D_EDIT, 'Button: Delete', E_DELETE, 'dialog'],
+
+  // Event editor
+  [[E_NEW, E_EDIT], 'Close without saving', 'BACK'],
+  [[E_TIME, E_NUM, E_FAILED], 'Close without saving', M_WEEK, 'page'],
+  [E_NEW, 'Top bar > Button: Save', M_WEEK, 'page'],
+  [E_EDIT, 'Top bar > Button: Save', E_REPEAT, 'dialog'],
+  [E_FAILED, 'Top bar > Button: Save', M_WEEK, 'page'],
+  [[E_NEW, E_EDIT], 'Starts > time', E_TIME, 'dialog'],
+  [E_TIME, 'Time picker > Done', 'BACK'],
+  [E_NEW, 'Keyboard: letters > 123', E_NUM, 'none'],
+  [E_NUM, 'Keyboard: numbers > ABC', 'BACK'],
+  [E_REPEAT, 'Save a repeating event > Button: Save', E_FAILED, 'dialog'],
+  [E_REPEAT, 'Save a repeating event > Button: Cancel', 'BACK'],
+  [E_DELETE, 'Delete confirm > Button: Delete', M_WEEK, 'dialog'],
+  [E_DELETE, 'Delete confirm > Button: Cancel', 'BACK'],
+  [E_DELETE, 'Dim (tap to cancel)', 'BACK'],
+
+  // Settings
+  [[SET_PEOPLE, SET_DISPLAY, SET_RECONNECT], 'Back to the calendar', M_WEEK, 'page'],
+  [[SET_PEOPLE, SET_RECONNECT], 'Switch > Display', SET_DISPLAY, 'view'],
+  [SET_DISPLAY, 'Switch > People and calendars', SET_PEOPLE, 'view'],
+  [SET_DISPLAY, 'Theme > Switch > Light', 'LIGHT', 'theme'],
+  [SET_DISPLAY, 'Theme > Switch > Dark', 'DARK', 'theme'],
+  [CALENDAR_ROWS, 'Calendars > Alex', SET_PROTON, 'sheet'],
+  [CALENDAR_ROWS, 'Calendars > Work', SET_PROTON, 'sheet'],
+  [CALENDAR_ROWS, 'Calendars > Soccer club', SET_LINK, 'sheet'],
+  [CALENDAR_ROWS, 'Button: Edit person', SET_PERSON, 'sheet'],
+  [CALENDAR_ROWS, 'Button: Add calendar', SI[2], 'page'],
+  [SET_RECONNECT, 'Button: Reconnect', SI[3], 'page'],
+  [SHEETS, 'Sheet > Close', 'BACK'],
+  [SHEETS, 'Dim (tap to close)', 'BACK'],
+  [SET_LINK, 'Button: Replace link', SET_ADD_LINK, 'page'],
+  [SET_ADD_LINK, 'Button: Add calendar', SET_PEOPLE, 'page'],
+
+  // Sign in. "Back" and "Close" in the top bar step back.
+  [TOP_BAR, 'Top bar > Back', 'BACK'],
+  [TOP_BAR, 'Top bar > Close', 'BACK'],
+  [[SI[6], SI[11]], 'Window bar > Close', 'BACK'],
+  [SI[1], 'Services > Proton', SI[3], 'page'],
+  [SI[1], 'Services > Google', SI[10], 'page'],
+  [SI[1], 'Services > Outlook', SI[12], 'page'],
+  [SI[1], 'Services > iCloud', SI[13], 'page'],
+  [SI[2], 'Services > Proton', SI[3], 'page'],
+  [SI[3], 'Button: Sign in', SI[4], 'state'],
+  [SI[4], 'Button: Sign in', SI[5], 'page'],
+  [SI[5], 'Button: Continue', SI[6], 'page'],
+  [SI[6], 'Button: Done', SI[8], 'page'],
+  [SI[6], 'Button: Use my phone', SI[7], 'page'],
+  [SI[7], 'Button: Done', SI[8], 'page'],
+  [SI[7], 'Button: Solve it here', SI[6], 'page'],
+  [SI[8], '', SI[9], 'state', 2],
+  [SI[9], 'Button: Add 4 calendars', M_WEEK, 'page'],
+  [SI[10], 'Button: Continue to Google', SI[11], 'page'],
+  [[SI[10], SI[12]], 'Button: Cancel', 'BACK'],
+  [SI[13], 'Button: Sign in', SI[8], 'page'],
+
+  // Import. Plugging the stick in is shown by a short wait.
+  [IM[1], '', IM[2], 'state', 2],
+  [[IM[2], IM[4]], 'family-calendar.ics', IM[3], 'page'],
+  [IM[2], 'old-work-calendar.ics', IM[4], 'state'],
+  [IM[3], 'Button: Import calendar', M_WEEK, 'page']
+];
+
+function themeOf(name) { return /, dark$/.test(name) ? 'dark' : (/, light$/.test(name) ? 'light' : null); }
+function baseOf(name) { return name.replace(/, (light|dark)$/, ''); }
+function numberOf(name) { var m = /\/ (\d+)/.exec(name); return m ? Number(m[1]) : 0; }
+
+function findPath(frame, path) {
+  if (!path) return frame;
+  var node = frame;
+  var steps = path.split(' > ');
+  for (var i = 0; i < steps.length && node; i++) {
+    var step = steps[i];
+    node = node.findOne(function (n) { return n.name === step; });
+  }
+  return node;
+}
+
+// Every event card on a week or day screen. The read-only one opens the read-only sheet.
+function eventCards(frame) {
+  return frame.findAll(function (n) {
+    return n.type === 'FRAME' && n.children && n.children.some(function (c) { return c.name === 'Title' || c.name === 'Content'; }) &&
+      n.name !== 'Event details sheet';
+  });
+}
+
+function getSection(name) {
+  var s = figma.currentPage.children.filter(function (n) { return n.type === 'SECTION' && n.name === name; })[0];
+  if (!s) { s = figma.createSection(); s.name = name; figma.currentPage.appendChild(s); }
+  return s;
+}
+
+function layoutScreens() {
+  var frames = screenFrames().filter(function (n) { return n.type === 'FRAME'; });
+  var used = {};
+  var x = 0;
+  SECTIONS.forEach(function (spec) {
+    var mine = frames.filter(function (f) {
+      return spec[1].some(function (p) { return f.name.indexOf(p) === 0; });
+    });
+    if (!mine.length) return;
+    mine.sort(function (a, b) {
+      var pa = spec[1].filter(function (p) { return a.name.indexOf(p) === 0; })[0];
+      var pb = spec[1].filter(function (p) { return b.name.indexOf(p) === 0; })[0];
+      return (spec[1].indexOf(pa) - spec[1].indexOf(pb)) || (numberOf(a.name) - numberOf(b.name)) ||
+        (themeOf(a.name) === 'dark') - (themeOf(b.name) === 'dark');
+    });
+    var section = getSection(spec[0]);
+    var rows = [];
+    mine.forEach(function (f) {
+      used[f.id] = true;
+      var row = rows.filter(function (r) { return r.base === baseOf(f.name); })[0];
+      if (!row) { row = { base: baseOf(f.name), light: null, dark: null }; rows.push(row); }
+      row[themeOf(f.name) === 'dark' ? 'dark' : 'light'] = f;
+    });
+    var y = SECTION_TOP;
+    rows.forEach(function (r) {
+      var tallest = 0;
+      [r.light, r.dark].forEach(function (f, i) {
+        if (!f) return;
+        section.appendChild(f);
+        f.x = SECTION_PAD + i * (W + GAP);
+        f.y = y;
+        tallest = Math.max(tallest, f.height);
+      });
+      y += tallest + GAP;
+    });
+    section.x = x;
+    section.y = 0;
+    section.resizeWithoutConstraints(SECTION_PAD * 2 + W * 2 + GAP, y - GAP + SECTION_PAD);
+    x += section.width + SECTION_GAP;
+  });
+  // Sections that are no longer in the table, once emptied, go away.
+  figma.currentPage.children.forEach(function (n) {
+    if (n.type === 'SECTION' && !n.children.length) n.remove();
+  });
+  return frames.filter(function (f) { return !used[f.id]; }).map(function (f) { return f.name; });
+}
+
+async function linkPrototype() {
+  var frames = screenFrames().filter(function (n) { return n.type === 'FRAME'; });
+  var byName = {};
+  frames.forEach(function (f) { byName[f.name] = f; });
+  var problems = [];
+
+  // Start clean: scripts clone screens, and a clone keeps the links of what it was cloned from.
+  for (var i = 0; i < frames.length; i++) {
+    var linked = frames[i].findAll(function (n) { return n.reactions && n.reactions.length; });
+    if (frames[i].reactions && frames[i].reactions.length) linked.push(frames[i]);
+    for (var j = 0; j < linked.length; j++) await linked[j].setReactionsAsync([]);
+  }
+
+  var all = LINKS;
+
+  var count = 0;
+  for (var k = 0; k < all.length; k++) {
+    var link = all[k];
+    var screens = typeof link[0] === 'string' ? [link[0]] : link[0];
+    for (var s = 0; s < screens.length; s++) {
+      var themes = ['light', 'dark'];
+      for (var t = 0; t < themes.length; t++) {
+        var theme = themes[t];
+        var from = byName[screens[s] + ', ' + theme];
+        if (!from) { problems.push('No frame ' + screens[s] + ', ' + theme); continue; }
+        var nodes = typeof link[1] === 'function' ? link[1](from) : [findPath(from, link[1])].filter(function (n) { return n; });
+        if (!nodes.length && typeof link[1] === 'function') continue;
+        if (!nodes.length) { problems.push('No layer "' + link[1] + '" in ' + from.name); continue; }
+        var action;
+        if (link[2] === 'BACK') action = { type: 'BACK' };
+        else {
+          var toName = link[2] === 'THEME' ? screens[s] + ', ' + (theme === 'light' ? 'dark' : 'light')
+            : link[2] === 'LIGHT' ? screens[s] + ', light'
+            : link[2] === 'DARK' ? screens[s] + ', dark'
+            : link[2] + ', ' + theme;
+          if (toName === from.name) continue;
+          var to = byName[toName];
+          if (!to) { problems.push('No frame ' + toName + ' for ' + from.name); continue; }
+          action = { type: 'NODE', destinationId: to.id, navigation: 'NAVIGATE', transition: MOTION[link[3] || 'page'], resetScrollPosition: true };
+        }
+        var trigger = typeof link[4] === 'number' ? { type: 'AFTER_TIMEOUT', timeout: link[4] } : { type: 'ON_CLICK' };
+        for (var n = 0; n < nodes.length; n++) {
+          var existing = (nodes[n].reactions || []).filter(function (r) { return r.trigger.type !== trigger.type; });
+          await nodes[n].setReactionsAsync(existing.concat([{ trigger: trigger, actions: [action] }]));
+          count++;
+        }
+      }
+    }
+  }
+
+  figma.currentPage.flowStartingPoints = FLOWS.filter(function (f) { return byName[f[1]]; })
+    .map(function (f) { return { nodeId: byName[f[1]].id, name: f[0] }; });
+
+  return { links: count, problems: problems, unreachable: unreachable(byName, all) };
+}
+
+// Screens that no flow reaches by tapping. Boards are left out.
+function unreachable(byName, links) {
+  var seen = {};
+  var queue = FLOWS.map(function (f) { return f[1]; });
+  while (queue.length) {
+    var name = queue.shift();
+    if (seen[name] || !byName[name]) continue;
+    seen[name] = true;
+    var base = baseOf(name);
+    var theme = themeOf(name);
+    links.forEach(function (l) {
+      var screens = typeof l[0] === 'string' ? [l[0]] : l[0];
+      if (screens.indexOf(base) < 0 || l[2] === 'BACK') return;
+      var next = l[2] === 'THEME' ? base + ', ' + (theme === 'light' ? 'dark' : 'light')
+        : l[2] === 'LIGHT' ? base + ', light' : l[2] === 'DARK' ? base + ', dark' : l[2] + ', ' + theme;
+      queue.push(next);
+    });
+  }
+  return Object.keys(byName).filter(function (n) { return !seen[n] && themeOf(n) && BOARDS.indexOf(baseOf(n)) < 0; });
+}
+
+// Moves the foundations boards into labelled sections, top to bottom. Nothing is rebuilt, so
+// the components and every instance of them stay as they are.
+var FOUNDATION_SECTIONS = [
+  ['Logo', ['Light logo', 'Dark logo']],
+  ['Color', ['Theme colors', 'Person colors']],
+  ['Type and shape', ['Type and shape']],
+  ['Icons', ['Light icons', 'Dark icons']],
+  ['Symbols', ['Light symbols', 'Dark symbols']],
+  ['Design rules', ['Design rules']],
+  ['Component masters', ['Component masters']]
+];
+var BOARD_GAP = 120;
+
+function layoutFoundations() {
+  var boards = screenFrames();
+  // An empty frame named "Frame" is a leftover from an old run.
+  boards.filter(function (n) { return n.type === 'FRAME' && n.name === 'Frame' && !n.children.length; }).forEach(function (n) { n.remove(); });
+  var y = 0;
+  FOUNDATION_SECTIONS.forEach(function (spec) {
+    var mine = spec[1].map(function (name) { return findScreen(name); }).filter(function (n) { return n; });
+    if (!mine.length) return;
+    var section = getSection(spec[0]);
+    var x = SECTION_PAD;
+    var tallest = 0;
+    mine.forEach(function (b) {
+      section.appendChild(b);
+      b.x = x;
+      b.y = SECTION_TOP;
+      x += b.width + BOARD_GAP;
+      tallest = Math.max(tallest, b.height);
+    });
+    section.x = 0;
+    section.y = y;
+    section.resizeWithoutConstraints(x - BOARD_GAP + SECTION_PAD, SECTION_TOP + tallest + SECTION_PAD);
+    y += section.height + SECTION_GAP / 2;
+  });
+  figma.currentPage.children.forEach(function (n) {
+    if (n.type === 'SECTION' && !n.children.length) n.remove();
+  });
+}
+
+// Lays out both pages and rebuilds the prototype. Returns what could not be placed or linked.
+async function organize() {
+  var back = figma.currentPage;
+  await h.page(FOUNDATIONS_PAGE);
+  layoutFoundations();
+  await h.page(SCREENS_PAGE);
+  var loose = layoutScreens();
+  var proto = await linkPrototype();
+  if (back !== figma.currentPage) await figma.setCurrentPageAsync(back);
+  return { unplaced: loose, links: proto.links, problems: proto.problems, unreachable: proto.unreachable };
 }
