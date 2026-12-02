@@ -15,8 +15,9 @@ frontend/
     lib/api.js          # fetch wrappers for docs/api.md, and polling
     lib/clock.js        # header clock and date
     lib/dates.js        # week start, ranges, which events fall on which day
+    lib/day.js          # day view: title, columns, hours, side by side events, the later chip
     lib/people.js       # bubble letter and color, and the events left once people are hidden
-    lib/swipe.js        # swipe left or right to move a week
+    lib/swipe.js        # swipe left or right to move a day or a week
     lib/syncStatus.js   # the dot color and words for the sync status
     lib/theme.js        # applies light or dark from /api/theme
     lib/tokens.css      # CSS variables, generated from the Figma tokens
@@ -28,6 +29,7 @@ frontend/
     components/Header.svelte      # clock, date, sync status, view switch, theme and settings buttons
     components/Toolbar.svelte     # back, Today, forward and the range title
     components/DayColumn.svelte   # one day of the week view
+    components/DayEvent.svelte    # a timed event on the day grid, sized by its length
     components/Icon.svelte        # the Figma icons as inline SVG
     components/PeopleBar.svelte   # one bubble per person, tap to show or hide their events
     components/EventCard.svelte
@@ -50,6 +52,8 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 - **Sync status.** Offline wins over everything, then "Syncing…", then a calendar that could not be reached ("Could not reach Soccer club", or "Could not reach 2 calendars"), then a late sync, then "Synced 2 min ago". A sync is late after three missed checks, and never sooner than 15 minutes.
 - **Ranges.** Week view asks for 7 days, and month view for the 6-week grid. The server limits a request to 62 days.
 - **Week view.** Each day shows all-day pills first, then event cards by start time. A card shows its start time, or "Until 1:00 AM" on the day after an event that crossed midnight, or "All day" on a middle day of a long one. Cards on today that have ended show at 60%. What doesn't fit becomes "+N more". The arrows and a swipe move a week, and "Today" jumps back. The week starts on the day in `week_start` from `/api/settings`.
+- **View switch.** Day and Week switch the view and keep the day on screen. Month is greyed out until the month view is built. Tapping "+N more" in the week view opens that day in the day view.
+- **Day view.** One column per shown person, in the people bar's order, under their bubble and name. Events with no person, or a person the screen doesn't know yet, get an "Unassigned" column at the end, only on days that have some. All-day events, and timed ones that cover the whole day, are pills in the row under the names. Timed events sit on an hour grid from 7 AM to 8 PM, sized by their length and at least 30 px tall. The grid starts earlier when an event does. Events that overlap sit side by side, and a card narrower than 150 px shows its title only. Events from 8 PM on go in a chip at the bottom of the column ("Movie night, 8:00 PM" or "2 more later"). On today a line in the accent color marks the time, and events that have ended show at 60%. A column with no events says "Nothing planned". The arrows and a swipe move a day, and "Today" jumps back. It fetches the one day, the same events the week view shows for it.
 - **Colors.** An event's `color` is a person color key or a calendar's `#rrggbb` override. A key uses the person dot and tint tokens, a hex color is mixed into a tint, and anything else (or no person) uses slate.
 - **Times.** Timed events arrive in UTC and are shown in the device's time zone. All-day events arrive as dates with an exclusive end.
 - **Idle.** After 2 minutes with no touch, the view jumps to today and any open sheet closes.

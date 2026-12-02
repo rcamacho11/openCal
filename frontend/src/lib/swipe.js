@@ -1,4 +1,4 @@
-// Swipe left or right to move a week (FR-24).
+// Swipe left or right to move a day or a week (FR-24).
 
 // A swipe needs this many pixels sideways, and must be mostly sideways, so a tap or a
 // scroll isn't taken for one.
