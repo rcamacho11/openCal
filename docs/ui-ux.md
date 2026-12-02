@@ -82,7 +82,7 @@ One family: **Nunito** (Google Fonts, SIL Open Font License), bundled locally fo
 | Clock | 52 to 56 / ExtraBold (800) | Time in the header |
 | Title | 26 to 30 / ExtraBold | Range title ("Nov 29 to Dec 5, 2026"), screen titles |
 | Heading | 20 / ExtraBold | Date in the header, panel titles |
-| Day number | 22 / ExtraBold | Day headers |
+| Day number | 22 / ExtraBold, 18 in month cells | Day headers, month cells |
 | Event | 15 to 16 / Bold (700) | Event titles |
 | Body | 16 / Regular to SemiBold | Settings, details, help text |
 | Label | 12 to 13 / Bold to ExtraBold | Times, places, captions, weekday names |
@@ -134,7 +134,7 @@ All of these exist as Figma symbols. States must be designed before code.
 | Person bubble | 40 to 52 px circle in the person dot color, with the initial in `onAccent`. Shown: a ring of 3 px surface plus 2 to 3 px dot color. Hidden: 40% opacity, no ring. |
 | Event card | Tint fill, radius 14. Time (Label, muted), dot plus title (Event), place (Label, muted). Past events today: 60% opacity. |
 | All-day pill | Dot color fill, pill radius, title in `onAccent` ExtraBold 14. Multi-day events repeat in each day. |
-| More chip | "+N more" on `raised`, muted ExtraBold 13. Tapping it opens that day. |
+| More chip | "+N more" on `raised`, muted ExtraBold 13. Tapping it opens that day. In month view it sits beside the date, and its tap area covers the top right of the cell to reach 48 px. |
 | Day header | Weekday (Label) above the number (Day number). Today: number in an accent circle, weekday in accent. |
 | View switch | Day, Week, Month segmented control. Selected: surface with the shadow above. Others: muted text. |
 | Theme switch | Auto, Light, Dark segmented control, styled like the view switch. |
