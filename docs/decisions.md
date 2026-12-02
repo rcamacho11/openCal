@@ -52,3 +52,6 @@ Sync used `log.exception`, which printed the error's message, and an error from 
 
 ### 2026-12-01: Theme button in the header, full switch in settings
 The header has one round theme button. The Auto, Light and Dark switch would crowd the header next to the view switch, so it lives in display settings. The people bar shows initials in each person's color, as the person bubble symbol does.
+
+### 2026-12-01: The demo calendar comes back as a seed command
+`python -m opencal.demo` was removed in step 1. It is back as `make seed` (`python -m opencal.seed`), built on the new tables: four demo people, each with their own imported .ics file, synced like a real upload. It only resets a dev data dir (`.data/` by default) and refuses the real one, so a stray run can't wipe a household's calendars.

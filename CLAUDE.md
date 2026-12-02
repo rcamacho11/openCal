@@ -42,6 +42,7 @@ Python 3.11+ with FastAPI, SQLite, `icalendar` + `recurring-ical-events`, `astra
 ```
 make setup     # venv + npm install
 make dev       # backend on :8000, Vite on :5173 with /api proxied
+make seed      # reset .data/ to a demo household
 make test      # pytest
 make build     # frontend into backend/opencal/static
 make deploy    # build, copy to the Pi, restart services
