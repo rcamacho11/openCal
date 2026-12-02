@@ -1,0 +1,453 @@
+// openCal settings: people and calendars, and display settings, at 1280 x 800 in light and dark.
+// Run from this folder, after lib.js:
+//   node ../../../figma-agent-bridge-master/run.js lib.js settings.js --out out --file openCal
+//
+// Settings opens from the gear in the header. Two tabs share one top bar:
+//   People and calendars  people on the left, the chosen person's calendars on the right
+//   Display               theme, location, week start and how often calendars are checked
+// Tapping a calendar or Edit person opens a sheet from the bottom over the dimmed screen, like
+// event details. Rows come from GET /api/sources (docs/api.md). Share links are never shown back
+// once saved (docs/security.md), so the share link sheet only offers to replace one.
+
+var BODY_H = H - PY * 2 - 52 - 20;
+var LEFT_W = 400;
+var SHEET_W = 720;
+var KB_H = 286;
+
+var PEOPLE = [['Alex', '4 calendars'], ['Jordan', '2 calendars'], ['Maya', '2 calendars'], ['Leo', '1 calendar'], ['Family', '3 calendars']];
+var PERSON_KEYS = ['blue', 'purple', 'rose', 'green', 'amber', 'teal', 'orange', 'slate'];
+
+// Alex's calendars. status: [dot token, words]. edit: writing is turned on.
+var CALENDARS = [
+  { name: 'Alex', source: 'Proton', status: ['theme/success', 'Synced 2 min ago'], on: true, edit: true },
+  { name: 'Work', source: 'Proton', status: ['theme/success', 'Synced 2 min ago'], on: true, edit: false },
+  { name: 'Soccer club', source: 'Share link', status: ['theme/error', 'Could not reach this link. Tap to check it.'], on: true, edit: false },
+  { name: 'School events', source: 'File', status: ['theme/muted', 'Turned off, so its events are hidden'], on: false, edit: false }
+];
+
+// ---------- pieces ----------
+
+function segmented(parent, items, selected, ctx) {
+  var f = al(parent, { name: 'Switch', dir: 'H', gap: 4, px: 4, py: 4, fill: 'theme/raised', radius: 999 }, ctx);
+  items.forEach(function (label) {
+    var on = label === selected;
+    var s = al(f, { name: label, dir: 'H', px: 18, h: 44, radius: 999, align: 'CENTER', fill: on ? 'theme/surface' : null }, ctx);
+    s.counterAxisSizingMode = 'FIXED';
+    if (on) s.effects = [{ type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 0.12 }, offset: { x: 0, y: 1 }, radius: 3, spread: 0, visible: true, blendMode: 'NORMAL' }];
+    txt(s, label, { size: 15, weight: 'xbold', token: on ? 'theme/text' : 'theme/muted' }, ctx);
+  });
+  return f;
+}
+
+function toggle(parent, on, ctx) {
+  var t = al(parent, { name: on ? 'Switch on' : 'Switch off', dir: 'H', px: 4, w: 60, h: 36, radius: 18, align: 'CENTER', justify: on ? 'MAX' : 'MIN', fill: on ? 'theme/accent' : 'theme/line' }, ctx);
+  circle(t, 28, 'theme/surface', ctx);
+  return t;
+}
+
+function chip(parent, label, ctx, token) {
+  var c = al(parent, { name: 'Source chip: ' + label, dir: 'H', px: 12, h: 28, fill: 'theme/raised', radius: 999, align: 'CENTER' }, ctx);
+  c.counterAxisSizingMode = 'FIXED';
+  txt(c, label, { size: 13, weight: 'xbold', token: token || 'theme/text' }, ctx);
+  return c;
+}
+
+function divider(parent, ctx) {
+  var r = figma.createRectangle();
+  r.name = 'Line';
+  r.resize(10, 1);
+  fill(r, 'theme/line', ctx);
+  parent.appendChild(r);
+  r.layoutAlign = 'STRETCH';
+  return r;
+}
+
+function filler(parent) {
+  var s = space(parent, 1, 1);
+  s.layoutGrow = 1;
+  return s;
+}
+
+// A setting: a label and a hint on the left, the control on the right.
+function settingRow(parent, label, hintText, ctx, h) {
+  var r = al(parent, { name: label, dir: 'H', gap: 24, h: h || 84, align: 'CENTER' }, ctx);
+  stretch(r);
+  r.counterAxisSizingMode = 'FIXED';
+  var w = al(r, { name: 'Words', dir: 'V', gap: 3 }, ctx);
+  w.layoutGrow = 1;
+  txt(w, label, { size: 18, weight: 'xbold' }, ctx);
+  if (hintText) txt(w, hintText, { size: 14, weight: 'bold', token: 'theme/muted' }, ctx);
+  return r;
+}
+
+// A person color to pick. The chosen one has a ring and a check.
+function swatch(parent, key, chosen, ctx) {
+  var holder = al(parent, { name: key, dir: 'H', w: 48, h: 48, radius: 24, align: 'CENTER', justify: 'CENTER' }, ctx);
+  if (chosen) { stroke(holder, 'person/' + key, ctx, 2); holder.strokeAlign = 'INSIDE'; }
+  var dot = al(holder, { name: 'Color', dir: 'H', w: chosen ? 36 : 40, h: chosen ? 36 : 40, radius: 20, fill: 'person/' + key, align: 'CENTER', justify: 'CENTER' }, ctx);
+  if (chosen) icon(dot, 'done', 20, 'theme/onAccent', ctx);
+  return holder;
+}
+
+function personPicker(parent, chosen, ctx) {
+  var r = al(parent, { name: 'Person', dir: 'H', gap: 4, align: 'CENTER' }, ctx);
+  HOUSEHOLD.forEach(function (p) {
+    var holder = bubble(r, p[0], 36, true, ctx);
+    if (p[0] !== chosen) { holder.strokes = []; holder.fills = []; holder.opacity = 0.35; }
+  });
+  return r;
+}
+
+function settingsBar(parent, tab, ctx) {
+  var t = al(parent, { name: 'Top bar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
+  stretch(t);
+  var l = al(t, { name: 'Back, title and tabs', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
+  iconButton(l, 'back', 'Back to the calendar', ctx);
+  txt(l, 'Settings', { size: 28, weight: 'xbold' }, ctx);
+  space(l, 8, 1);
+  segmented(l, ['People and calendars', 'Display'], tab, ctx);
+  var r = al(t, { name: 'Sync', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
+  syncStatus(r, SYNCED, ctx);
+  button(r, 'Sync now', 'secondary', ctx, 'sync');
+  return t;
+}
+
+function panel(parent, name, w, ctx) {
+  var p = al(parent, { name: name, dir: 'V', gap: 6, h: BODY_H, fill: 'theme/surface', radius: 20 }, ctx);
+  p.paddingLeft = p.paddingRight = p.paddingTop = p.paddingBottom = 20;
+  if (w) { p.resize(w, BODY_H); p.primaryAxisSizingMode = 'FIXED'; p.counterAxisSizingMode = 'FIXED'; }
+  else p.layoutGrow = 1;
+  return p;
+}
+
+// ---------- People and calendars ----------
+
+function personRow(parent, p, chosen, ctx) {
+  var r = al(parent, { name: p[0], dir: 'H', gap: 14, px: 14, h: 72, radius: 14, align: 'CENTER', fill: chosen ? 'theme/raised' : null }, ctx);
+  stretch(r);
+  r.counterAxisSizingMode = 'FIXED';
+  bubble(r, p[0], 44, false, ctx);
+  var w = al(r, { name: 'Words', dir: 'V', gap: 2 }, ctx);
+  w.layoutGrow = 1;
+  txt(w, p[0], { size: 18, weight: 'xbold' }, ctx);
+  txt(w, p[1], { size: 14, weight: 'bold', token: 'theme/muted' }, ctx);
+  icon(r, 'forward', 22, 'theme/muted', ctx);
+  return r;
+}
+
+function calendarRow(parent, c, ctx) {
+  var r = al(parent, { name: c.name, dir: 'H', gap: 20, h: 84, align: 'CENTER' }, ctx);
+  stretch(r);
+  r.counterAxisSizingMode = 'FIXED';
+  var w = al(r, { name: 'Words', dir: 'V', gap: 6 }, ctx);
+  w.layoutGrow = 1;
+  var top = al(w, { name: 'Name and source', dir: 'H', gap: 10, align: 'CENTER' }, ctx);
+  txt(top, c.name, { size: 18, weight: 'xbold', token: c.on ? 'theme/text' : 'theme/muted' }, ctx);
+  chip(top, c.source, ctx, c.on ? 'theme/text' : 'theme/muted');
+  var st = al(w, { name: 'Status', dir: 'H', gap: 8, align: 'CENTER' }, ctx);
+  circle(st, 10, c.status[0], ctx);
+  txt(st, c.status[1], { size: 14, weight: 'bold', token: c.status[0] === 'theme/error' ? 'theme/text' : 'theme/muted' }, ctx);
+  if (c.edit) {
+    var e = al(r, { name: 'Editing on', dir: 'H', gap: 6, align: 'CENTER' }, ctx);
+    icon(e, 'edit', 18, 'theme/muted', ctx);
+    txt(e, 'Can edit', { size: 14, weight: 'bold', token: 'theme/muted' }, ctx);
+  }
+  toggle(r, c.on, ctx);
+  icon(r, 'forward', 22, 'theme/muted', ctx);
+  return r;
+}
+
+function peopleFrame(name, ctx) {
+  var f = screen(name, ctx, 20);
+  settingsBar(f, 'People and calendars', ctx);
+  var b = al(f, { name: 'Body', dir: 'H', gap: 20, w: W - PX * 2, h: BODY_H }, ctx);
+
+  var left = panel(b, 'People', LEFT_W, ctx);
+  var lh = txt(left, 'People', { size: 20, weight: 'xbold' }, ctx);
+  lh.name = 'Panel title';
+  space(left, 1, 6);
+  PEOPLE.forEach(function (p, i) { personRow(left, p, i === 0, ctx); });
+  filler(left);
+  button(left, 'Add person', 'secondary', ctx, 'add person');
+
+  var right = panel(b, 'Calendars', 0, ctx);
+  right.paddingLeft = right.paddingRight = 28;
+  right.itemSpacing = 0;
+  var head = al(right, { name: 'Person', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
+  stretch(head);
+  bubble(head, 'Alex', 56, false, ctx);
+  var hw = al(head, { name: 'Words', dir: 'V', gap: 2 }, ctx);
+  hw.layoutGrow = 1;
+  txt(hw, 'Alex', { size: 26, weight: 'xbold' }, ctx);
+  txt(hw, 'Blue, first on the people bar', { size: 14, weight: 'bold', token: 'theme/muted' }, ctx);
+  button(head, 'Edit person', 'secondary', ctx, 'edit');
+  space(right, 1, 16);
+  CALENDARS.forEach(function (c) {
+    divider(right, ctx);
+    var row = calendarRow(right, c, ctx);
+    if (!c.on) row.findOne(function (n) { return n.name === 'Words'; }).opacity = 0.7;
+  });
+  divider(right, ctx);
+  filler(right);
+  button(right, 'Add calendar', 'primary', ctx, 'add');
+  retheme(f, ctx);
+  return f;
+}
+
+// ---------- sheets over people and calendars ----------
+
+function sheetShell(title, ctx, chipLabel, person) {
+  var s = al(null, { name: 'Sheet', dir: 'V', gap: 0, w: SHEET_W, fill: 'theme/surface' }, ctx);
+  s.paddingLeft = s.paddingRight = 32;
+  s.paddingTop = 24;
+  s.paddingBottom = 28;
+  s.topLeftRadius = s.topRightRadius = 20;
+  s.bottomLeftRadius = s.bottomRightRadius = 0;
+  stroke(s, 'theme/line', ctx, 1);
+  s.strokeAlign = 'INSIDE';
+  s.strokeBottomWeight = 0;
+  var top = al(s, { name: 'Title row', dir: 'H', gap: 14, align: 'CENTER' }, ctx);
+  stretch(top);
+  if (person) bubble(top, person, 44, false, ctx);
+  txt(top, title, { size: 28, weight: 'xbold' }, ctx).name = 'Title';
+  if (chipLabel) chip(top, chipLabel, ctx);
+  filler(top);
+  iconButton(top, 'close', 'Close', ctx);
+  return s;
+}
+
+function sheetActions(s, ctx) {
+  divider(s, ctx);
+  var foot = al(s, { name: 'Actions', dir: 'H', gap: 12, align: 'CENTER' }, ctx);
+  stretch(foot);
+  foot.paddingTop = 20;
+  return foot;
+}
+
+function overlay(name, baseName, s, ctx) {
+  removeNode(name);
+  var base = figma.currentPage.findOne(function (n) { return n.name === baseName && n.parent === figma.currentPage; });
+  var f = base.clone();
+  f.name = name;
+  figma.currentPage.appendChild(f);
+  var dim = figma.createRectangle();
+  dim.name = 'Dim (tap to close)';
+  dim.resize(W, H);
+  dim.fills = solid('theme/background', ctx);
+  dim.opacity = 0.6;
+  f.appendChild(dim);
+  dim.layoutPositioning = 'ABSOLUTE';
+  dim.x = 0;
+  dim.y = 0;
+  f.appendChild(s);
+  s.layoutPositioning = 'ABSOLUTE';
+  s.x = (W - SHEET_W) / 2;
+  s.y = H - s.height;
+  retheme(s, ctx);
+  return f;
+}
+
+// kind: 'proton' (can write, editing switch) or 'link' (read only, link kept private).
+function calendarSheet(name, baseName, kind, ctx) {
+  var link = kind === 'link';
+  var s = sheetShell(link ? 'Soccer club' : 'Work', ctx, link ? 'Share link' : 'Proton');
+  var st = al(s, { name: 'Status', dir: 'H', gap: 10, align: 'MIN' }, ctx);
+  stretch(st);
+  st.paddingTop = 8;
+  st.paddingBottom = 12;
+  var dot = al(st, { name: 'Dot', dir: 'H', w: 10, h: 22, align: 'CENTER' }, ctx);
+  circle(dot, 10, link ? 'theme/error' : 'theme/success', ctx);
+  var stw = para(st, link
+    ? 'Could not reach this link since Nov 30, 6:05 PM. Its events from then stay on the wall. If the link was turned off, replace it.'
+    : 'Synced 2 min ago. 52 events coming up.', SHEET_W - 64 - 20, { size: 15, weight: 'bold', lineHeight: 22, token: link ? 'theme/text' : 'theme/muted' }, ctx);
+  stw.layoutGrow = 1;
+
+  divider(s, ctx);
+  toggle(settingRow(s, 'Show on the wall', 'Off keeps it saved but hides its events.', ctx), true, ctx);
+  divider(s, ctx);
+  personPicker(settingRow(s, 'Whose calendar', '', ctx), 'Alex', ctx);
+  divider(s, ctx);
+  var color = settingRow(s, 'Color', 'Same as Alex', ctx);
+  var sw = al(color, { name: 'Colors', dir: 'H', gap: 2, align: 'CENTER' }, ctx);
+  ['blue', 'purple', 'rose', 'green', 'teal'].forEach(function (k) { swatch(sw, k, k === 'blue', ctx); });
+  divider(s, ctx);
+  if (link) {
+    var ro = settingRow(s, 'Editing', 'A share link can only be read.', ctx);
+    var lock = al(ro, { name: 'Read only', dir: 'H', gap: 8, align: 'CENTER' }, ctx);
+    icon(lock, 'private', 22, 'theme/muted', ctx);
+    txt(lock, 'Read only', { size: 15, weight: 'bold', token: 'theme/muted' }, ctx);
+    divider(s, ctx);
+    var lr = settingRow(s, 'Share link', 'Saved and kept private on this device.', ctx);
+    button(lr, 'Replace link', 'secondary', ctx, 'share link');
+  } else {
+    toggle(settingRow(s, 'Add and change events from the wall', 'Off means openCal only shows this calendar.', ctx), true, ctx);
+  }
+  var foot = sheetActions(s, ctx);
+  button(foot, 'Remove calendar', 'secondary', ctx, 'remove');
+  para(foot, 'Removes it from openCal only. Nothing changes in ' + (link ? 'the calendar the link points to.' : 'Proton.'), 360, { size: 14, weight: 'bold', token: 'theme/muted', lineHeight: 20 }, ctx);
+  return overlay(name, baseName, s, ctx);
+}
+
+function personSheet(name, baseName, ctx) {
+  var s = sheetShell('Alex', ctx, '', 'Alex');
+  space(s, 1, 16);
+  var g = al(s, { name: 'Name', dir: 'V', gap: 8 }, ctx);
+  g.layoutAlign = 'STRETCH';
+  g.paddingBottom = 16;
+  txt(g, 'Name', { size: 14, weight: 'xbold', token: 'theme/muted' }, ctx);
+  var input = al(g, { name: 'Input', dir: 'H', px: 18, h: 60, radius: 14, align: 'CENTER', fill: 'theme/raised' }, ctx);
+  stretch(input);
+  input.counterAxisSizingMode = 'FIXED';
+  txt(input, 'Alex', { size: 18, weight: 'bold' }, ctx);
+
+  divider(s, ctx);
+  var color = settingRow(s, 'Color', '', ctx, 96);
+  color.itemSpacing = 12;
+  var sw = al(color, { name: 'Colors', dir: 'H', gap: 4, align: 'CENTER' }, ctx);
+  PERSON_KEYS.forEach(function (k) { swatch(sw, k, k === 'blue', ctx); });
+  divider(s, ctx);
+  var order = settingRow(s, 'Place on the people bar', 'First of 5', ctx);
+  var mv = al(order, { name: 'Move', dir: 'H', gap: 12, align: 'CENTER' }, ctx);
+  button(mv, 'Move left', 'secondary', ctx, 'back').opacity = 0.4; // Alex is already first
+  button(mv, 'Move right', 'secondary', ctx, 'forward');
+
+  var foot = sheetActions(s, ctx);
+  button(foot, 'Remove person', 'secondary', ctx, 'remove');
+  para(foot, 'Alex’s 4 calendars stay in openCal until you give them to someone else.', 380, { size: 14, weight: 'bold', token: 'theme/muted', lineHeight: 20 }, ctx);
+  return overlay(name, baseName, s, ctx);
+}
+
+// ---------- add a share link ----------
+
+function keyboard(frame, ctx) {
+  var kb = al(frame, { name: 'Keyboard', dir: 'V', gap: 8, px: 24, py: 20, w: W, h: KB_H, fill: 'theme/raised' }, ctx);
+  kb.layoutPositioning = 'ABSOLUTE';
+  kb.x = 0;
+  kb.y = H - KB_H;
+  kb.topLeftRadius = kb.topRightRadius = 24;
+  var inner = W - 48;
+  var k = (inner - 9 * 8) / 10;
+  var wide = (inner - 7 * k - 8 * 8) / 2;
+  var rows = [
+    [['q'], ['w'], ['e'], ['r'], ['t'], ['y'], ['u'], ['i'], ['o'], ['p']],
+    [['a'], ['s'], ['d'], ['f'], ['g'], ['h'], ['j'], ['k'], ['l']],
+    [['Shift', wide], ['z'], ['x'], ['c'], ['v'], ['b'], ['n'], ['m'], ['Delete', wide]],
+    [['123', wide], ['Paste', wide], ['Space', inner - 3 * wide - k - 4 * 8], ['/'], ['Done', wide, true]]
+  ];
+  rows.forEach(function (row, i) {
+    var r = al(kb, { name: 'Row ' + (i + 1), dir: 'H', gap: 8, w: inner, h: 54, justify: 'CENTER' }, ctx);
+    row.forEach(function (key) {
+      var accent = !!key[2];
+      var small = key[0].length > 1;
+      var c = al(r, { name: key[0], dir: 'H', w: key[1] || k, h: 54, radius: 12, align: 'CENTER', justify: 'CENTER', fill: accent ? 'theme/accent' : (small ? 'theme/line' : 'theme/surface') }, ctx);
+      if (key[0] !== 'Space') txt(c, key[0], { size: small ? 16 : 22, weight: small ? 'xbold' : 'bold', token: accent ? 'theme/onAccent' : 'theme/text' }, ctx);
+    });
+  });
+  return kb;
+}
+
+function field(parent, label, value, focus, ctx) {
+  var g = al(parent, { name: label, dir: 'V', gap: 8 }, ctx);
+  g.layoutAlign = 'STRETCH';
+  txt(g, label, { size: 14, weight: 'xbold', token: 'theme/muted' }, ctx);
+  var input = al(g, { name: 'Input', dir: 'H', gap: 2, px: 18, h: 60, radius: 14, align: 'CENTER', fill: focus ? 'theme/surface' : 'theme/raised' }, ctx);
+  stretch(input);
+  input.counterAxisSizingMode = 'FIXED';
+  if (focus) { stroke(input, 'theme/accent', ctx, 2); input.strokeAlign = 'INSIDE'; }
+  txt(input, value, { size: 18, weight: 'bold' }, ctx);
+  if (focus) {
+    var caret = figma.createRectangle();
+    caret.name = 'Caret';
+    caret.resize(2, 26);
+    fill(caret, 'theme/accent', ctx);
+    input.appendChild(caret);
+  }
+  return g;
+}
+
+function addLinkFrame(name, ctx) {
+  var f = screen(name, ctx, 0);
+  var t = al(f, { name: 'Top bar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
+  stretch(t);
+  var l = al(t, { name: 'Back and title', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
+  iconButton(l, 'back', 'Back', ctx);
+  txt(l, 'Add a calendar', { size: 18, weight: 'xbold', token: 'theme/muted' }, ctx);
+  chip(l, 'Share link', ctx);
+  iconButton(t, 'close', 'Close', ctx);
+
+  var leftW = 430;
+  var b = al(f, { name: 'Body', dir: 'H', gap: 80, w: W - PX * 2, h: H - PY - 52 - KB_H }, ctx);
+  b.counterAxisAlignItems = 'CENTER';
+  var left = al(b, { name: 'Words', dir: 'V', gap: 16, w: leftW }, ctx);
+  var right = al(b, { name: 'Controls', dir: 'V', gap: 18, w: W - PX * 2 - leftW - 80 }, ctx);
+  para(left, 'Add a share link', leftW, { size: 36, weight: 'xbold', lineHeight: 44 }, ctx).name = 'Title';
+  para(left, 'Copy the calendar’s share link from its own app or website. openCal keeps it private and never shows it again.', leftW, { size: 17, token: 'theme/muted', lineHeight: 26 }, ctx);
+  var h = al(left, { name: 'Hint', dir: 'H', gap: 10, align: 'CENTER' }, ctx);
+  icon(h, 'private', 20, 'theme/muted', ctx);
+  txt(h, 'Only shows events. It can’t change them.', { size: 15, weight: 'bold', token: 'theme/muted' }, ctx);
+
+  field(right, 'Name', 'Soccer club', false, ctx);
+  field(right, 'Share link', 'https://calendar.proton.me/api/calendar/v1/url/', true, ctx);
+  var who = al(right, { name: 'Whose calendar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
+  stretch(who);
+  var whoL = al(who, { name: 'Actions', dir: 'H', gap: 12, align: 'CENTER' }, ctx);
+  txt(whoL, 'Whose calendar', { size: 14, weight: 'xbold', token: 'theme/muted' }, ctx);
+  personPicker(whoL, 'Alex', ctx);
+  button(who, 'Add calendar', 'primary', ctx);
+  keyboard(f, ctx);
+  retheme(f, ctx);
+  return f;
+}
+
+// ---------- Display ----------
+
+function displayFrame(name, ctx) {
+  var f = screen(name, ctx, 20);
+  settingsBar(f, 'Display', ctx);
+  var p = al(f, { name: 'Display', dir: 'V', gap: 0, w: W - PX * 2, fill: 'theme/surface', radius: 20 }, ctx);
+  p.paddingLeft = p.paddingRight = 32;
+  p.paddingTop = p.paddingBottom = 8;
+
+  segmented(settingRow(p, 'Theme', 'Auto turns dark at sunset (4:38 PM today) and light at sunrise.', ctx, 112), ['Auto', 'Light', 'Dark'], 'Auto', ctx);
+  divider(p, ctx);
+  var loc = settingRow(p, 'Location', 'Used only to work out sunrise and sunset. It stays on this device.', ctx, 112);
+  var lv = al(loc, { name: 'Value', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
+  icon(lv, 'place', 22, 'theme/muted', ctx);
+  txt(lv, '45.5° N, 122.7° W', { size: 17, weight: 'bold' }, ctx);
+  button(lv, 'Change', 'secondary', ctx);
+  divider(p, ctx);
+  segmented(settingRow(p, 'Week starts on', 'For the week and month views.', ctx, 112), ['Sunday', 'Monday'], 'Sunday', ctx);
+  divider(p, ctx);
+  segmented(settingRow(p, 'Check calendars every', 'Sync now on the top bar checks them right away.', ctx, 112), ['1 min', '5 min', '15 min', '30 min', '1 hour'], '5 min', ctx);
+  retheme(f, ctx);
+  return f;
+}
+
+// ---------- run ----------
+
+await start();
+figma.currentPage.children.filter(function (n) { return n.name.indexOf('Settings /') === 0; }).forEach(function (n) { n.remove(); });
+
+var PL = 'Settings / 1 people and calendars, light';
+var PD = 'Settings / 1 people and calendars, dark';
+var steps = [
+  ['people', function (n, c) { return peopleFrame(n, c); }, PL, PD],
+  ['calendar-proton', function (n, c, base) { return calendarSheet(n, base, 'proton', c); }],
+  ['calendar-share-link', function (n, c, base) { return calendarSheet(n, base, 'link', c); }],
+  ['edit-person', function (n, c, base) { return personSheet(n, base, c); }],
+  ['add-share-link', function (n, c) { return addLinkFrame(n, c); }],
+  ['display', function (n, c) { return displayFrame(n, c); }]
+];
+var frames = [];
+var outs = [];
+steps.forEach(function (s, i) {
+  var label = 'Settings / ' + (i + 1) + ' ' + s[0].replace(/-/g, ' ');
+  var l = s[1](i === 0 ? PL : label + ', light', LIGHT_CTX, PL);
+  var d = s[1](i === 0 ? PD : label + ', dark', DARK_CTX, PD);
+  frames.push(l, d);
+  outs.push([l, 'settings-' + s[0] + '-light.png'], [d, 'settings-' + s[0] + '-dark.png']);
+});
+place(frames, bottomOfOthers('Settings /'));
+var saved = await exportAll(outs);
+figma.viewport.scrollAndZoomIntoView(frames);
+return { page: PAGE, exported: saved };
