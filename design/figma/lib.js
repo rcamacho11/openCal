@@ -465,7 +465,7 @@ var FLOWS = [['openCal', S_SPLASH + ', light'], ['openCal, dark', S_SPLASH + ', 
   ['Offline', X_OFFLINE + ', light'], ['Calendar error', X_ERROR + ', light'], ['Sign in for later', SI[1] + ', light'], ['Sign in for later, dark', SI[1] + ', dark']];
 
 // Boards that show pieces side by side. They are laid out with their flow but are not screens.
-var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Event editor / 8 keyboard', 'States / 3 problem words'];
+var BOARDS = ['Main view / 5 sync states', 'Main view / 6 view switch motion', 'Event editor / 8 keyboard', 'States / 3 problem words', 'Settings / 8 sync button'];
 
 // [screens, layer path, target, motion, trigger]
 // - screens: one frame name or a list, without ", light" or ", dark". Links are made in both themes.

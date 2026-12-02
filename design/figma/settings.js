@@ -107,7 +107,9 @@ function personPicker(parent, chosen, ctx) {
   return r;
 }
 
-function settingsBar(parent, tab, ctx) {
+// sync: which Sync now state to draw, from SYNC_STATES. Defaults to idle.
+function settingsBar(parent, tab, ctx, sync) {
+  sync = sync || SYNC_STATES[0];
   var t = al(parent, { name: 'Top bar', dir: 'H', gap: 16, align: 'CENTER', justify: 'SPACE_BETWEEN' }, ctx);
   stretch(t);
   var l = al(t, { name: 'Back, title and tabs', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
@@ -116,9 +118,30 @@ function settingsBar(parent, tab, ctx) {
   space(l, 8, 1);
   segmented(l, ['People and calendars', 'Display'], tab, ctx);
   var r = al(t, { name: 'Sync', dir: 'H', gap: 16, align: 'CENTER' }, ctx);
-  syncStatus(r, SYNCED, ctx);
-  button(r, 'Sync now', 'secondary', ctx, 'sync');
+  syncButton(r, sync, ctx);
   return t;
+}
+
+// The Sync now button says what it is doing. Tap it: the arrows spin and it reads Syncing….
+// When the sync answers, a green check and Synced for 2 seconds, then back to Sync now.
+// Each change of words and icon is a quick fade. The button is the only sync status here.
+var SYNC_STATES = [
+  { key: 'idle', caption: '1  Ready. Tap to check every calendar now.', words: 'Sync now', icon: 'sync' },
+  { key: 'syncing', caption: '2  Tapped. The arrows spin until the sync answers. Tapping again does nothing.', words: 'Syncing…', icon: 'sync', spin: true },
+  { key: 'done', caption: '3  Done. A check for 2 seconds, then back to 1. Each change fades from one to the next.', words: 'Synced', icon: 'done', iconToken: 'theme/success' }
+];
+
+function syncButton(parent, sync, ctx) {
+  var b = button(parent, sync.words, 'secondary', ctx);
+  b.name = 'Sync now: ' + sync.key;
+  var i = icon(null, sync.icon, 22, sync.iconToken || 'theme/text', ctx);
+  b.insertChild(0, i);
+  if (sync.spin) i.rotation = -60;
+  // One width for every state, so the bar does not jump as the words change.
+  b.primaryAxisSizingMode = 'FIXED';
+  b.primaryAxisAlignItems = 'CENTER';
+  b.resize(172, 52);
+  return b;
 }
 
 function panel(parent, name, w, ctx, h) {
@@ -453,6 +476,23 @@ function displayFrame(name, ctx) {
   return f;
 }
 
+// ---------- Sync now states ----------
+
+function syncButtonFrame(name, ctx) {
+  var f = screen(name, ctx, 20);
+  txt(f, 'Sync now, on the settings top bar', { size: 22, weight: 'xbold' }, ctx);
+  SYNC_STATES.forEach(function (sync) {
+    var g = al(f, { name: 'State: ' + sync.key, dir: 'V', gap: 12, fill: 'theme/surface', radius: 20 }, ctx);
+    stretch(g);
+    g.primaryAxisSizingMode = 'AUTO';
+    g.paddingLeft = g.paddingRight = g.paddingTop = g.paddingBottom = 24;
+    txt(g, sync.caption, { size: 15, weight: 'bold', token: 'theme/muted' }, ctx);
+    settingsBar(g, 'People and calendars', ctx, sync);
+  });
+  retheme(f, ctx);
+  return f;
+}
+
 // ---------- run ----------
 
 await start();
@@ -467,7 +507,8 @@ var steps = [
   ['edit-person', function (n, c, base) { return personSheet(n, base, c); }],
   ['add-share-link', function (n, c) { return addLinkFrame(n, c); }],
   ['display', function (n, c) { return displayFrame(n, c); }],
-  ['reconnect-needed', function (n, c) { return peopleFrame(n, c, true); }]
+  ['reconnect-needed', function (n, c) { return peopleFrame(n, c, true); }],
+  ['sync-button', function (n, c) { return syncButtonFrame(n, c); }]
 ];
 var frames = [];
 var outs = [];
