@@ -4,17 +4,21 @@
 //
 // Run foundations.js and week.js first: the last frame is a copy of the week view.
 //
-// The search button sits at the left of the header tools. Tapping it turns the tools into a
-// search bar with openCal's keyboard up. Results update as each letter is typed. Search matches
+// The search button sits at the left of the header tools. Tapping it grows the button leftwards
+// into a search pill, while the clock, date, view switch, theme and settings stay put. The
+// results panel opens under the header and pushes the view below it down, and openCal's
+// keyboard comes up. Results update as each letter is typed. Search matches
 // an event's title, place and notes, the person and calendar it belongs to, a day or date
 // ("Friday", "Dec 24", "12/24/2026"), a time ("3:30") and video calls (a Zoom, Meet or Teams
 // link in the place or notes). Tapping a result closes search and moves the current view (day,
 // week or month) to that event's day, with the event outlined for a few seconds.
 //
+// Each frame is a copy of the week view with the pill and the panel added, so the prototype's
+// smart animate grows the pill and slides the week down.
+//
 // Frames: open, by name, by day, video calls (keyboard closed), nothing found, and found.
 
 var KB_H = 286;
-var BAR_H = 76;
 var PANEL_W = W - PX * 2;
 
 // title, person, when, place, video
@@ -82,34 +86,32 @@ function keyboard(frame, ctx) {
 
 // ---------- pieces ----------
 
-// The header with the tools swapped for the search field and a close button. The clock stays.
-function searchBar(parent, query, ctx) {
-  var bar = al(parent, { name: 'Search bar', dir: 'H', gap: 24, h: BAR_H, align: 'CENTER' }, ctx);
-  stretch(bar);
-  bar.counterAxisSizingMode = 'FIXED';
-  clockBlock(bar, SYNCED, ctx);
-  var input = al(bar, { name: 'Search field', dir: 'H', gap: 12, px: 18, h: 56, radius: 14, align: 'CENTER', fill: 'theme/surface' }, ctx);
-  input.counterAxisSizingMode = 'FIXED';
-  input.layoutGrow = 1;
-  stroke(input, 'theme/accent', ctx, 2);
-  input.strokeAlign = 'INSIDE';
-  icon(input, 'search', 24, 'theme/muted', ctx);
-  var line = al(input, { name: 'Text', dir: 'H', gap: 1, align: 'CENTER' }, ctx);
+// The search button grown into a pill: icon, the words typed, and a close button at its end.
+// It keeps the button's name and place, so smart animate grows it from the button.
+function searchPill(query, ctx) {
+  var pill = al(null, { name: 'Search', dir: 'H', gap: 12, h: 52, radius: 26, align: 'CENTER', fill: 'theme/surface' }, ctx);
+  pill.paddingLeft = 18;
+  pill.paddingRight = 8;
+  pill.counterAxisSizingMode = 'FIXED';
+  stroke(pill, 'theme/accent', ctx, 2);
+  pill.strokeAlign = 'INSIDE';
+  icon(pill, 'search', 22, 'theme/muted', ctx);
+  var line = al(pill, { name: 'Text', dir: 'H', gap: 1, align: 'CENTER' }, ctx);
   line.layoutGrow = 1;
-  if (query) txt(line, query, { size: 20, weight: 'bold' }, ctx);
+  if (query) txt(line, query, { size: 18, weight: 'bold' }, ctx);
   var c = figma.createRectangle();
   c.name = 'Caret';
-  c.resize(2, 28);
+  c.resize(2, 24);
   fill(c, 'theme/accent', ctx);
   line.appendChild(c);
-  if (!query) txt(line, 'Search events, people, places or days', { size: 20, weight: 'bold', token: 'theme/muted' }, ctx);
-  iconButton(bar, 'close', 'Close search', ctx);
-  return bar;
+  if (!query) clip(txt(line, 'Search events, people, places', { size: 18, weight: 'bold', token: 'theme/muted' }, ctx), 1);
+  var close = al(pill, { name: 'Close search', dir: 'H', w: 36, h: 36, radius: 18, align: 'CENTER', justify: 'CENTER', fill: 'theme/raised' }, ctx);
+  icon(close, 'close', 18, null, ctx);
+  return pill;
 }
 
-function panel(parent, keys, ctx) {
-  var h = H - PY - BAR_H - 16 - (keys ? KB_H + 16 : PY);
-  var p = al(parent, { name: 'Results', dir: 'V', gap: 2, px: 12, py: 12, w: PANEL_W, h: h, radius: 20, fill: 'theme/surface' }, ctx);
+function panel(height, ctx) {
+  var p = al(null, { name: 'Results', dir: 'V', gap: 2, px: 12, py: 12, w: PANEL_W, h: height, radius: 20, fill: 'theme/surface' }, ctx);
   p.clipsContent = true;
   return p;
 }
@@ -192,10 +194,37 @@ function nothing(p, query, ctx) {
 
 // ---------- frames ----------
 
-function searchFrame(name, ctx, query, fillPanel, keys) {
-  var f = screen(name, ctx, 16);
-  searchBar(f, query, ctx);
-  var p = panel(f, keys, ctx);
+// A copy of the week view with the pill in the header and the results under it. The toolbar and
+// the week keep their size and move down, so whatever is past the bottom (or under the
+// keyboard) is cut off.
+function searchFrame(name, weekName, ctx, query, fillPanel, keys) {
+  removeNode(name);
+  var week = findScreen(weekName);
+  if (!week) throw new Error('No frame "' + weekName + '". Run week.js first.');
+  var f = week.clone();
+  f.name = name;
+  figma.currentPage.appendChild(f);
+
+  var tools = f.findOne(function (n) { return n.name === 'View, theme, settings'; });
+  var button = tools.findOne(function (n) { return n.name === 'Search'; });
+  var pill = searchPill(query, ctx);
+  tools.insertChild(0, pill);
+  button.remove();
+  tools.layoutGrow = 1;
+  pill.layoutGrow = 1;
+  var head = tools.parent;
+  head.primaryAxisAlignItems = 'MIN';
+  head.itemSpacing = 24;
+
+  var grid = f.findOne(function (n) { return n.name === 'Week'; });
+  var gridH = grid.height;
+  grid.layoutGrow = 0;
+  grid.resize(grid.width, gridH);
+
+  var top = PY + head.height + 16;
+  var height = keys ? H - KB_H - 16 - top : 380;
+  var p = panel(height, ctx);
+  f.insertChild(1, p);
   fillPanel(p);
   if (keys) keyboard(f, ctx);
   retheme(f, ctx);
@@ -222,15 +251,16 @@ function foundFrame(name, weekName, ctx) {
 await start();
 removePrefix('Search /');
 
+function weekOf(c) { return c.dark ? 'Main view / 1 week, dark' : 'Main view / 1 week, light'; }
 var steps = [
-  ['open', function (n, c) { return searchFrame(n, c, '', function (p) { hints(p, c); }, true); }],
-  ['by-name', function (n, c) { return searchFrame(n, c, 'soccer', function (p) { results(p, SOCCER, c); }, true); }],
+  ['open', function (n, c) { return searchFrame(n, weekOf(c), c, '', function (p) { hints(p, c); }, true); }],
+  ['by-name', function (n, c) { return searchFrame(n, weekOf(c), c, 'soccer', function (p) { results(p, SOCCER, c); }, true); }],
   ['by-day', function (n, c) {
-    return searchFrame(n, c, 'friday', function (p) { goToDay(p, 'Friday, December 4', c); results(p, FRIDAY, c); }, true);
+    return searchFrame(n, weekOf(c), c, 'friday', function (p) { goToDay(p, 'Friday, December 4', c); results(p, FRIDAY, c); }, true);
   }],
-  ['video-calls', function (n, c) { return searchFrame(n, c, 'video call', function (p) { results(p, VIDEO, c); }, false); }],
-  ['nothing-found', function (n, c) { return searchFrame(n, c, 'karate', function (p) { nothing(p, 'karate', c); }, true); }],
-  ['found', function (n, c) { return foundFrame(n, c.dark ? 'Main view / 1 week, dark' : 'Main view / 1 week, light', c); }]
+  ['video-calls', function (n, c) { return searchFrame(n, weekOf(c), c, 'video call', function (p) { results(p, VIDEO, c); }, false); }],
+  ['nothing-found', function (n, c) { return searchFrame(n, weekOf(c), c, 'karate', function (p) { nothing(p, 'karate', c); }, true); }],
+  ['found', function (n, c) { return foundFrame(n, weekOf(c), c); }]
 ];
 var frames = [];
 var outs = [];

@@ -399,6 +399,7 @@ var MOTION = {
   sheet: { type: 'MOVE_IN', direction: 'TOP', matchLayers: true, easing: { type: 'EASE_OUT' }, duration: 0.25 },
   dialog: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.15 },
   page: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.2 },
+  search: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.25 },
   theme: { type: 'DISSOLVE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 1.5 },
   none: null
 };
@@ -454,7 +455,7 @@ var LINKS = [
   [MAIN_SCREENS, 'View switch > Month', M_MONTH, 'view'],
   [MAIN_SCREENS, 'View, theme, settings > Theme', 'THEME', 'theme'],
   [MAIN_SCREENS, 'View, theme, settings > Settings', SET_PEOPLE, 'page'],
-  [MAIN_SCREENS, 'View, theme, settings > Search', SR[1], 'state'],
+  [MAIN_SCREENS, 'View, theme, settings > Search', SR[1], 'search'],
   [X_ERROR, 'Date and sync (opens settings)', SET_RECONNECT, 'page'],
 
   // Week, day and month. Tapping an event opens its sheet; Swim lesson is on a read-only calendar.
@@ -529,14 +530,15 @@ var LINKS = [
   [[SI[10], SI[12]], 'Button: Cancel', 'BACK'],
   [SI[13], 'Button: Sign in', SI[8], 'page'],
 
-  // Search. It opens in place of the header tools; Close or picking a result closes it.
-  [SR.slice(1, 6), 'Search bar > Close search', M_WEEK, 'state'],
+  // Search. The button grows into a pill and the week slides down under the results.
+  // Close or picking a result closes it the same way back.
+  [SR.slice(1, 6), 'Search > Close search', M_WEEK, 'search'],
   [SR[1], 'Try > soccer', SR[2], 'none'],
   [SR[1], 'Try > Friday', SR[3], 'none'],
   [SR[1], 'Try > video call', SR[4], 'none'],
   [SR[1], 'Try > karate', SR[5], 'none'],
   [SR[1], 'Keyboard: letters > s', SR[2], 'none'],
-  [SR[2], 'Soccer practice, Wed, Dec 2', SR[6], 'view'],
+  [SR[2], 'Soccer practice, Wed, Dec 2', SR[6], 'search'],
   [SR[3], 'Go to Friday, December 4', M_WEEK, 'view'],
   [SR[3], 'Movie night, Fri, Dec 4', M_WEEK, 'view'],
 
