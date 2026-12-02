@@ -1,0 +1,9 @@
+// Lets the openCal service user set the system time zone, so the Pi's clock
+// matches the location picked on the wall. Nothing else about the clock is
+// allowed. install.sh copies this to /etc/polkit-1/rules.d/ and puts the
+// service user in the opencal group. See docs/security.md.
+polkit.addRule(function (action, subject) {
+  if (subject.isInGroup("opencal") && action.id === "org.freedesktop.timedate1.set-timezone") {
+    return polkit.Result.YES;
+  }
+});
