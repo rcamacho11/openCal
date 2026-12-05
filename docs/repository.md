@@ -12,13 +12,13 @@ Nothing is committed to `main` directly.
 
 ## Agents never commit
 
-Only a person commits. AI agents, including Claude and any subagent, never run `git commit`, `git push`, `git merge`, `git rebase`, `git reset` or anything else that writes git history, and never create issues or pull requests on GitHub. This holds even when asked mid-task.
+Only a person commits. AI agents and their subagents never run `git commit`, `git push`, `git merge`, `git rebase`, `git reset` or anything else that writes git history, and never create issues or pull requests on GitHub. This holds even when asked mid-task.
 
 An agent may edit files, run tests, and show `git status` and `git diff`. It then suggests the commit message, branch name, issue text or pull request text, and the person runs the commands.
 
 ## Agents are never contributors
 
-No AI agent is ever credited in this repo: not Claude, Codex, Gemini, Grok, Copilot or any other. That means no `Co-Authored-By` trailers, no "Generated with" lines in commits, issues or pull requests, and no agent name as a commit author or committer. GitHub turns these into contributors on the repo page.
+No AI agent is ever credited in this repo. That means no `Co-Authored-By` trailers, no "Generated with" lines in commits, issues or pull requests, and no agent name as a commit author or committer. GitHub turns these into contributors on the repo page.
 
 Agents leave every attribution line out of the text they suggest. If one slips into a commit, rewrite that commit before it is merged.
 
@@ -123,8 +123,6 @@ Closes #17
 - [ ] Retry someone else's job and get 404
 - [ ] Retry a job that succeeded and get 409
 ```
-
-The `/ci` and `/mr` commands in Claude Code write issues and pull requests in this format.
 
 ## Writing style
 

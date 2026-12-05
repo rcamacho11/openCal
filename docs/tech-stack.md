@@ -19,7 +19,7 @@ The goals are to run well on a Raspberry Pi, be easy to develop on a Mac or Linu
 | OS | Raspberry Pi OS Lite (64-bit) | Official, stable, and headless by default. |
 | Process manager | systemd | Already on the Pi, and handles restarts and logs. |
 | Tests | pytest; Vitest later for UI logic | Simple and standard. |
-| Design | Figma, built by script through the Claude Script Runner | Repeatable and versioned in `design/figma/`. |
+| Design | Figma, built by script through a local bridge | Repeatable and versioned in `design/figma/`. |
 | Diagrams | draw.io | Open XML format, and diffs in git. |
 | Packaging | Plain venv + systemd. Docker image optional. | Docker is heavy on a Pi, so it is never required. |
 
