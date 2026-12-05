@@ -42,6 +42,15 @@ Run with `make test`. To try the API by hand with data in it, run `make seed` th
 - Unit tests (Vitest) for `lib/dates.js`: week start, month grid, which events land on which day, and all-day edges.
 - Visual check against the Figma exports at 1280 × 800, in both themes, before merging a UI change.
 
+## The SD card image
+
+`make boot-test` boots the newest image in QEMU on the dev machine, the way a family would: power on and wait, with no keyboard and no SSH. It boots twice, from a clean copy each time:
+
+- **No network.** The server and the screen start on their own, the wall makes its own key with mode `0600`, and `GET /api/network` says Wi-Fi is there and nothing is connected, so Connect to Wi-Fi opens.
+- **A cable.** The screen starts and the cable is seen, so the Wi-Fi step skips itself.
+
+QEMU can't run the Pi's kernel, so the test adds Debian's arm64 kernel and a simulated Wi-Fi radio to its copy. Everything openCal runs is the image as built. Screenshots from every 10 seconds are in `.build/boot-test/`. It can't show a real Wi-Fi join, the touchscreen or the real boot time, which is what the device checklist below is for. `make image` also fails if the image holds a data dir, a key or a saved network.
+
 ## On the device
 
 Before each release, run on a real Pi:
