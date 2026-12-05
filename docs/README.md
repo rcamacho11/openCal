@@ -2,6 +2,8 @@
 
 Short, plain docs for the people building openCal. Each one covers a single topic.
 
+These files are also published as the [openCal wiki](https://github.com/rcamacho11/openCal/wiki). Edit them here, never on the wiki: `make wiki WIKI=../openCal.wiki` copies them into a clone of the wiki, which you then commit and push.
+
 | Doc | What it covers |
 |---|---|
 | [purpose.md](purpose.md) | Why openCal exists, who it is for, what success looks like |

@@ -6,7 +6,7 @@ PORT   ?= 8000
 # npm 10.9 crashes resolving Vitest's optional peers, so installs use npm 11 or newer.
 NPM_INSTALL := $(shell [ "$$(npm -v 2>/dev/null | cut -d. -f1)" -ge 11 ] 2>/dev/null && echo "npm install" || echo "npx -y npm@11 install")
 
-.PHONY: help setup dev seed test build bundle deploy image boot-test check-link check-proton clean
+.PHONY: help setup dev seed test build bundle deploy image boot-test check-link check-proton wiki clean
 
 help:
 	@echo "make setup   create .venv, install the backend with dev tools and the frontend packages"
@@ -20,6 +20,7 @@ help:
 	@echo "make boot-test  boot the newest image in QEMU with and without a network, and check the screen starts"
 	@echo "make check-link  fetch a real share link and list its next events"
 	@echo "make check-proton  sign in to Proton, list your calendars and next events"
+	@echo "make wiki WIKI=../openCal.wiki  copy docs/ into a local clone of the GitHub wiki"
 	@echo "make clean   remove .venv and caches"
 
 $(PY):
@@ -90,3 +91,8 @@ check-proton: $(PY)
 clean:
 	rm -rf $(VENV) backend/.pytest_cache backend/*.egg-info
 	find backend -name __pycache__ -type d -prune -exec rm -rf {} +
+
+# docs/ is the source; this writes the wiki pages into a clone. Commit and push the wiki yourself.
+wiki:
+	@test -n "$(WIKI)" || { echo "Usage: make wiki WIKI=../openCal.wiki (git clone https://github.com/rcamacho11/openCal.wiki.git first)"; exit 1; }
+	$(PYTHON) scripts/sync-wiki.py $(WIKI)
