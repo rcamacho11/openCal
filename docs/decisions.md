@@ -35,7 +35,7 @@ Proton only lets paid plans share a calendar by link, so a free Proton user woul
 ### 2026-12-01: The name is written openCal
 Paths and packages stay lowercase (`opencal`).
 
-### 2026-12-01: Figma through the Claude Script Runner
+### 2026-12-01: Figma through a local script bridge
 The design is built by scripts in `design/figma/` through the owner's local bridge, not a paid Figma connector. Diagrams stay in draw.io.
 
 ### 2026-12-01: Dark colors in a second variable collection
@@ -161,3 +161,6 @@ Issue #74 asks for a boot service, rollback and an image a family can flash. Rel
 
 ### 2026-12-02: Installing needs no network
 The installer carries everything it needs, and Wi-Fi is set up in the app afterwards. `make bundle` packs the release with arm64 Python wheels and the `.deb` packages for `python3-venv`, cage and Chromium as a local apt repository. `install.sh` reads only those, for the image and for `make deploy` alike, so it never depends on the Pi being online. Building the bundle needs Docker on the dev machine, never on the Pi. The bundle is tied to one Raspberry Pi OS release (bookworm), and `install.sh` checks the architecture and Python version before changing anything.
+
+### 2026-12-04: docs/ is published as the GitHub wiki
+The wiki is easier to browse than a folder of files, but two copies drift. So `docs/` stays the only source and `scripts/sync-wiki.py` (`make wiki`) writes it into a clone of the wiki: one page per doc, a Diagrams page with the PNG exports, and Home, sidebar and footer, with links rewritten to wiki pages. Pages say where their source is, and nobody edits the wiki by hand. This follows the same setup as GenXRace and Tisk.
