@@ -1,0 +1,8 @@
+<!-- openCal app icon (docs/ui-ux.md, Logo): theme/accent tile, the day and night circle from design/figma/foundations.js. -->
+<svg width="96" height="96" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
+  <rect width="96" height="96" rx="24" fill="#2F6FEB"/>
+  <g transform="translate(21.6 21.6) scale(2.2)">
+    <circle cx="12" cy="12" r="8" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+    <path d="M12 4 A8 8 0 0 0 12 20 Z" fill="#FFFFFF"/>
+  </g>
+</svg>

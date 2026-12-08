@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- macOS hides Wi-Fi names from apps without location permission. Only the names are used. -->
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>openCal shows the Wi-Fi networks near you so you can pick the one for your wall.</string>
+</dict>
+</plist>
