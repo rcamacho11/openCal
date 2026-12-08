@@ -9,7 +9,7 @@ Always write the name as **openCal** in anything people read: UI, docs, Figma, d
 | Path | What |
 |---|---|
 | `docs/` | Product and engineering docs. Start at `docs/README.md`. |
-| `docs/diagrams/opencal.drawio` | ERD, UML class, UML sequences (sync, Proton sign-in, edit an event, search, Wi-Fi setup, USB import, Outlook sign-in, iCloud sign-in, set location, deploy and roll back, SD card image and first boot, make an SD card), UML deployment, DFD 0 and 1, general flow. `export/` has PNGs, `single/` one file per diagram. |
+| `docs/diagrams/opencal.drawio` | ERD, UML class, UML sequences (sync, Proton sign-in, edit an event, search, Wi-Fi setup, USB import, Outlook sign-in, iCloud sign-in, set location, deploy and roll back, SD card image and first boot, make an SD card, publish a release), UML deployment, DFD 0 and 1, general flow. `export/` has PNGs, `single/` one file per diagram. |
 | `design/figma/` | Scripts that build the Figma file; `out/` holds PNG exports. |
 | `backend/` | Python server (FastAPI): sync, API, .ics file import, and Proton sign-in, reading and writing (experimental, `backend/opencal/proton/`). |
 | `frontend/` | Svelte app (not started). |

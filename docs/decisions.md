@@ -182,3 +182,12 @@ The first real write on a Mac failed: started as admin, the card writer still go
 
 ### 2026-12-07: The Mac installer asks for Location to list Wi-Fi
 macOS hides Wi-Fi names from apps without Location permission, so the list came back with every name hidden. The installer asks for it with the Mac's own prompt when the Wi-Fi screen opens, then scans through CoreWLAN. It reads no location and keeps nothing; the prompt says it is for the Wi-Fi names. If the person says no, the list is empty and the screen still lets them type a network name.
+
+### 2026-12-07: openCal is GPL-3.0
+Issue #43 needs a license before the first release. GPL-3.0 lets anyone use, change and share openCal, and anyone who shares a changed version must share its source too, so it stays free for every family. MIT and Apache-2.0 would let someone close it.
+
+### 2026-12-07: Releases are built by GitHub Actions and unsigned for 1.0
+A family should only have to download one file from the release and run it. Pushing a `v*` tag builds the SD card image and the installers for Mac, Windows and Linux on GitHub's machines and makes a draft release, which a person checks on a real Pi and then publishes. Building by hand would need a Mac, a Windows PC and a Linux box for every release. The installers are not signed for 1.0, because signing costs an Apple Developer account and a Windows certificate. So the first open takes one extra click on a Mac and on Windows, which the release notes and the install guide show. Signing can be added later as repository secrets. The flow is page 19 of `diagrams/opencal.drawio`.
+
+### 2026-12-07: The sign-in helper is built with PyInstaller, and the backend's packages are pinned
+The installer needs the openCal server as one program it can start without Python on the computer. `make helper` freezes the backend with PyInstaller (`--onefile`), in its own venv, on each computer the release builds for. Its first start takes several seconds while it unpacks, inside the installer's 30 second wait. For 1.0 the backend's direct packages are pinned to exact versions in `pyproject.toml`, so the wall, the bundle and the helper run the same code that passed the tests.
