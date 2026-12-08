@@ -1,0 +1,19 @@
+# Applies the setup file the openCal installer writes to an SD card (issue #79), once, as root.
+# It runs before NetworkManager, so the Wi-Fi it adds is joined on the first try, and before
+# the openCal server, which then imports the people and calendars. python -m opencal.firstboot
+# deletes the file from the boot partition, so on later boots this unit is skipped.
+# install.sh copies this to /etc/systemd/system/. See docs/deployment.md.
+[Unit]
+Description=openCal setup file from the installer
+ConditionPathExists=/boot/firmware/opencal-setup.json
+After=local-fs.target
+Before=NetworkManager.service opencal.service
+
+[Service]
+Type=oneshot
+Environment=OPENCAL_DATA_DIR=/var/lib/opencal
+ExecStart=/opt/opencal/current/venv/bin/python -m opencal.firstboot
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

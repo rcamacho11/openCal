@@ -143,6 +143,7 @@ install_system_files() {
   changed=$(
     place 0644 "$pi/opencal.service" /etc/systemd/system/opencal.service
     place 0644 "$pi/opencal-kiosk.service" /etc/systemd/system/opencal-kiosk.service
+    place 0644 "$pi/opencal-setup.service" /etc/systemd/system/opencal-setup.service
     place 0644 "$pi/50-opencal-network.rules" /etc/polkit-1/rules.d/50-opencal-network.rules
     place 0644 "$pi/51-opencal-timezone.rules" /etc/polkit-1/rules.d/51-opencal-timezone.rules
     place 0644 "$pi/99-opencal-usb.rules" /etc/udev/rules.d/99-opencal-usb.rules
@@ -248,7 +249,7 @@ if [ "$IMAGE" -eq 1 ]; then
   # services start on the first real boot.
   set_link current "$ID"
   set_link previous ""
-  systemctl enable opencal.service opencal-kiosk.service
+  systemctl enable opencal.service opencal-kiosk.service opencal-setup.service
   say "image ready with release $ID"
   exit 0
 fi
@@ -261,7 +262,7 @@ fi
 set_link current "$ID"
 
 systemctl daemon-reload
-systemctl enable --quiet opencal.service opencal-kiosk.service
+systemctl enable --quiet opencal.service opencal-kiosk.service opencal-setup.service
 systemctl restart opencal.service
 
 if wait_for_status; then
