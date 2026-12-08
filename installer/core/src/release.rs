@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 pub const LATEST_URL: &str = "https://api.github.com/repos/rcamacho11/opencal/releases/latest";
 
 /// Hosts a release asset may be downloaded from: GitHub, and where GitHub redirects downloads.
-const ALLOWED_HOSTS: [&str; 2] = ["github.com", "objects.githubusercontent.com"];
+const ALLOWED_HOSTS: [&str; 3] =
+    ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Release {
@@ -143,6 +144,13 @@ mod tests {
         assert!(!allowed_url("https://evil.example/github.com"));
         let moved = ANSWER.replace("https://github.com/rcamacho11", "https://evil.example");
         assert!(parse_release(&moved).is_none());
+    }
+
+    #[test]
+    fn follows_githubs_redirect_for_release_downloads() {
+        // github.com/<repo>/releases/download/... answers 302 to this host.
+        assert!(allowed_url("https://release-assets.githubusercontent.com/github-production-release-asset/1/2?sp=r"));
+        assert!(!allowed_url("https://release-assets.githubusercontent.com.evil.example/x"));
     }
 
     #[test]
