@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   plugins: [svelte()],
+  // Component tests mount Svelte in happy-dom, which needs Svelte's browser build.
+  resolve: process.env.VITEST ? { conditions: ['browser'] } : undefined,
   server: {
     host: '127.0.0.1',
     port: 5173,
