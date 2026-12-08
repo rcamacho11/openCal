@@ -22,11 +22,19 @@ class Config:
     usb_dir: Path = Path("/media/opencal")
     # openCal's public app id at Microsoft, for Outlook sign-in. No client secret.
     microsoft_client_id: str | None = None
+    # Set only when the SD card installer runs this backend as its sign-in helper (setup mode).
+    # Then GET /api/setup/export answers to this token, and nothing else ever does.
+    setup_token: str | None = None
 
     @property
     def imports_dir(self) -> Path:
         """Imported .ics files, next to the key file in the data dir."""
         return self.key_path.parent / "imports"
+
+    @property
+    def setup_path(self) -> Path:
+        """Where opencal.firstboot leaves the installer's setup file for the server to import."""
+        return self.key_path.parent / "setup.json"
 
 
 def load_config() -> Config:
@@ -41,4 +49,5 @@ def load_config() -> Config:
         static_dir=Path(os.environ.get("OPENCAL_STATIC_DIR", Path(__file__).parent / "static")),
         usb_dir=Path(os.environ.get("OPENCAL_USB_DIR", "/media/opencal")),
         microsoft_client_id=os.environ.get("OPENCAL_MICROSOFT_CLIENT_ID") or None,
+        setup_token=os.environ.get("OPENCAL_SETUP_TOKEN") or None,
     )

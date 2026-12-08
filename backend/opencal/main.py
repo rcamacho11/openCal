@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 from contextlib import asynccontextmanager, suppress
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, repo
+from . import db, repo, setup_file
 from .api import build_router
 from .config import Config, load_config
 from .microsoft import MicrosoftSignIn, MicrosoftTokens
@@ -39,6 +41,9 @@ def create_app(
         repo.household_id(conn)
     # Creates the key file on first run, so it exists before any secret is stored.
     secret_box = SecretBox.from_file(config.key_path)
+    # An SD card made by the installer brings people and calendars (opencal.firstboot moved the
+    # file here). They go in before anything reads the database, and the file is wiped.
+    setup_file.import_pending(config.db_path, secret_box, config.setup_path)
     client = httpx.AsyncClient(follow_redirects=True, headers={"User-Agent": "opencal"})
     proton_api = proton_api or ProtonApi(client)
     # Tests pass a client that answers for Microsoft and Apple.
@@ -92,6 +97,9 @@ def create_app(
         detail = [{"loc": list(e.get("loc", ())), "msg": e.get("msg", "Invalid value")} for e in exc.errors()]
         return JSONResponse({"detail": detail}, status_code=422)
 
+    if config.setup_token:
+        _setup_mode(app, config, secret_box)
+
     app.include_router(build_router(config, syncer, secret_box, providers, signins, writes, network, usb, microsoft, places, location), prefix="/api")
 
     if (config.static_dir / "index.html").exists():
@@ -105,3 +113,30 @@ def create_app(
             )
 
     return app
+
+
+# The installer's window loads its pages from Tauri, not from this server.
+INSTALLER_ORIGINS = ["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"]
+
+
+def _setup_mode(app: FastAPI, config: Config, secret_box: SecretBox) -> None:
+    """The SD card installer's sign-in helper (page 18 of the diagrams). Never on a wall.
+
+    The installer starts this backend on 127.0.0.1 with a fresh data dir and a one-time token.
+    Its window may call the API, and only the installer, holding the token, may export.
+    """
+    token = config.setup_token
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=INSTALLER_ORIGINS,
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+        allow_headers=["Content-Type", "Accept"],
+    )
+
+    @app.get("/api/setup/export", include_in_schema=False)
+    def export(request: Request):
+        given = request.headers.get("X-Setup-Token", "")
+        if not hmac.compare_digest(given.encode(), token.encode()):
+            raise HTTPException(status_code=404)
+        with db.connect(config.db_path) as conn:
+            return setup_file.export_setup(conn, secret_box)

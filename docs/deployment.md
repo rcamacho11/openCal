@@ -39,6 +39,22 @@ In the image SSH is off and the `opencal-admin` user has a locked password. Rasp
 
 Building the image: `make image` (`deploy/pi/image/build-image.sh`) runs `pi-gen`, pinned to a Raspberry Pi OS release tag, in Docker on Raspberry Pi OS Lite (64-bit), stages 0 to 2, then `deploy/pi/image/stage-opencal`, which copies the bundle in and runs `install.sh --image`. Docker is needed only on the machine that builds the image, never on the Pi. The build fails if the image has a data dir, a key or a Wi-Fi password in it.
 
+## The openCal installer
+
+The openCal installer makes a card from a Mac, Windows or Linux computer, with no Raspberry Pi Imager and no typing on the wall. It is a small desktop app in `installer/`, built with Tauri and Rust, and it shows the wall's own Svelte screens. The flow is page 18 of `diagrams/opencal.drawio`.
+
+1. Welcome: the installer finds the newest image on GitHub (`opencal-<version>.img.xz` and its `.sha256`). Offline, or for a test build, Use an image file picks one from disk.
+2. Choose your SD card: only removable cards are listed, never the computer's own disks. Cards under 7 GB show as too small.
+3. Wi-Fi: the wall's Connect to Wi-Fi screen, with the networks the computer can see. The password is kept, not tested, because switching the computer's network would stop the download and the sign-ins. The wall tries it on first boot and opens Connect to Wi-Fi if it doesn't work. Skip leaves the wall to ask.
+4. Calendars: the wall's own sign-in screens (Proton, Outlook, iCloud, share links), or Skip. They talk to the sign-in helper: the openCal server started in setup mode on `127.0.0.1`, on a random port, with its data in a temporary folder that is deleted when the installer closes.
+5. Erase this card?: names the card, the Wi-Fi and the calendars. Erase and write asks for the computer's admin password to start the card writer: Windows' UAC or Linux's pkexec. On a Mac the writer runs as the person, and Apple's `authopen` asks for the password to open the card alone, because macOS refuses even an admin the raw card.
+
+The card writer downloads the image if needed and checks its SHA-256, writes it, reads it all back and compares, then adds `opencal-setup.json` to the boot partition. It writes that file through the card itself, so nothing is mounted. With no Wi-Fi and no calendars there is no file, and the card is the plain image.
+
+On first boot `opencal-setup.service` runs `python -m opencal.firstboot` as root, before NetworkManager and openCal start. It saves the Wi-Fi as a NetworkManager connection, moves the rest to `/var/lib/opencal/setup.json` (mode `0600`, owned by the service user), and wipes the file on the boot partition. When the server starts it imports the people and calendars, encrypting every secret as usual, and wipes `setup.json`. A broken file is wiped too and the wall starts as if there were none.
+
+Building: `make installer` builds the card writer and the app for the computer it runs on, and needs Rust (https://rustup.rs). The app expects the sign-in helper as a single program in `installer/src-tauri/helper/`. `make installer-dev` runs it with the backend from `.venv` instead. The core's tests run with `cargo test` in `installer/`, and `make test` runs them when Rust is installed.
+
 ## Install over SSH (developers)
 
 1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. Set the hostname (`opencal`), user, time zone, and turn on SSH. Setting Wi-Fi here is optional.

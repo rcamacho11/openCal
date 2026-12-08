@@ -102,7 +102,7 @@ Rules: nothing below 12 px. Weekday names are short and uppercase (MON, TUE). Ev
 
 ## Icons
 
-**Pack:** openCal's own set of 29 icons, drawn in the style of [Lucide](https://lucide.dev) (ISC license). In Figma they are components named `Icon / <name>`.
+**Pack:** openCal's own set of 31 icons, drawn in the style of [Lucide](https://lucide.dev) (ISC license). In Figma they are components named `Icon / <name>`.
 
 | Spec | Value |
 |---|---|
@@ -111,7 +111,7 @@ Rules: nothing below 12 px. Weekday names are short and uppercase (MON, TUE). Ev
 | Color | `theme/text` by default. `theme/muted` for secondary. `theme/onAccent` on accent buttons. |
 | Display size | 20 to 24 in buttons, 32 in the icon sheet |
 
-Current set: back, forward, today, day, week, month, people, add person, settings, light, dark, auto theme, sync, time, place, list, add, done, close, share link, private, offline, problem, remove, edit, repeat, notes, search, video.
+Current set: back, forward, today, day, week, month, people, add person, settings, light, dark, auto theme, sync, time, place, list, add, done, close, share link, private, offline, problem, remove, edit, repeat, notes, search, video, sd card, download.
 
 Adding an icon: take the closest Lucide icon and redraw it to the 1.75 stroke on the 24 grid. Add it to `ICONS` in `design/figma/foundations.js` and re-run the script. Lucide's ISC license allows this, so keep its notice in `THIRD_PARTY.md` if paths are copied. No emoji, no filled icon packs, and no brand logos of calendar services. Use the text chips (Proton, Google, Share link) instead.
 

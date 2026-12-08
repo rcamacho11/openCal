@@ -3,6 +3,7 @@
   // "Sign in"): a top bar with back, where you are, an optional chip and close; then the words
   // on the left (title, lead, a hint and buttons) and the controls on the right.
   // `brand` shows the openCal name instead of back, for the first screen a wall shows.
+  // `step` ("Step 2 of 5") sits on the right, for the SD card installer.
   import Icon from '../components/Icon.svelte';
 
   let {
@@ -11,6 +12,7 @@
     brand = false,
     onback = null,
     onclose = null,
+    step = '',
     title,
     lead = '',
     hint = null,
@@ -40,6 +42,8 @@
     </div>
     {#if onclose}
       <button class="round-button" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
+    {:else if step}
+      <span class="step">{step}</span>
     {/if}
   </div>
 
@@ -91,6 +95,12 @@
   .name {
     font-size: 24px;
     font-weight: 800;
+  }
+
+  .step {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--theme-muted);
   }
 
   .where {

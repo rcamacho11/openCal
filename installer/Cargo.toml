@@ -1,0 +1,15 @@
+# The openCal SD card installer (issue #79, docs/deployment.md, page 18 of the diagrams).
+# core: everything that can be tested without a window or a card (cargo test).
+# src-tauri: the desktop app, which shows the Svelte screens from frontend/ and calls core.
+[workspace]
+members = ["core", "src-tauri"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

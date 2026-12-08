@@ -75,6 +75,16 @@ Wi-Fi and USB sticks on the Pi itself. The flows are pages 10 and 11 of `diagram
 
 The Wi-Fi routes return 503 with "Wi-Fi can only be set up on the openCal device" where NetworkManager isn't installed, such as a dev machine. The password is write-only, like every secret.
 
+## Setup mode
+
+Only when the server runs as the installer's sign-in helper (`OPENCAL_SETUP_TOKEN` set). On a wall these routes don't exist.
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/api/setup/export` | The people, accounts and calendars made in the helper, with their secrets, as the setup file the card gets. Needs the `X-Setup-Token` header; anything else gets 404. The installer's core calls it, never the page. |
+
+In setup mode the server also lets the installer's window (`tauri://localhost`) call it.
+
 ## Later
 
 | Version | Method | Path |

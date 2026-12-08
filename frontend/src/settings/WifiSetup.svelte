@@ -24,7 +24,9 @@
 
   // mode: 'setup' (first run) or 'settings'. network: GET /api/network as last known.
   // ondone(network) runs once the wall is online (setup) or after a change (settings).
-  let { mode = 'setup', network = null, onskip = null, onback = null, ondone } = $props();
+  // save(ssid, password, hidden): the SD card installer's way. The network is kept for the card
+  // instead of joined, so after the password the step is done, with no connecting screen.
+  let { mode = 'setup', network = null, onskip = null, onback = null, ondone, save = null } = $props();
 
   // 'list', 'password', 'connecting' or 'failed'.
   let screen = $state('list');
@@ -93,6 +95,16 @@
     showPassword = false;
     failed = null;
     phase = 'join';
+    if (save) {
+      try {
+        await save(ssid, secret, chosen.hidden);
+      } catch {
+        failed = failure('join');
+        screen = 'failed';
+        return;
+      }
+      return ondone({ ssid });
+    }
     screen = 'connecting';
     try {
       network = await connectWifi(ssid, secret, chosen.hidden);

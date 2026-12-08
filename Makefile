@@ -6,7 +6,7 @@ PORT   ?= 8000
 # npm 10.9 crashes resolving Vitest's optional peers, so installs use npm 11 or newer.
 NPM_INSTALL := $(shell [ "$$(npm -v 2>/dev/null | cut -d. -f1)" -ge 11 ] 2>/dev/null && echo "npm install" || echo "npx -y npm@11 install")
 
-.PHONY: help setup dev seed test build bundle deploy image boot-test check-link check-proton wiki clean
+.PHONY: help setup dev seed test build installer installer-dev bundle deploy image boot-test check-link check-proton wiki clean
 
 help:
 	@echo "make setup   create .venv, install the backend with dev tools and the frontend packages"
@@ -14,6 +14,8 @@ help:
 	@echo "make seed    reset .data/ to a demo household with people, calendars and events"
 	@echo "make test    run pytest and Vitest"
 	@echo "make build   build the frontend into backend/opencal/static"
+	@echo "make installer  build the SD card installer for this computer (needs Rust)"
+	@echo "make installer-dev  run the installer with the sign-in helper from .venv (needs Rust)"
 	@echo "make bundle  build dist/opencal-<id>.tar.gz, everything a Pi needs to install offline (Docker)"
 	@echo "make deploy PI=user@host  install a fresh bundle on a Pi over SSH, keeping the previous release"
 	@echo "make image   build dist/opencal-<id>.img.xz, the SD card image, with pi-gen (Docker)"
@@ -48,9 +50,29 @@ seed: $(PY)
 test: $(PY)
 	cd backend && ../$(PY) -m pytest -q
 	cd frontend && npm test
+	@if command -v cargo >/dev/null; then cd installer && cargo test --package opencal-installer-core; \
+		else echo "Rust isn't installed, so the installer's core tests were skipped (https://rustup.rs)."; fi
 
 build:
 	cd frontend && npm run build
+
+# The SD card installer (installer/, docs/deployment.md). Tauri wants the card writer next to
+# the app under its target name, and the sign-in helper in src-tauri/helper.
+TARGET = $(shell rustc -vV 2>/dev/null | sed -n 's/^host: //p')
+installer:
+	@command -v cargo >/dev/null || { echo "The installer needs Rust: https://rustup.rs"; exit 1; }
+	cd installer && cargo build --release --package opencal-installer-core --bin opencal-card-writer
+	mkdir -p installer/src-tauri/binaries installer/src-tauri/helper
+	cp installer/target/release/opencal-card-writer$(if $(filter %windows-msvc,$(TARGET)),.exe,) \
+		installer/src-tauri/binaries/opencal-card-writer-$(TARGET)$(if $(filter %windows-msvc,$(TARGET)),.exe,)
+	cd installer/src-tauri && cargo tauri build
+
+installer-dev: $(PY)
+	@command -v cargo >/dev/null || { echo "The installer needs Rust: https://rustup.rs"; exit 1; }
+	cd installer && cargo build --package opencal-installer-core --bin opencal-card-writer
+	mkdir -p installer/src-tauri/binaries installer/src-tauri/helper
+	cp installer/target/debug/opencal-card-writer installer/src-tauri/binaries/opencal-card-writer-$(TARGET)
+	cd installer/src-tauri && OPENCAL_BACKEND=$(CURDIR)/$(PY) cargo tauri dev
 
 # A release id is the UTC time and the commit, with -dirty for uncommitted changes.
 RELEASE_ID ?= $(shell date -u +%Y%m%d-%H%M%S)-$(shell git rev-parse --short HEAD)$(shell git diff --quiet HEAD || echo -dirty)

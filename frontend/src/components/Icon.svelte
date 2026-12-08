@@ -32,6 +32,12 @@
     <path d="M5.6 12.7a9.5 9.5 0 0 1 12.8 0" />
     <path d="M8.8 16.1a5 5 0 0 1 6.4 0" />
     <circle cx="12" cy="19.4" r="1.1" fill="currentColor" />
+  {:else if name === 'sd card'}
+    <path d="M6 21.5a2 2 0 0 1-2-2V7l4.5-4.5H18a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2Z" />
+    <path d="M10 6.5v3.5M13 6.5v3.5M16 6.5v3.5" />
+  {:else if name === 'download'}
+    <path d="M12 4v11M7 10.5l5 5 5-5" />
+    <path d="M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5" />
   {:else if name === 'back'}
     <path d="M15 5l-7 7 7 7" />
   {:else if name === 'forward'}

@@ -31,6 +31,8 @@ One Python process (FastAPI on Uvicorn) does three jobs: it serves the built fro
 | `network.py` | `NetworkService`: Wi-Fi through NetworkManager's `nmcli`, whether the clock is set, and the system time zone (`timedatectl`). |
 | `places.py` | `PlaceService`: town search on the list in `data/cities.tsv`, the nearest town, and the Set automatically lookup. `LocationService`: saves a location with its time zone, sets the Pi's time zone, and checks again while Set automatically is on. |
 | `usb.py` | `UsbFiles`: finds `.ics` files on USB sticks mounted read-only under `/media/opencal`. |
+| `setup_file.py` | The installer's setup file: checks it, exports the sign-ins from the sign-in helper, imports them on the wall (encrypted) and wipes the file. |
+| `firstboot.py` | Run as root by `opencal-setup.service` on first boot: saves the Wi-Fi for NetworkManager and hands the rest to the server. |
 | `api.py` | HTTP routes. See [api.md](api.md). |
 | `main.py` | Builds the app and starts the sync loop. |
 

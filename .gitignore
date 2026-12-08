@@ -10,6 +10,12 @@ node_modules/
 frontend/dist/
 backend/opencal/static/
 
+# Installer builds (make installer)
+installer/target/
+installer/src-tauri/gen/
+installer/src-tauri/binaries/
+installer/src-tauri/helper/
+
 # Pi bundles and images
 dist/
 .build/
