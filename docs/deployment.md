@@ -53,7 +53,30 @@ The card writer downloads the image if needed and checks its SHA-256, writes it,
 
 On first boot `opencal-setup.service` runs `python -m opencal.firstboot` as root, before NetworkManager and openCal start. It saves the Wi-Fi as a NetworkManager connection, moves the rest to `/var/lib/opencal/setup.json` (mode `0600`, owned by the service user), and wipes the file on the boot partition. When the server starts it imports the people and calendars, encrypting every secret as usual, and wipes `setup.json`. A broken file is wiped too and the wall starts as if there were none.
 
-Building: `make installer` builds the card writer and the app for the computer it runs on, and needs Rust (https://rustup.rs). The app expects the sign-in helper as a single program in `installer/src-tauri/helper/`. `make installer-dev` runs it with the backend from `.venv` instead. The core's tests run with `cargo test` in `installer/`, and `make test` runs them when Rust is installed.
+Building: `make installer` builds the card writer and the app for the computer it runs on, and needs Rust (https://rustup.rs). The app expects the sign-in helper as a single program in `installer/src-tauri/helper/`, which `make helper` builds with PyInstaller in its own venv (`.build/helper-venv`). Its first start takes up to about 10 seconds while it unpacks, and the installer waits 30. `make installer-dev` runs it with the backend from `.venv` instead. The core's tests run with `cargo test` in `installer/`, and `make test` runs them when Rust is installed.
+
+## Releases
+
+A release is how a family gets openCal: they open the repo, click Download openCal in the README, which goes to `releases/latest`, download the installer for their computer and run it. The installer then fetches the SD card image from the same release. The steps for families are in [install.md](install.md). The flow is page 19 of `diagrams/opencal.drawio`.
+
+| File on the release | For |
+|---|---|
+| `openCal-Installer-<version>-mac-apple-silicon.dmg`, `-mac-intel.dmg` | Macs |
+| `openCal-Installer-<version>-windows.exe` | Windows |
+| `openCal-Installer-<version>-linux.AppImage` | Linux |
+| `opencal-<version>.img.xz` and `.sha256` | The SD card image, which the installer downloads |
+| `SHA256SUMS` | Every file's checksum |
+
+1. A person runs `make version V=1.0.0`, which writes the same version into `backend/pyproject.toml`, `frontend/package.json`, `installer/Cargo.toml` and `tauri.conf.json`, and merges it with the release notes in a pull request.
+2. They tag `main` with `v1.0.0` and push the tag.
+3. `.github/workflows/release.yml` checks that the tag matches every version file and runs `make test`. Either failing stops the release.
+4. It builds the image on an arm64 Linux machine (`make bundle`, `make image`) and the installers on Mac (Apple silicon and Intel), Windows and Linux at the same time. Each installer job runs `make installer`, which first runs `make helper` to build the sign-in helper as one program with PyInstaller.
+5. It makes a draft release with every file and `SHA256SUMS`, and notes that explain the first open.
+6. The person downloads one installer, makes a card and boots a Pi, then presses Publish.
+
+A tag like `v1.1.0-rc.1` makes a pre-release from files that say `1.1.0`. The installer skips pre-releases, so a test build never reaches families, and the commit that passed as a release candidate can be tagged `v1.1.0` unchanged. Only a person tags and publishes. Agents never do either.
+
+The installers are unsigned for 1.0. The first time, a Mac asks the person to open System Settings, Privacy and Security and click Open Anyway, and Windows shows More info, then Run anyway. The release notes and the install guide show both. The Mac app is signed ad hoc (`signingIdentity: "-"`), because Apple silicon calls a fully unsigned download damaged and offers no Open Anyway. Signing can be added later as repository secrets without changing the steps.
 
 ## Install over SSH (developers)
 
