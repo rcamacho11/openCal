@@ -1,0 +1,171 @@
+# Builds a release when a person pushes a tag like v1.0.0 (docs/deployment.md, Releases;
+# page 19 of docs/diagrams/opencal.drawio). It ends in a draft: a person checks it on a real
+# Pi and presses Publish. A tag with -rc, like v1.1.0-rc.1, makes a pre-release, which the
+# installer skips. Nothing here is signed yet, so it needs no secrets.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  check:
+    name: Check the tag and run the tests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: The tag matches every version file
+        id: version
+        run: |
+          python3 scripts/set-version.py --check "$TAG"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - run: make setup
+      - run: make test
+
+  image:
+    name: SD card image
+    needs: check
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # pi-gen needs about 20 GB; the runner's preinstalled toolchains are not used here.
+      - name: Make room for pi-gen
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af
+          df -h /
+      - run: cd frontend && npm ci
+      - name: make bundle, then make image
+        run: |
+          make bundle RELEASE_ID="$VERSION"
+          make image BUNDLE="dist/opencal-$VERSION.tar.gz" RELEASE_ID="$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: |
+            dist/opencal-${{ env.VERSION }}.img.xz
+            dist/opencal-${{ env.VERSION }}.img.xz.sha256
+          compression-level: 0
+          if-no-files-found: error
+
+  installer:
+    name: Installer (${{ matrix.name }})
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mac-apple-silicon
+            os: macos-latest
+            bundles: dmg
+            file: dmg/*.dmg
+            ext: dmg
+          - name: mac-intel
+            os: macos-15-intel
+            bundles: dmg
+            file: dmg/*.dmg
+            ext: dmg
+          - name: windows
+            os: windows-latest
+            bundles: nsis
+            file: nsis/*-setup.exe
+            ext: exe
+          - name: linux
+            os: ubuntu-22.04
+            bundles: appimage
+            file: appimage/*.AppImage
+            ext: AppImage
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: installer
+      - name: Linux packages for Tauri
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: GNU make for Windows
+        if: runner.os == 'Windows'
+        run: choco install make -y --no-progress
+      - name: Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+      - run: cd frontend && npm ci
+      - name: make installer (sign-in helper, card writer, app)
+        run: make installer PYTHON=python TAURI_ARGS="--bundles ${{ matrix.bundles }}"
+      - name: Name it for the release
+        run: |
+          mkdir -p out
+          cp installer/target/release/bundle/${{ matrix.file }} \
+            "out/openCal-Installer-$VERSION-${{ matrix.name }}.${{ matrix.ext }}"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: [check, image, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums and notes
+        run: |
+          cd out
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+          sed "s/{{VERSION}}/$VERSION/g" ../.github/release-notes.md > ../notes.md
+      - name: Create the draft
+        run: |
+          flags=(--draft --verify-tag --title "openCal $VERSION" --notes-file notes.md)
+          case "$TAG" in *-rc.*) flags+=(--prerelease) ;; esac
+          gh release create "$TAG" "${flags[@]}" out/*
