@@ -16,8 +16,12 @@ Everyone's calendars on one touchscreen, starting with Proton Calendar.
 ![Svelte 5](https://img.shields.io/badge/Svelte%205-FF3E00?logo=svelte&logoColor=white)
 ![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-4%20%7C%205-C51A4A?logo=raspberrypi&logoColor=white)
 ![No subscription](https://img.shields.io/badge/subscription-none-3A8F36)
+![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-5B6270)
 
-[Why](#why-opencal) · [Roadmap](#roadmap) · [How it works](#how-it-works) · [Design](#design) · [Quick start](#quick-start) · [Docs](docs/README.md) · [Contributing](#contributing)
+**[Download openCal](https://github.com/rcamacho11/openCal/releases/latest)** for Mac, Windows or Linux
+
+
+[Install](#install) · [Why](#why-opencal) · [Roadmap](#roadmap) · [How it works](#how-it-works) · [Design](#design) · [Quick start](#quick-start) · [Docs](docs/README.md) · [Contributing](#contributing)
 
 </div>
 
@@ -159,9 +163,17 @@ Colors, type, icons and component rules are in [docs/ui-ux.md](docs/ui-ux.md).
 
 Docker is optional, never required. The reasons for each choice are in [docs/tech-stack.md](docs/tech-stack.md).
 
-## Quick start
+## Install
 
-openCal is in early development. The backend runs on macOS or Linux today, and the screen comes next.
+1. Download the installer for your computer from the [latest release](https://github.com/rcamacho11/openCal/releases/latest).
+2. Open it, put in an SD card, and follow the screens. It can set up your Wi-Fi and calendars too.
+3. Put the card in your Raspberry Pi and turn it on.
+
+The installer isn't signed yet, so the first time a Mac or Windows asks you to allow it. The steps, with what to click, are in [docs/install.md](docs/install.md).
+
+## Quick start (developers)
+
+openCal is in active development. The backend runs on macOS or Linux today, and the screen comes next.
 
 ```bash
 git clone <this repo> opencal && cd opencal
@@ -192,4 +204,4 @@ openCal is built in small, tested steps. Before you start:
 
 ## License
 
-Not chosen yet. A license will be picked and added before the 1.0 release.
+openCal is free software under the [GNU General Public License v3.0](LICENSE). You can use, change and share it, and if you share a changed version, you share its source too.

@@ -22,6 +22,7 @@ These files are also published as the [openCal wiki](https://github.com/rcamacho
 | [security.md](security.md) | Secrets, threats and how we handle them |
 | [ui-ux.md](ui-ux.md) | How we build (design first), overused patterns to avoid, design methodology, hex codes, type, icons, components, interaction, states |
 | [design.md](design.md) | Figma file, foundations and the design process |
+| [install.md](install.md) | Install guide for families: download the installer and make a card |
 | [deployment.md](deployment.md) | Installing and updating on a Raspberry Pi |
 | [testing.md](testing.md) | Test first for bugs, what we test and how |
 | [decisions.md](decisions.md) | Log of decisions and the reasons behind them |
@@ -49,5 +50,6 @@ All diagrams live in `diagrams/opencal.drawio`, with one page each:
 16. UML sequence (deploy and roll back)
 17. UML sequence (SD card image and first boot)
 18. UML sequence (make an SD card with the installer)
+19. UML sequence (publish a release)
 
 PNG exports are in `diagrams/export/`, and standalone XML for each diagram is in `diagrams/single/`.

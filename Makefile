@@ -6,7 +6,7 @@ PORT   ?= 8000
 # npm 10.9 crashes resolving Vitest's optional peers, so installs use npm 11 or newer.
 NPM_INSTALL := $(shell [ "$$(npm -v 2>/dev/null | cut -d. -f1)" -ge 11 ] 2>/dev/null && echo "npm install" || echo "npx -y npm@11 install")
 
-.PHONY: help setup dev seed test build installer installer-dev bundle deploy image boot-test check-link check-proton wiki clean
+.PHONY: help setup dev seed test build version installer installer-dev helper bundle deploy image boot-test check-link check-proton wiki clean
 
 help:
 	@echo "make setup   create .venv, install the backend with dev tools and the frontend packages"
@@ -14,7 +14,9 @@ help:
 	@echo "make seed    reset .data/ to a demo household with people, calendars and events"
 	@echo "make test    run pytest and Vitest"
 	@echo "make build   build the frontend into backend/opencal/static"
+	@echo "make version V=1.0.0  set one version in every package file (docs/deployment.md, Releases)"
 	@echo "make installer  build the SD card installer for this computer (needs Rust)"
+	@echo "make helper  build the installer's sign-in helper, the server as one program (PyInstaller)"
 	@echo "make installer-dev  run the installer with the sign-in helper from .venv (needs Rust)"
 	@echo "make bundle  build dist/opencal-<id>.tar.gz, everything a Pi needs to install offline (Docker)"
 	@echo "make deploy PI=user@host  install a fresh bundle on a Pi over SSH, keeping the previous release"
@@ -56,16 +58,40 @@ test: $(PY)
 build:
 	cd frontend && npm run build
 
-# The SD card installer (installer/, docs/deployment.md). Tauri wants the card writer next to
+version:
+	@test -n "$(V)" || { echo "usage: make version V=1.0.0"; exit 1; }
+	$(PYTHON) scripts/set-version.py $(V)
+
+# The SD card installer (installer/, docs/deployment.md). TAURI_ARGS="--bundles dmg" picks the
+# package; release.yml sets it for each computer. Tauri wants the card writer next to
 # the app under its target name, and the sign-in helper in src-tauri/helper.
 TARGET = $(shell rustc -vV 2>/dev/null | sed -n 's/^host: //p')
-installer:
+installer: helper
 	@command -v cargo >/dev/null || { echo "The installer needs Rust: https://rustup.rs"; exit 1; }
 	cd installer && cargo build --release --package opencal-installer-core --bin opencal-card-writer
 	mkdir -p installer/src-tauri/binaries installer/src-tauri/helper
 	cp installer/target/release/opencal-card-writer$(if $(filter %windows-msvc,$(TARGET)),.exe,) \
 		installer/src-tauri/binaries/opencal-card-writer-$(TARGET)$(if $(filter %windows-msvc,$(TARGET)),.exe,)
-	cd installer/src-tauri && cargo tauri build
+	cd installer/src-tauri && cargo tauri build $(TAURI_ARGS)
+
+# The sign-in helper: the backend and its pinned packages frozen into one program, built in
+# its own venv so .venv is untouched. The installer looks for it in src-tauri/helper/.
+HELPER_VENV := .build/helper-venv
+ifeq ($(OS),Windows_NT)
+HELPER_PY := $(HELPER_VENV)/Scripts/python.exe
+else
+HELPER_PY := $(HELPER_VENV)/bin/python
+endif
+helper:
+	@$(PYTHON) -c 'import sys; sys.exit(sys.version_info < (3, 11))' || \
+		{ echo "The helper needs Python 3.11 or newer. Set PYTHON=python3.12 or similar."; exit 1; }
+	$(PYTHON) -m venv $(HELPER_VENV)
+	$(HELPER_PY) -m pip install --quiet --upgrade pip
+	$(HELPER_PY) -m pip install --quiet ./backend pyinstaller==6.22.3
+	$(HELPER_PY) -m PyInstaller --noconfirm --clean --onefile --name opencal-helper \
+		--collect-submodules uvicorn --collect-data opencal \
+		--distpath installer/src-tauri/helper --workpath .build/helper-work --specpath .build \
+		installer/helper/opencal_helper.py
 
 installer-dev: $(PY)
 	@command -v cargo >/dev/null || { echo "The installer needs Rust: https://rustup.rs"; exit 1; }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "openCal Installer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "identifier": "org.opencal.installer",
   "build": {
     "frontendDist": "../dist",
@@ -31,6 +31,10 @@
     "targets": "all",
     "category": "Utility",
     "shortDescription": "Makes an openCal SD card for a Raspberry Pi",
+    "license": "GPL-3.0-only",
+    "macOS": {
+      "signingIdentity": "-"
+    },
     "externalBin": [
       "binaries/opencal-card-writer"
     ],
