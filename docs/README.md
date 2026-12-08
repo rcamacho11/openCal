@@ -48,5 +48,6 @@ All diagrams live in `diagrams/opencal.drawio`, with one page each:
 15. UML deployment (Raspberry Pi)
 16. UML sequence (deploy and roll back)
 17. UML sequence (SD card image and first boot)
+18. UML sequence (make an SD card with the installer)
 
 PNG exports are in `diagrams/export/`, and standalone XML for each diagram is in `diagrams/single/`.

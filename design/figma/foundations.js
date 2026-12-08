@@ -73,7 +73,9 @@ var ICONS = [
   ['search', '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L20 20"/>'],
   ['video', '<rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/>'],
   // Arcs are separate paths, outer first, so a weak signal can fade the outer ones.
-  ['wifi', '<path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.6 12.7a9.5 9.5 0 0 1 12.8 0"/><path d="M8.8 16.1a5 5 0 0 1 6.4 0"/><circle cx="12" cy="19.4" r="1.1" fill="#16181D"/>']
+  ['wifi', '<path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.6 12.7a9.5 9.5 0 0 1 12.8 0"/><path d="M8.8 16.1a5 5 0 0 1 6.4 0"/><circle cx="12" cy="19.4" r="1.1" fill="#16181D"/>'],
+  ['sd card', '<path d="M6 21.5a2 2 0 0 1-2-2V7l4.5-4.5H18a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2Z"/><path d="M10 6.5v3.5M13 6.5v3.5M16 6.5v3.5"/>'],
+  ['download', '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5"/>']
 ];
 
 var MARK_SVG = '<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +

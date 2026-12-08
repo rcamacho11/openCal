@@ -164,3 +164,21 @@ The installer carries everything it needs, and Wi-Fi is set up in the app afterw
 
 ### 2026-12-04: docs/ is published as the GitHub wiki
 The wiki is easier to browse than a folder of files, but two copies drift. So `docs/` stays the only source and `scripts/sync-wiki.py` (`make wiki`) writes it into a clone of the wiki: one page per doc, a Diagrams page with the PNG exports, and Home, sidebar and footer, with links rewritten to wiki pages. Pages say where their source is, and nobody edits the wiki by hand. This follows the same setup as GenXRace and Tisk.
+
+### 2026-12-07: The SD card installer is Tauri and Rust
+Issue #79 asks for an installer for Mac, Windows and Linux that also sets up Wi-Fi and calendars. It is a Tauri app with a Rust core in `installer/`, for the installer only. Tauri shows the wall's own Svelte screens, so nothing is designed twice, and builds a small app for each computer. Writing raw disks, reading them back and changing a FAT partition without mounting it are safest in Rust, and the core is tested without a window or a card. The server stays Python, and "No Go" still holds. The part that needs admin rights is a separate small program, the card writer, started with each computer's own admin prompt, so the window never runs as admin.
+
+### 2026-12-07: Sign-ins in the installer use the openCal server itself
+The calendar screens in the installer are the wall's, and so is the code behind them: the installer starts the openCal server in setup mode on `127.0.0.1`, with a random port, a temporary data folder and a one-time token. Proton, Outlook and iCloud sign-in work exactly as on the wall, and only the installer's core can read the result, through `GET /api/setup/export`. The installer bundles the server as one program. The other choice was a second sign-in in Rust, which would mean writing Proton's SRP and key handling twice.
+
+### 2026-12-07: The installer saves the Wi-Fi password without testing it
+Testing a Wi-Fi password from the computer means leaving its own network, which would stop the download and the sign-ins, and on a Mac needs extra permissions. So the installer keeps what was typed, and the wall tries it on first boot. If it doesn't work the wall opens Connect to Wi-Fi as it does today. The password is checked for length (8 to 63 characters) on both sides.
+
+### 2026-12-07: Wi-Fi and sign-ins reach the card as a setup file
+The wall has no key until it first starts, so the installer can't encrypt for it. It writes `opencal-setup.json` to the boot partition, the only one every computer can read, in plain text, and first boot moves it out and wipes it within seconds of the wall starting. A card lost before its first boot gives away that Wi-Fi password and those sign-ins, which the Done screen says when there are sign-ins, and `security.md` covers. Skipping both steps writes no file.
+
+### 2026-12-07: On a Mac the card is opened with authopen
+The first real write on a Mac failed: started as admin, the card writer still got "operation not permitted" opening `/dev/rdiskN`, because macOS's privacy protection guards removable drives from every process, root included. Apple's `authopen` is the supported way, and Raspberry Pi Imager uses it too. It shows the Mac's own password dialog and hands back the open card over a socket. So on a Mac the writer runs as the person and only the card is opened with admin rights, which is less than before. Windows (UAC) and Linux (pkexec) still start the whole writer as admin.
+
+### 2026-12-07: The Mac installer asks for Location to list Wi-Fi
+macOS hides Wi-Fi names from apps without Location permission, so the list came back with every name hidden. The installer asks for it with the Mac's own prompt when the Wi-Fi screen opens, then scans through CoreWLAN. It reads no location and keeps nothing; the prompt says it is for the Wi-Fi names. If the person says no, the list is empty and the screen still lets them type a network name.

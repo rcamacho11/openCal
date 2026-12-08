@@ -119,6 +119,7 @@ Names match the Figma components where they overlap (Person bubble, Event card, 
 - `make dev` runs the backend on `:8000` and Vite on `:5173`. Vite proxies `/api` to the backend.
 - `make build` writes the app into `backend/opencal/static`, which the backend serves at `/`. The backend checks for `index.html` at startup, so restart it after the first build.
 - `make test` runs pytest, then Vitest.
+- `npm run build:installer` builds the installer's page (`installer.html`, `src/installer/`) into `installer/dist` for Tauri, and `npm run dev:installer` serves it on `:5174`. It reuses the wall's Wi-Fi and sign-in screens; `src/lib/installer.js` has the steps, words and the bridge to the Rust core.
 
 ## Kiosk details
 
