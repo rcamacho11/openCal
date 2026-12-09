@@ -1,9 +1,11 @@
-// Lets the openCal service user scan for and join Wi-Fi networks through
-// NetworkManager, so Connect to Wi-Fi works from the wall. Nothing else is
+// Lets the openCal service user switch the Wi-Fi radio on, scan for and join
+// Wi-Fi networks through NetworkManager, so Connect to Wi-Fi works from the
+// wall. Nothing else is
 // allowed. install.sh copies this to /etc/polkit-1/rules.d/ and puts the
 // service user in the opencal group. See docs/security.md.
 polkit.addRule(function (action, subject) {
   var allowed = [
+    "org.freedesktop.NetworkManager.enable-disable-wifi",
     "org.freedesktop.NetworkManager.wifi.scan",
     "org.freedesktop.NetworkManager.network-control",
     "org.freedesktop.NetworkManager.settings.modify.system"

@@ -18,9 +18,14 @@ passwd -l "${FIRST_USER_NAME}"
 CHROOT
 rm -r "${ROOTFS_DIR}${STAGING}"
 
-# Raspberry Pi OS keeps Wi-Fi switched off until a country is set. The wall
-# sets up Wi-Fi in the app, so the radio starts on with the world regulatory
-# domain, which is allowed everywhere.
+# Raspberry Pi OS keeps Wi-Fi switched off until a country is set: pi-gen
+# writes WirelessEnabled=false into NetworkManager's state, and every scan is
+# empty (issue #84). The wall sets up Wi-Fi in the app, so the radio starts on
+# with the world regulatory domain, which is allowed everywhere. NetworkManager
+# then unblocks the radio itself. openCal also switches it on before a scan.
+NM_STATE="${ROOTFS_DIR}/var/lib/NetworkManager/NetworkManager.state"
+mkdir -p "$(dirname "$NM_STATE")"
+printf '[main]\nNetworkingEnabled=true\nWirelessEnabled=true\nWWANEnabled=true\n' > "$NM_STATE"
 for f in "${ROOTFS_DIR}"/var/lib/systemd/rfkill/*:wlan; do
   [ -e "$f" ] && echo 0 > "$f"
 done
@@ -32,6 +37,7 @@ fail() { echo "openCal image check failed: $*" >&2; exit 1; }
 [ -z "$(find "${ROOTFS_DIR}" -xdev -name secret.key -print -quit)" ] || fail "a secret.key is in the image"
 [ -z "$(find "${ROOTFS_DIR}/etc/NetworkManager/system-connections" -type f -print -quit 2>/dev/null)" ] \
   || fail "a saved network is in the image"
+grep -qx 'WirelessEnabled=true' "$NM_STATE" || fail "NetworkManager's Wi-Fi is switched off"
 [ -x "${ROOTFS_DIR}/opt/opencal/current/venv/bin/opencal" ] || fail "openCal is missing"
 INTERP=$(head -1 "${ROOTFS_DIR}/opt/opencal/current/venv/bin/opencal" | sed 's/^#!//')
 # Checked inside the image: the venv's python3 links to /usr/bin/python3 there.
