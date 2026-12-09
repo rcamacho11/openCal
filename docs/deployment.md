@@ -35,7 +35,7 @@ It is built in Docker (arm64, Raspberry Pi OS bookworm), on the dev machine only
 
 The first boot grows the card and restarts once. Then the wall opens Connect to Wi-Fi if there is no cable and no Wi-Fi, then Set your location, then first run. No laptop is needed. The image holds no key, no database and no Wi-Fi password, so every wall makes its own key the first time the server starts.
 
-In the image SSH is off and the `opencal-admin` user has a locked password. Raspberry Pi OS normally keeps Wi-Fi switched off until a country is chosen, so the image starts with the radio on and the world regulatory domain, which is allowed everywhere, so Connect to Wi-Fi can scan straight away. To update an image install, flash the new image, or turn on SSH in Imager and use `make deploy`.
+In the image SSH is off and the `opencal-admin` user has a locked password. Raspberry Pi OS normally keeps Wi-Fi switched off until a country is chosen: pi-gen writes `WirelessEnabled=false` into `/var/lib/NetworkManager/NetworkManager.state`. The image writes `WirelessEnabled=true` there instead, and the build fails if it isn't, so the radio starts on with the world regulatory domain, which is allowed everywhere, and Connect to Wi-Fi can scan straight away. The server also switches the radio on before a scan if it finds it off. To update an image install, flash the new image, or turn on SSH in Imager and use `make deploy`.
 
 Building the image: `make image` (`deploy/pi/image/build-image.sh`) runs `pi-gen`, pinned to a Raspberry Pi OS release tag, in Docker on Raspberry Pi OS Lite (64-bit), stages 0 to 2, then `deploy/pi/image/stage-opencal`, which copies the bundle in and runs `install.sh --image`. Docker is needed only on the machine that builds the image, never on the Pi. The build fails if the image has a data dir, a key or a Wi-Fi password in it.
 
@@ -138,7 +138,7 @@ The theme turns dark at sunset. Turning the backlight off on a schedule depends 
 | Black screen | `systemctl status opencal-kiosk`, then `journalctl -u opencal-kiosk` |
 | A deploy said rolled back | `journalctl -u opencal` for why the new release didn't start |
 | "Offline" on screen | `systemctl status opencal`, and the network |
-| Wi-Fi list is empty or Connect fails at once | `nmcli general status`, and that `/etc/polkit-1/rules.d/50-opencal-network.rules` is there |
+| Wi-Fi list is empty or Connect fails at once | `nmcli general status` and `nmcli radio wifi` (should say `enabled`), `rfkill list`, and that `/etc/polkit-1/rules.d/50-opencal-network.rules` is there |
 | A USB stick never shows up | `ls /media/opencal`, then `journalctl -t systemd-mount` |
 | A calendar shows a sync error | Settings, then People and calendars. The message there is safe to share. |
 | Wrong times | The location in Settings, Device (it sets the time zone), `timedatectl` on the Pi, and that `/etc/polkit-1/rules.d/51-opencal-timezone.rules` is there |
