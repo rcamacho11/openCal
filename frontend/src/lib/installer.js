@@ -168,8 +168,13 @@ export function installerFetch({ helperBase, bridge, realFetch = globalThis.fetc
     if (path === '/api/wifi/networks') {
       try {
         return json(await bridge.scanWifi());
-      } catch {
-        return json({ detail: 'This computer couldn’t look for Wi-Fi networks. Try again, or skip this step.' }, 503);
+      } catch (error) {
+        // A Mac, and Windows 11, hide every Wi-Fi name until the installer may use Location.
+        const detail =
+          error?.kind === 'location_off'
+            ? 'This computer hides Wi-Fi names until openCal Installer may use Location. Turn on Location for it in the computer’s Privacy settings, then look again, or type the name with Other network.'
+            : 'This computer couldn’t look for Wi-Fi networks. Try again, or skip this step.';
+        return json({ detail }, 503);
       }
     }
     // The computer's own connection isn't the wall's, so the Wi-Fi screen never skips itself.

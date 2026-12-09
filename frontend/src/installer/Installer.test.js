@@ -101,6 +101,99 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
+// Issue #84: the installer only sent /api calls to the computer once the sign-in helper started,
+// at the calendars step. The Wi-Fi screen comes before it, so its scan went to Tauri's page server
+// and the list said "openCal couldn't look for networks" on every computer.
+describe('the Wi-Fi list in the real app', () => {
+  // What Tauri's own page server answers for a path it doesn't have.
+  const pageServer = vi.fn(async () => new Response('<!doctype html>', { status: 404 }));
+
+  async function toWifi(core) {
+    globalThis.fetch = pageServer;
+    app = mount(Installer, { target, props: { bridge: core } });
+    await settle();
+    await click('Next');
+    await click('Next');
+  }
+
+  it('lists the networks this computer can see before the helper starts', async () => {
+    const core = fakeCore();
+    await toWifi(core);
+    expect(heading()).toBe('Connect to Wi-Fi');
+    expect(core.scanWifi).toHaveBeenCalled();
+    expect(core.helper).not.toHaveBeenCalled();
+    expect(text()).toContain('Park home');
+    expect(text()).not.toContain('couldn’t look for networks');
+  });
+
+  it('says how to allow Location when the computer hides the names', async () => {
+    const core = fakeCore({ scanWifi: vi.fn(async () => { throw { kind: 'location_off' }; }) });
+    await toWifi(core);
+    expect(text()).toContain('Turn on Location for it');
+  });
+
+  it('still sends the calendar calls to the helper once it starts', async () => {
+    const core = fakeCore();
+    const helper = fakeHelper();
+    globalThis.fetch = helper;
+    app = mount(Installer, { target, props: { bridge: core } });
+    await settle();
+    await click('Next');
+    await click('Next');
+    await click('Skip for now');
+    expect(core.helper).toHaveBeenCalled();
+    expect(helper.mock.calls.some(([url]) => String(url) === 'http://127.0.0.1:5001/api/people')).toBe(true);
+  });
+});
+
+// Issue #84: the installer kept any password for the card, so a typo only showed on the wall.
+// Now this computer joins the network with it first.
+describe('checking the Wi-Fi password', () => {
+  async function typePassword(core, password) {
+    await start(core);
+    await click('Next');
+    await click('Next');
+    await click('Park home');
+    await type('#wifi-password', password);
+    target.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await settle();
+  }
+
+  it('moves on with the right password', async () => {
+    const core = fakeCore();
+    await typePassword(core, 'sunflower42');
+    expect(core.setWifi).toHaveBeenCalledWith('Park home', 'sunflower42', false);
+    expect(heading()).toBe('Which calendar do you use?');
+  });
+
+  it('says so and stays on Wi-Fi with a wrong password', async () => {
+    const core = fakeCore({ setWifi: vi.fn(async () => { throw { kind: 'wrong_password' }; }) });
+    await typePassword(core, 'wrongpass1');
+    expect(heading()).toBe('Couldn’t connect to Park home');
+    expect(text()).toContain('The password didn’t work.');
+    expect(core.helper).not.toHaveBeenCalled();
+    expect(target.innerHTML).not.toContain('wrongpass1');
+    await click('Type the password again');
+    expect(heading()).toBe('Password for Park home');
+  });
+
+  it('says so when the network is out of range', async () => {
+    const core = fakeCore({ setWifi: vi.fn(async () => { throw { kind: 'network_gone' }; }) });
+    await typePassword(core, 'sunflower42');
+    expect(text()).toContain('That network isn’t in range anymore.');
+  });
+
+  it('shows the joining step while this computer tries the password', async () => {
+    let finish;
+    const core = fakeCore({ setWifi: vi.fn(() => new Promise((r) => (finish = r))) });
+    await typePassword(core, 'sunflower42');
+    expect(heading()).toBe('Connecting to Park home');
+    finish(null);
+    await settle();
+    expect(heading()).toBe('Which calendar do you use?');
+  });
+});
+
 describe('the whole way through', () => {
   it('makes a card with Wi-Fi, from welcome to done', async () => {
     const core = fakeCore();
@@ -130,7 +223,7 @@ describe('the whole way through', () => {
     target.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await settle();
     expect(core.setWifi).toHaveBeenCalledWith('Park home', 'sunflower42', false);
-    // Saved for the card, never tried here, and not left in the page.
+    // Tried from this computer, saved for the card, and not left in the page.
     expect(text()).not.toContain('Connecting to');
     expect(target.innerHTML).not.toContain('sunflower42');
 
@@ -175,6 +268,49 @@ describe('the whole way through', () => {
     await click('Skip for now');
     await click('Close');
     expect(text()).toContain('Alex (Proton)');
+  });
+
+  // An iCloud account behind the helper: signs in, lists `calendars`, and adds what it is sent.
+  function iCloudHelper(calendars) {
+    const state = { people: [{ id: 1, name: 'Alex', color: 'blue' }], sources: [] };
+    return vi.fn(async (url, init = {}) => {
+      const path = new URL(url).pathname;
+      const json = (body) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+      if (init.method === 'POST' && path === '/api/accounts/icloud/connect') return json({ account_id: 7 });
+      if (init.method === 'POST' && path === '/api/sources') {
+        const body = JSON.parse(init.body);
+        const source = { id: state.sources.length + 1, person_id: body.person_id, source_label: 'iCloud', name: body.name };
+        state.sources.push(source);
+        return json(source);
+      }
+      if (path === '/api/accounts/7/calendars') return json(calendars);
+      return json({ '/api/people': state.people, '/api/sources': state.sources, '/api/accounts': [] }[path]);
+    });
+  }
+
+  async function signInToICloud(helper) {
+    await start(fakeCore(), helper);
+    await click('Next');
+    await click('Next');
+    await click('Skip for now');
+    await click('iCloud');
+    await type('#icloud-email', 'alex@icloud.com');
+    await type('#icloud-password', 'abcd-efgh-ijkl-mnop');
+    target.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await settle();
+  }
+
+  it('moves on to the erase screen once the calendars are added', async () => {
+    await signInToICloud(iCloudHelper([{ id: 'home', name: 'Home', can_write: true }]));
+    expect(heading()).toBe('Choose calendars to show');
+    await click('Add');
+    expect(heading()).toBe('Erase this card?');
+    expect(text()).toContain('Alex (iCloud)');
+  });
+
+  it('moves on when the account has no calendars left to add', async () => {
+    await signInToICloud(iCloudHelper([]));
+    expect(heading()).toBe('Erase this card?');
   });
 });
 

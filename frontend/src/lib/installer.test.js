@@ -160,6 +160,23 @@ describe('installerFetch', () => {
     expect((await helperMissing.json()).detail).toMatch(/helper/);
   });
 
+  // Issue #84: a Mac or Windows 11 without Location permission hides every network, and the
+  // list was blank. The person is told how to allow it.
+  it('says how to allow Location when the computer hides Wi-Fi names', async () => {
+    const hidden = { scanWifi: async () => { throw { kind: 'location_off' }; } };
+    const answer = await installerFetch({ helperBase: null, bridge: hidden, realFetch: vi.fn() })('/api/wifi/networks');
+    expect(answer.status).toBe(503);
+    const { detail } = await answer.json();
+    expect(detail).toMatch(/Location/);
+    expect(detail).toMatch(/Other network/);
+  });
+
+  it('says plainly when the scan fails for another reason', async () => {
+    const broken = { scanWifi: async () => { throw { kind: 'failed' }; } };
+    const answer = await installerFetch({ helperBase: null, bridge: broken, realFetch: vi.fn() })('/api/wifi/networks');
+    expect((await answer.json()).detail).toBe('This computer couldn’t look for Wi-Fi networks. Try again, or skip this step.');
+  });
+
   it('leaves anything else alone', async () => {
     const realFetch = vi.fn(async () => new Response('font'));
     const f = installerFetch({ helperBase: 'http://h', bridge, realFetch });
