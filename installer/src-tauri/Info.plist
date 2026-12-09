@@ -3,6 +3,8 @@
 <plist version="1.0">
 <dict>
   <!-- macOS hides Wi-Fi names from apps without location permission. Only the names are used. -->
+  <key>NSLocationUsageDescription</key>
+  <string>openCal shows the Wi-Fi networks near you so you can pick the one for your wall.</string>
   <key>NSLocationWhenInUseUsageDescription</key>
   <string>openCal shows the Wi-Fi networks near you so you can pick the one for your wall.</string>
 </dict>

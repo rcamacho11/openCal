@@ -46,6 +46,14 @@ pub enum ErrorKind {
     BadImage,
     /// Cancel was pressed.
     Cancelled,
+    /// The computer hides Wi-Fi names until the installer may use Location.
+    LocationOff,
+    /// The Wi-Fi password didn't work when this computer tried it.
+    WrongPassword,
+    /// The chosen Wi-Fi network isn't in range of this computer.
+    NetworkGone,
+    /// After checking the password, this computer didn't get back on its own network.
+    NotBack,
     /// Anything else.
     Failed,
 }

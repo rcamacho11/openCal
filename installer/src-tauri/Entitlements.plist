@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- The app runs with the hardened runtime, which blocks Location without this, so macOS
+       never asked and every Wi-Fi name stayed hidden (issue #84). Only the names are used. -->
+  <key>com.apple.security.personal-information.location</key>
+  <true/>
+</dict>
+</plist>

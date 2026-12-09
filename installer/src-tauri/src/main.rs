@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use opencal_installer::link::{self, FromWriter, Phase};
 use opencal_installer::release::{self, Release};
-use opencal_installer::wifi::{Network, WifiChoice};
+use opencal_installer::wifi::{self, Network, WifiChoice};
 use opencal_installer::{cards, elevate, image, platform, setup, Error, ErrorKind};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -178,7 +178,7 @@ async fn list_cards() -> Result<Vec<cards::Card>, Error> {
 
 #[cfg(target_os = "macos")]
 fn scan_here(app: &AppHandle) -> Result<Vec<Network>, ErrorKind> {
-    mac_wifi::scan(app).map(|(list, _)| list)
+    mac_wifi::networks(app)
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -191,12 +191,31 @@ async fn scan_wifi(handle: AppHandle) -> Result<Vec<Network>, Error> {
     tauri::async_runtime::spawn_blocking(move || scan_here(&handle)).await.map_err(|_| fail(ErrorKind::Failed))?.map_err(Error::from)
 }
 
-/// The network for the card. Kept here; the page doesn't keep the password.
-/// Not tested from this computer: see docs/decisions.md.
+#[cfg(target_os = "macos")]
+fn check_here(app: &AppHandle, choice: &WifiChoice) -> Result<(), ErrorKind> {
+    mac_wifi::check_password(app, choice)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn check_here(_: &AppHandle, choice: &WifiChoice) -> Result<(), ErrorKind> {
+    platform::check_wifi_password(choice)
+}
+
+/// The network for the card, kept here once this computer has joined it with the password, so a
+/// wrong password is caught now and not on the wall (issue #84). The page doesn't keep it.
 #[tauri::command]
-fn set_wifi(app: State<'_, App>, ssid: String, password: Option<String>, hidden: bool) -> Result<(), String> {
-    let choice = WifiChoice::new(ssid, password.map(Zeroizing::new), hidden).map_err(str::to_string)?;
-    *app.wifi.lock().unwrap() = Some(choice);
+async fn set_wifi(handle: AppHandle, ssid: String, password: Option<String>, hidden: bool) -> Result<(), Error> {
+    let password = password.map(Zeroizing::new);
+    let choice = match WifiChoice::new(ssid.clone(), password, hidden) {
+        Ok(c) => c,
+        Err(_) if wifi::check_choice(&ssid, None).is_ok() => return Err(fail(ErrorKind::WrongPassword)),
+        Err(_) => return Err(fail(ErrorKind::Failed)),
+    };
+    let checker = handle.clone();
+    let choice = tauri::async_runtime::spawn_blocking(move || check_here(&checker, &choice).map(|_| choice))
+        .await
+        .map_err(|_| fail(ErrorKind::Failed))??;
+    *handle.state::<App>().wifi.lock().unwrap() = Some(choice);
     Ok(())
 }
 
@@ -432,7 +451,10 @@ fn main() {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || {
                     match mac_wifi::scan(&handle) {
-                        Ok((list, hidden)) => println!("wifi check: {} named networks, {hidden} hidden", list.len()),
+                        Ok(scan) => {
+                            let hidden = scan.iter().filter(|s| s.ssid.is_none()).count();
+                            println!("wifi check: {} named networks, {hidden} hidden", scan.len() - hidden)
+                        }
                         Err(e) => println!("wifi check: {e:?}"),
                     }
                     handle.exit(0);

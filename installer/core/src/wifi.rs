@@ -1,18 +1,23 @@
 //! Wi-Fi networks near the computer, for the wall's own "Connect to Wi-Fi" screen (page 18,
 //! steps 8 to 12), and the network picked for the card.
-//! - Mac: `system_profiler SPAirPortDataType -json`. macOS hides names unless the installer
-//!   has location permission; hidden names are left out.
-//! - Windows: `netsh wlan show networks mode=bssid`.
-//! - Linux: `nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list`, as on the wall.
+//! - Mac: CoreWLAN (`installer/src-tauri/src/mac_wifi.rs`, read by `mac_networks`), or
+//!   `system_profiler SPAirPortDataType -json` without a window. macOS hides names unless the
+//!   installer has Location permission; with every name hidden the scan is `LocationOff`.
+//! - Windows: `netsh wlan show networks mode=bssid`. Windows 11 needs Location too.
+//! - Linux: `nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list`, as on the wall, falling
+//!   back to the last scan when NetworkManager won't scan again.
 //!
 //! Rows have the shape GET /api/wifi/networks gives on the wall. `connected` is always false:
 //! the computer's connection isn't the wall's, and the screen won't let a connected row be picked.
 
 use std::collections::HashMap;
+use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+
+use crate::ErrorKind;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Network {
@@ -186,6 +191,232 @@ pub fn from_netsh(text: &str) -> Vec<Network> {
     finish(rows)
 }
 
+/// What a computer's Wi-Fi tool printed, and whether it said it worked.
+pub struct Output {
+    pub ok: bool,
+    pub text: String,
+}
+
+/// Runs the Wi-Fi tool with these arguments. None when it can't be started.
+pub trait Run: Fn(&[&str]) -> Option<Output> {}
+impl<F: Fn(&[&str]) -> Option<Output>> Run for F {}
+
+const NMCLI_LIST: [&str; 7] = ["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan"];
+
+/// Linux: a fresh `nmcli` scan, or NetworkManager's last one when it won't scan again just now
+/// (right after another scan, or for a session it doesn't let start one).
+pub fn scan_nmcli(run: impl Run) -> Result<Vec<Network>, ErrorKind> {
+    let out = run(&[&NMCLI_LIST[..], &["yes"]].concat())
+        .filter(|o| o.ok)
+        .or_else(|| run(&[&NMCLI_LIST[..], &["no"]].concat()).filter(|o| o.ok))
+        .ok_or(ErrorKind::Failed)?;
+    Ok(from_nmcli(&out.text))
+}
+
+/// Windows 11 lists no networks until apps may use Location, and says so with a link to its
+/// Location settings. The link reads the same in every language.
+fn netsh_needs_location(text: &str) -> bool {
+    text.contains("ms-settings:privacy-location") || text.to_lowercase().contains("location permission")
+}
+
+/// Windows: `netsh`'s list of networks.
+pub fn scan_netsh(run: impl Run) -> Result<Vec<Network>, ErrorKind> {
+    let out = run(&["wlan", "show", "networks", "mode=bssid"]).ok_or(ErrorKind::Failed)?;
+    if netsh_needs_location(&out.text) {
+        return Err(ErrorKind::LocationOff);
+    }
+    if !out.ok {
+        return Err(ErrorKind::Failed);
+    }
+    Ok(from_netsh(&out.text))
+}
+
+/// Mac: the rows from a CoreWLAN scan. When macOS hid every name, the installer has no
+/// Location permission, and the person is told how to give it instead of seeing a blank list.
+pub fn mac_networks(scan: Vec<Scanned>) -> Result<Vec<Network>, ErrorKind> {
+    match from_corewlan(scan) {
+        (list, hidden) if list.is_empty() && hidden > 0 => Err(ErrorKind::LocationOff),
+        (list, _) => Ok(list),
+    }
+}
+
+// ------------------------------------------------------------ checking the password
+
+/// How joining a network from this computer went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Joined {
+    Yes,
+    WrongPassword,
+    NotFound,
+    /// This computer has no Wi-Fi to try with, so the wall checks on first boot.
+    NoWifi,
+    Failed,
+}
+
+/// Each computer's way to join a network for a moment and go back.
+pub trait Join {
+    /// The network the computer is on now, if any.
+    fn current(&mut self) -> Option<String>;
+    /// Join the chosen network with its password, and say how it went.
+    fn join(&mut self, choice: &WifiChoice) -> Joined;
+    /// Forget the network tried, so the computer doesn't keep it.
+    fn forget_tried(&mut self);
+    /// Start joining the network the computer was on before.
+    fn rejoin(&mut self, previous: &str);
+    /// Wait a moment (a real sleep; tests count it instead).
+    fn pause(&mut self, d: Duration);
+}
+
+/// How long the computer is given to get back on its own network after the check.
+pub const BACK_WAIT: Duration = Duration::from_secs(30);
+pub const BACK_STEP: Duration = Duration::from_secs(1);
+
+/// Checks the password by joining the network from this computer, then puts the computer back on
+/// its own network and waits until it is there (issue #84). An open network has no password to
+/// check, and a computer without Wi-Fi can't check it, so the wall checks on first boot as before.
+pub fn check_password(join: &mut impl Join, choice: &WifiChoice) -> Result<(), ErrorKind> {
+    if choice.password.is_none() {
+        return Ok(());
+    }
+    let previous = join.current();
+    let joined = join.join(choice);
+    join.forget_tried();
+    if let Some(previous) = previous.as_deref() {
+        if join.current().as_deref() != Some(previous) && !go_back(join, previous) {
+            return Err(ErrorKind::NotBack);
+        }
+    }
+    match joined {
+        Joined::Yes | Joined::NoWifi => Ok(()),
+        Joined::WrongPassword => Err(ErrorKind::WrongPassword),
+        Joined::NotFound => Err(ErrorKind::NetworkGone),
+        Joined::Failed => Err(ErrorKind::Failed),
+    }
+}
+
+/// Starts joining `previous` again and waits, up to `BACK_WAIT`, until the computer is on it.
+fn go_back(join: &mut impl Join, previous: &str) -> bool {
+    join.rejoin(previous);
+    let mut waited = Duration::ZERO;
+    while join.current().as_deref() != Some(previous) {
+        if waited + BACK_STEP > BACK_WAIT {
+            return false;
+        }
+        join.pause(BACK_STEP);
+        waited += BACK_STEP;
+    }
+    true
+}
+
+/// How `nmcli connection up` went, from its exit code and what it printed.
+pub fn nmcli_joined(code: i32, text: &str) -> Joined {
+    let text = text.to_lowercase();
+    match code {
+        0 => Joined::Yes,
+        8 => Joined::NoWifi,
+        10 => Joined::NotFound,
+        _ if text.contains("could not be found") || text.contains("no network with ssid") => Joined::NotFound,
+        _ if ["secret", "password", "psk", "802-1x", "supplicant"].iter().any(|w| text.contains(w)) => Joined::WrongPassword,
+        _ => Joined::Failed,
+    }
+}
+
+/// How CoreWLAN's `associateToNetwork` went, from its error code (None when it worked). A wrong
+/// password shows as a bad key, a failed handshake, or a handshake that never finished.
+pub fn corewlan_joined(code: Option<isize>) -> Joined {
+    match code {
+        None => Joined::Yes,
+        // EAPOL, timeout, challenge failure, invalid PMK, supplicant timeout.
+        Some(1 | -3905 | -3912 | -3924 | -3925) => Joined::WrongPassword,
+        Some(_) => Joined::Failed,
+    }
+}
+
+/// What `netsh wlan show interfaces` says about the network being joined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NetshState {
+    Connected,
+    Trying,
+    Off,
+}
+
+fn netsh_field<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+    text.lines().find_map(|line| {
+        let (key, value) = line.split_once(" : ")?;
+        (key.trim() == name).then(|| value.trim())
+    })
+}
+
+/// netsh shows the SSID line only while joining or joined. "State" is English only; on other
+/// languages an SSID that stays put counts as joined (the caller looks more than once).
+pub fn netsh_state(text: &str, ssid: &str) -> NetshState {
+    if netsh_field(text, "SSID") != Some(ssid) {
+        return NetshState::Off;
+    }
+    match netsh_field(text, "State") {
+        Some("connected") | None => NetshState::Connected,
+        Some("disconnected") => NetshState::Off,
+        Some(_) => NetshState::Trying,
+    }
+}
+
+/// The network `netsh wlan show interfaces` says the computer is on.
+pub fn netsh_ssid(text: &str) -> Option<String> {
+    netsh_field(text, "SSID").filter(|s| !s.is_empty()).map(str::to_string)
+}
+
+/// The name of the profile made for the check, removed afterwards.
+pub const CHECK_PROFILE: &str = "opencal-check";
+
+fn xml_escape(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "&apos;")
+}
+
+/// A Windows Wi-Fi profile for the check. It holds the password, so it is wiped when dropped.
+pub fn netsh_profile(choice: &WifiChoice) -> Zeroizing<String> {
+    let security = match &choice.password {
+        Some(p) => format!(
+            "<authEncryption><authentication>WPA2PSK</authentication><encryption>AES</encryption>\
+<useOneX>false</useOneX></authEncryption><sharedKey><keyType>passPhrase</keyType>\
+<protected>false</protected><keyMaterial>{}</keyMaterial></sharedKey>",
+            *Zeroizing::new(xml_escape(p))
+        ),
+        None => "<authEncryption><authentication>open</authentication><encryption>none</encryption>\
+<useOneX>false</useOneX></authEncryption>"
+            .to_string(),
+    };
+    let security = Zeroizing::new(security);
+    Zeroizing::new(format!(
+        "<?xml version=\"1.0\"?>\n<WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\">\
+<name>{CHECK_PROFILE}</name><SSIDConfig><SSID><name>{}</name></SSID><nonBroadcast>{}</nonBroadcast></SSIDConfig>\
+<connectionType>ESS</connectionType><connectionMode>manual</connectionMode><MSM><security>{}</security></MSM>\
+</WLANProfile>",
+        xml_escape(&choice.ssid),
+        choice.hidden,
+        *security
+    ))
+}
+
+/// How long the Mac's Location prompt is waited for before the scan goes ahead anyway. An answer
+/// given later counts at the next Look again.
+pub const LOCATION_WAIT: Duration = Duration::from_secs(20);
+/// How often the answer is checked.
+pub const LOCATION_STEP: Duration = Duration::from_millis(300);
+
+/// Waits while the Location prompt is unanswered, for at most `LOCATION_WAIT`. True if it was
+/// answered.
+pub fn wait_for_location(mut undecided: impl FnMut() -> bool, mut sleep: impl FnMut(Duration)) -> bool {
+    let mut waited = Duration::ZERO;
+    while undecided() {
+        if waited + LOCATION_STEP > LOCATION_WAIT {
+            return false;
+        }
+        sleep(LOCATION_STEP);
+        waited += LOCATION_STEP;
+    }
+    true
+}
+
 fn mac_row(n: &Value, current: bool) -> Option<Row> {
     let ssid = n.get("_name")?.as_str()?.to_string();
     let signal = n
@@ -279,6 +510,273 @@ SSID 3 : \n    Authentication          : WPA2-Personal\n";
         assert!(!list[1].secure);
         assert_eq!(hidden, 1);
         assert!(list.iter().all(|n| !n.connected));
+    }
+
+    /// A fake Wi-Fi tool: answers each call from the list in turn, and keeps what it was sent.
+    fn tool(answers: Vec<Option<(bool, &'static str)>>) -> (impl Run, std::rc::Rc<std::cell::RefCell<Vec<Vec<String>>>>) {
+        let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let seen = calls.clone();
+        let answers = std::cell::RefCell::new(answers.into_iter());
+        let run = move |args: &[&str]| {
+            seen.borrow_mut().push(args.iter().map(|a| a.to_string()).collect());
+            answers.borrow_mut().next().flatten().map(|(ok, text)| Output { ok, text: text.to_string() })
+        };
+        (run, calls)
+    }
+
+    const NMCLI_ROWS: &str = "*:Park home:82:WPA2\n:Library guest:20:\n";
+
+    #[test]
+    fn nmcli_scans_afresh() {
+        let (run, calls) = tool(vec![Some((true, NMCLI_ROWS))]);
+        assert_eq!(names(&scan_nmcli(run).unwrap()), ["Park home", "Library guest"]);
+        assert_eq!(calls.borrow()[0].last().unwrap(), "yes");
+    }
+
+    /// Issue #84: NetworkManager refuses a new scan right after one, or from a session it
+    /// doesn't trust to scan, and the whole list was lost.
+    #[test]
+    fn nmcli_uses_the_last_scan_when_a_new_one_is_refused() {
+        let refused = (false, "Error: Scanning not allowed immediately following previous scan.");
+        let (run, calls) = tool(vec![Some(refused), Some((true, NMCLI_ROWS))]);
+        assert_eq!(names(&scan_nmcli(run).unwrap()), ["Park home", "Library guest"]);
+        assert_eq!(calls.borrow()[1].last().unwrap(), "no");
+    }
+
+    #[test]
+    fn nmcli_failing_twice_or_missing_is_failed() {
+        let (run, _) = tool(vec![Some((false, "")), Some((false, ""))]);
+        assert_eq!(scan_nmcli(run), Err(ErrorKind::Failed));
+        let (run, _) = tool(vec![None, None]);
+        assert_eq!(scan_nmcli(run), Err(ErrorKind::Failed));
+    }
+
+    /// What Windows 11 24H2 prints when apps may not use Location. The URI isn't translated.
+    const NETSH_NO_LOCATION: &str = "Network shell commands need location permission to access WLAN information. \
+Turn on Location services on the Location page in Privacy & security settings.\r\n\r\n\
+Here is the URI for the Location page in the Settings app:\r\nms-settings:privacy-location\r\n";
+
+    /// Issue #84: on Windows 11 netsh lists nothing without Location, and the list was blank.
+    #[test]
+    fn netsh_without_location_says_so() {
+        let (run, _) = tool(vec![Some((false, NETSH_NO_LOCATION))]);
+        assert_eq!(scan_netsh(run), Err(ErrorKind::LocationOff));
+        let (run, _) = tool(vec![Some((true, NETSH_NO_LOCATION))]);
+        assert_eq!(scan_netsh(run), Err(ErrorKind::LocationOff));
+    }
+
+    #[test]
+    fn netsh_lists_networks_or_fails() {
+        let (run, _) = tool(vec![Some((true, "SSID 1 : Park home\r\n    Authentication : WPA2-Personal\r\n         Signal : 80%\r\n"))]);
+        assert_eq!(names(&scan_netsh(run).unwrap()), ["Park home"]);
+        let (run, _) = tool(vec![Some((false, "The Wireless AutoConfig Service (wlansvc) is not running."))]);
+        assert_eq!(scan_netsh(run), Err(ErrorKind::Failed));
+    }
+
+    /// Issue #84: a Mac without Location permission hides every name, and the list was blank.
+    #[test]
+    fn mac_with_every_name_hidden_says_so() {
+        let scan = vec![
+            Scanned { ssid: None, rssi_dbm: -40, secure: true, current: false },
+            Scanned { ssid: None, rssi_dbm: -60, secure: false, current: false },
+        ];
+        assert_eq!(mac_networks(scan), Err(ErrorKind::LocationOff));
+    }
+
+    #[test]
+    fn mac_with_names_or_nothing_in_range_lists_them() {
+        let scan = vec![Scanned { ssid: Some("Park home".into()), rssi_dbm: -50, secure: true, current: false }];
+        assert_eq!(names(&mac_networks(scan).unwrap()), ["Park home"]);
+        assert_eq!(mac_networks(Vec::new()), Ok(Vec::new()));
+    }
+
+    // ---------------------------------------------------------- checking the password
+
+    /// A fake computer: it is on `on`, and joining answers `answer`. Going back works after
+    /// `back_after` pauses, or never (None). It keeps what it was asked.
+    struct FakeJoin {
+        on: Option<String>,
+        answer: Joined,
+        back_after: Option<usize>,
+        going_back_to: Option<String>,
+        paused: Duration,
+        log: Vec<String>,
+    }
+
+    impl FakeJoin {
+        fn new(on: Option<&str>, answer: Joined) -> Self {
+            Self { on: on.map(str::to_string), answer, back_after: Some(0), going_back_to: None, paused: Duration::ZERO, log: Vec::new() }
+        }
+    }
+
+    impl Join for FakeJoin {
+        fn current(&mut self) -> Option<String> {
+            self.on.clone()
+        }
+        fn join(&mut self, choice: &WifiChoice) -> Joined {
+            self.log.push(format!("join {}", choice.ssid));
+            // Trying a network takes the computer off its own, whatever the answer.
+            self.on = (self.answer == Joined::Yes).then(|| choice.ssid.clone());
+            self.answer
+        }
+        fn forget_tried(&mut self) {
+            self.log.push("forget".into());
+        }
+        fn rejoin(&mut self, previous: &str) {
+            self.log.push(format!("rejoin {previous}"));
+            self.going_back_to = Some(previous.to_string());
+            if self.back_after == Some(0) {
+                self.on = self.going_back_to.clone();
+            }
+        }
+        fn pause(&mut self, d: Duration) {
+            self.paused += d;
+            if let Some(n) = self.back_after.as_mut() {
+                *n = n.saturating_sub(1);
+                if *n == 0 {
+                    self.on = self.going_back_to.clone();
+                }
+            }
+        }
+    }
+
+    fn choice(ssid: &str, password: Option<&str>) -> WifiChoice {
+        WifiChoice::new(ssid.into(), password.map(|p| Zeroizing::new(p.to_string())), false).unwrap()
+    }
+
+    #[test]
+    fn the_right_password_is_kept_and_the_computer_goes_back() {
+        let mut j = FakeJoin::new(Some("Office"), Joined::Yes);
+        assert_eq!(check_password(&mut j, &choice("Park home", Some("sunflower42"))), Ok(()));
+        assert_eq!(j.log, ["join Park home", "forget", "rejoin Office"]);
+        assert_eq!(j.on.as_deref(), Some("Office"));
+    }
+
+    #[test]
+    fn the_right_password_on_the_computers_own_network_stays_on_it() {
+        let mut j = FakeJoin::new(Some("Park home"), Joined::Yes);
+        assert_eq!(check_password(&mut j, &choice("Park home", Some("sunflower42"))), Ok(()));
+        assert_eq!(j.log, ["join Park home", "forget"]);
+    }
+
+    /// Issue #84: the installer kept any password, and the wall found out on first boot.
+    #[test]
+    fn a_wrong_password_is_refused_and_the_computer_goes_back() {
+        let mut j = FakeJoin::new(Some("Park home"), Joined::WrongPassword);
+        assert_eq!(check_password(&mut j, &choice("Park home", Some("wrongpass1"))), Err(ErrorKind::WrongPassword));
+        assert_eq!(j.log, ["join Park home", "forget", "rejoin Park home"]);
+        assert_eq!(j.on.as_deref(), Some("Park home"));
+    }
+
+    /// Issue #84: after a wrong password the Mac stayed off its own Wi-Fi, so the Proton sign-in
+    /// that came next couldn't reach Proton. The check now waits until the computer is back.
+    #[test]
+    fn the_check_waits_until_the_computer_is_back() {
+        let mut j = FakeJoin::new(Some("Park home"), Joined::WrongPassword);
+        j.back_after = Some(5);
+        assert_eq!(check_password(&mut j, &choice("Park home", Some("wrongpass1"))), Err(ErrorKind::WrongPassword));
+        assert_eq!(j.on.as_deref(), Some("Park home"));
+        assert_eq!(j.paused, BACK_STEP * 5);
+    }
+
+    #[test]
+    fn a_computer_that_never_gets_back_says_so() {
+        let mut j = FakeJoin::new(Some("Park home"), Joined::Yes);
+        j.back_after = None;
+        assert_eq!(check_password(&mut j, &choice("Other", Some("sunflower42"))), Err(ErrorKind::NotBack));
+        assert!(j.paused <= BACK_WAIT, "waited {:?}", j.paused);
+    }
+
+    #[test]
+    fn a_network_out_of_range_is_refused() {
+        let mut j = FakeJoin::new(None, Joined::NotFound);
+        assert_eq!(check_password(&mut j, &choice("Gone", Some("sunflower42"))), Err(ErrorKind::NetworkGone));
+        assert_eq!(j.log, ["join Gone", "forget"], "nothing to go back to");
+    }
+
+    #[test]
+    fn a_join_that_fails_for_another_reason_is_refused() {
+        let mut j = FakeJoin::new(None, Joined::Failed);
+        assert_eq!(check_password(&mut j, &choice("Park home", Some("sunflower42"))), Err(ErrorKind::Failed));
+    }
+
+    #[test]
+    fn a_computer_without_wifi_leaves_the_check_to_the_wall() {
+        let mut j = FakeJoin::new(None, Joined::NoWifi);
+        assert_eq!(check_password(&mut j, &choice("Park home", Some("sunflower42"))), Ok(()));
+    }
+
+    #[test]
+    fn an_open_network_has_no_password_to_check() {
+        let mut j = FakeJoin::new(Some("Office"), Joined::WrongPassword);
+        assert_eq!(check_password(&mut j, &choice("Library guest", None)), Ok(()));
+        assert!(j.log.is_empty(), "the computer's Wi-Fi was left alone");
+    }
+
+    #[test]
+    fn nmcli_answers() {
+        assert_eq!(nmcli_joined(0, "Connection successfully activated"), Joined::Yes);
+        assert_eq!(
+            nmcli_joined(4, "Error: Connection activation failed: Secrets were required, but not provided."),
+            Joined::WrongPassword
+        );
+        assert_eq!(nmcli_joined(4, "Error: Connection activation failed: (7) Secrets were required"), Joined::WrongPassword);
+        assert_eq!(nmcli_joined(4, "Error: 802-1X supplicant failed"), Joined::WrongPassword);
+        assert_eq!(nmcli_joined(10, "Error: No network with SSID 'Gone' found."), Joined::NotFound);
+        assert_eq!(nmcli_joined(4, "Error: Connection activation failed: The Wi-Fi network could not be found"), Joined::NotFound);
+        assert_eq!(nmcli_joined(8, "Error: NetworkManager is not running."), Joined::NoWifi);
+        assert_eq!(nmcli_joined(4, "Error: Connection activation failed: IP configuration could not be reserved"), Joined::Failed);
+    }
+
+    #[test]
+    fn corewlan_answers() {
+        assert_eq!(corewlan_joined(None), Joined::Yes);
+        for wrong in [-3924, -3912, -3925, -3905, 1] {
+            assert_eq!(corewlan_joined(Some(wrong)), Joined::WrongPassword, "code {wrong}");
+        }
+        assert_eq!(corewlan_joined(Some(-3930)), Joined::Failed);
+    }
+
+    const NETSH_ON: &str = "\r\nThere is 1 interface on the system:\r\n\r\n    Name                   : Wi-Fi\r\n    State                  : connected\r\n    SSID                   : Park home\r\n    BSSID                  : aa:bb:cc:dd:ee:ff\r\n    Profile                : opencal-check\r\n";
+    const NETSH_TRYING: &str = "    Name                   : Wi-Fi\r\n    State                  : authenticating\r\n    SSID                   : Park home\r\n";
+    const NETSH_OFF: &str = "    Name                   : Wi-Fi\r\n    State                  : disconnected\r\n";
+
+    #[test]
+    fn netsh_says_where_it_is() {
+        assert_eq!(netsh_state(NETSH_ON, "Park home"), NetshState::Connected);
+        assert_eq!(netsh_state(NETSH_ON, "Office"), NetshState::Off);
+        assert_eq!(netsh_state(NETSH_TRYING, "Park home"), NetshState::Trying);
+        assert_eq!(netsh_state(NETSH_OFF, "Park home"), NetshState::Off);
+        assert_eq!(netsh_ssid(NETSH_ON).as_deref(), Some("Park home"));
+        assert_eq!(netsh_ssid(NETSH_OFF), None);
+    }
+
+    #[test]
+    fn a_windows_profile_holds_the_network_with_xml_escaped() {
+        let c = WifiChoice::new("Tom & Jo's <home>".into(), Some(Zeroizing::new("p\"w&<d>12".into())), true).unwrap();
+        let xml = netsh_profile(&c);
+        assert!(xml.contains("<name>opencal-check</name>"));
+        assert!(xml.contains("<name>Tom &amp; Jo&apos;s &lt;home&gt;</name>"));
+        assert!(xml.contains("<keyMaterial>p&quot;w&amp;&lt;d&gt;12</keyMaterial>"));
+        assert!(xml.contains("<nonBroadcast>true</nonBroadcast>"));
+        assert!(xml.contains("<authentication>WPA2PSK</authentication>"));
+    }
+
+    /// Issue #84: when macOS never shows the Location prompt (as for an app without the Location
+    /// entitlement), the installer waited two minutes and the Wi-Fi list looked stuck.
+    #[test]
+    fn an_unanswered_location_prompt_is_waited_for_briefly() {
+        let mut waited = Duration::ZERO;
+        assert!(!wait_for_location(|| true, |d| waited += d));
+        assert!(waited <= Duration::from_secs(20), "waited {waited:?}");
+    }
+
+    #[test]
+    fn an_answered_location_prompt_stops_the_wait() {
+        let mut checks = 0;
+        let mut sleeps = 0;
+        assert!(wait_for_location(|| { checks += 1; checks < 3 }, |_| sleeps += 1));
+        assert_eq!(sleeps, 2);
     }
 
     #[test]

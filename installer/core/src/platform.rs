@@ -1,16 +1,26 @@
 //! Running each computer's own tools: list cards, scan Wi-Fi, and get a card ready to write and
 //! hand it back afterwards. The answers are read by the tested functions in `cards` and `wifi`;
-//! this file only runs the programs. Nothing passed to a program here is secret.
+//! this file only runs the programs. Nothing passed to a program's arguments here is secret: the
+//! Wi-Fi password for the check goes to nmcli's stdin, or into a Windows profile file that only
+//! the person can read and that is deleted as soon as netsh has read it.
 
 use std::process::Command;
 
 use crate::cards::{self, Card};
-use crate::wifi::{self, Network};
+use crate::wifi::{self, Join, Joined, NetshState, Network, WifiChoice};
 use crate::ErrorKind;
 
 fn output(program: &str, args: &[&str]) -> Option<Vec<u8>> {
     let out = Command::new(program).args(args).output().ok()?;
     out.status.success().then_some(out.stdout)
+}
+
+/// What a program printed, even when it failed, read in the C locale where the program has one.
+fn capture(program: &str, args: &[&str]) -> Option<wifi::Output> {
+    let out = Command::new(program).args(args).env("LC_ALL", "C").output().ok()?;
+    let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+    text.push_str(&String::from_utf8_lossy(&out.stderr));
+    Some(wifi::Output { ok: out.status.success(), text })
 }
 
 fn run(program: &str, args: &[&str]) -> bool {
@@ -44,12 +54,167 @@ pub fn scan_wifi() -> Result<Vec<Network>, ErrorKind> {
         let out = output("system_profiler", &["SPAirPortDataType", "-json"]).ok_or(ErrorKind::Failed)?;
         Ok(wifi::from_system_profiler(&String::from_utf8_lossy(&out)))
     } else if cfg!(target_os = "windows") {
-        let out = output("netsh", &["wlan", "show", "networks", "mode=bssid"]).ok_or(ErrorKind::Failed)?;
-        Ok(wifi::from_netsh(&String::from_utf8_lossy(&out)))
+        wifi::scan_netsh(|args: &[&str]| capture("netsh", args))
     } else {
-        let out = output("nmcli", &["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "yes"])
-            .ok_or(ErrorKind::Failed)?;
-        Ok(wifi::from_nmcli(&String::from_utf8_lossy(&out)))
+        wifi::scan_nmcli(|args: &[&str]| capture("nmcli", args))
+    }
+}
+
+/// Checks the Wi-Fi password by joining the network from this computer (Windows and Linux; the
+/// Mac's way is in installer/src-tauri/src/mac_wifi.rs).
+pub fn check_wifi_password(choice: &WifiChoice) -> Result<(), ErrorKind> {
+    if cfg!(target_os = "windows") {
+        wifi::check_password(&mut NetshJoin, choice)
+    } else {
+        wifi::check_password(&mut NmcliJoin, choice)
+    }
+}
+
+fn nmcli(args: &[&str]) -> Option<wifi::Output> {
+    capture("nmcli", args)
+}
+
+struct NmcliJoin;
+
+impl Join for NmcliJoin {
+    fn current(&mut self) -> Option<String> {
+        let out = nmcli(&["-t", "-f", "ACTIVE,SSID", "device", "wifi", "list", "--rescan", "no"])?;
+        out.text.lines().find_map(|l| l.strip_prefix("yes:").filter(|s| !s.is_empty()).map(|s| s.replace("\\:", ":")))
+    }
+
+    fn join(&mut self, choice: &WifiChoice) -> Joined {
+        let _ = nmcli(&["connection", "delete", "id", wifi::CHECK_PROFILE]);
+        let hidden = if choice.hidden { "yes" } else { "no" };
+        let added = nmcli(&[
+            "connection", "add", "type", "wifi", "con-name", wifi::CHECK_PROFILE, "ifname", "*", "ssid", &choice.ssid,
+            "connection.autoconnect", "no", "802-11-wireless.hidden", hidden, "wifi-sec.key-mgmt", "wpa-psk",
+        ]);
+        match added {
+            None => return Joined::NoWifi,
+            Some(o) if !o.ok => return wifi::nmcli_joined(1, &o.text),
+            Some(_) => {}
+        }
+        // The password goes in on stdin, as nmcli's passwd-file, never in the arguments.
+        let secret = zeroize::Zeroizing::new(format!(
+            "802-11-wireless-security.psk:{}\n",
+            choice.password.as_deref().unwrap_or("")
+        ));
+        let up = Command::new("nmcli")
+            .args(["--wait", "30", "connection", "up", "id", wifi::CHECK_PROFILE, "passwd-file", "/dev/stdin"])
+            .env("LC_ALL", "C")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .and_then(|mut child| {
+                use std::io::Write;
+                child.stdin.take().map(|mut i| i.write_all(secret.as_bytes())).transpose()?;
+                child.wait_with_output()
+            });
+        match up {
+            Ok(out) => {
+                let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+                text.push_str(&String::from_utf8_lossy(&out.stderr));
+                wifi::nmcli_joined(out.status.code().unwrap_or(1), &text)
+            }
+            Err(_) => Joined::Failed,
+        }
+    }
+
+    fn forget_tried(&mut self) {
+        let _ = nmcli(&["connection", "delete", "id", wifi::CHECK_PROFILE]);
+    }
+
+    fn rejoin(&mut self, previous: &str) {
+        // NetworkManager's own saved profile for that network, so no password is needed.
+        let _ = nmcli(&["--wait", "20", "device", "wifi", "connect", previous]);
+    }
+
+    fn pause(&mut self, d: std::time::Duration) {
+        std::thread::sleep(d);
+    }
+}
+
+fn netsh(args: &[&str]) -> Option<wifi::Output> {
+    capture("netsh", args)
+}
+
+struct NetshJoin;
+
+impl NetshJoin {
+    /// Adds the check's profile from a file only this person can read, deleted at once.
+    fn add_profile(choice: &WifiChoice) -> Option<()> {
+        let mut name = [0u8; 8];
+        getrandom::getrandom(&mut name).ok()?;
+        let path = std::env::temp_dir().join(format!("opencal-check-{}.xml", hex::encode(name)));
+        let written = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .and_then(|mut f| std::io::Write::write_all(&mut f, wifi::netsh_profile(choice).as_bytes()));
+        let added = written.is_ok().then(|| {
+            netsh(&["wlan", "add", "profile", &format!("filename={}", path.display()), "user=current"])
+        });
+        let _ = std::fs::remove_file(&path);
+        added.flatten().filter(|o| o.ok).map(|_| ())
+    }
+}
+
+impl Join for NetshJoin {
+    fn current(&mut self) -> Option<String> {
+        wifi::netsh_ssid(&netsh(&["wlan", "show", "interfaces"])?.text)
+    }
+
+    fn join(&mut self, choice: &WifiChoice) -> Joined {
+        if netsh(&["wlan", "show", "interfaces"]).is_none_or(|o| !o.ok) {
+            return Joined::NoWifi;
+        }
+        if Self::add_profile(choice).is_none() {
+            return Joined::Failed;
+        }
+        let name = format!("name={}", wifi::CHECK_PROFILE);
+        if !netsh(&["wlan", "connect", &name]).is_some_and(|o| o.ok) {
+            return Joined::NotFound;
+        }
+        // Windows answers at once and joins in the background: watch it for up to 25 seconds.
+        let mut seen = 0;
+        let mut tried = false;
+        for _ in 0..25 {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            let text = netsh(&["wlan", "show", "interfaces"]).map(|o| o.text).unwrap_or_default();
+            match wifi::netsh_state(&text, &choice.ssid) {
+                NetshState::Connected => {
+                    seen += 1;
+                    if seen >= 3 {
+                        return Joined::Yes;
+                    }
+                }
+                NetshState::Trying => {
+                    tried = true;
+                    seen = 0;
+                }
+                NetshState::Off => {
+                    seen = 0;
+                    if tried {
+                        return Joined::WrongPassword;
+                    }
+                }
+            }
+        }
+        if tried { Joined::WrongPassword } else { Joined::NotFound }
+    }
+
+    fn forget_tried(&mut self) {
+        let _ = netsh(&["wlan", "delete", "profile", &format!("name={}", wifi::CHECK_PROFILE)]);
+    }
+
+    fn rejoin(&mut self, previous: &str) {
+        // Windows names a network's saved profile after the network.
+        let _ = netsh(&["wlan", "connect", &format!("name={previous}")]);
+    }
+
+    fn pause(&mut self, d: std::time::Duration) {
+        std::thread::sleep(d);
     }
 }
 
