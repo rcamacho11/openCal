@@ -33,6 +33,10 @@ CODES_APP_VERSION = {5003, 5005}
 CODE_RATE_LIMITED = 2028
 
 
+# Said when Proton doesn't answer at all, most often because this device is offline.
+UNREACHABLE = "openCal couldn't reach Proton. Check that you're online, then try again."
+
+
 class ProtonApiError(ProviderError):
     """Proton refused a request, or couldn't be reached. `code` is Proton's code, if any.
 
@@ -178,11 +182,9 @@ class ProtonApi:
                 timeout=TIMEOUT_SECONDS,
             )
         except httpx.TimeoutException:
-            message = ProtonApiError("Timed out reaching Proton.")
-        except httpx.TransportError as exc:
-            message = ProtonApiError(f"Could not reach Proton ({type(exc).__name__}).")
-        except Exception as exc:  # anything else httpx raises carries the URL
-            message = ProtonApiError(f"Could not reach Proton ({type(exc).__name__}).")
+            message = ProtonApiError(UNREACHABLE)
+        except Exception:  # what httpx raises carries the URL, so only plain words go on
+            message = ProtonApiError(UNREACHABLE)
         if message is not None:
             raise message
 

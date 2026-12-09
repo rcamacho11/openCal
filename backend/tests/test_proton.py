@@ -7,10 +7,12 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from opencal.config import Config
+from opencal.main import create_app
 
 PASSWORD = "correct horse battery"
 
@@ -72,7 +74,39 @@ def test_fr30_sign_in_with_2fa(proton_client: TestClient, fake_proton) -> None:
 def test_wrong_password_is_refused(proton_client: TestClient) -> None:
     response = sign_in(proton_client, "not it")
     assert response.status_code == 401
+    assert response.json()["detail"] == "Proton did not accept that username and password."
     assert proton_client.get("/api/accounts").json() == []
+
+
+def test_right_password_signs_in(proton_client: TestClient) -> None:
+    response = sign_in(proton_client)
+    assert response.status_code == 200
+    assert response.json()["state"] == "connected"
+    assert [a["id"] for a in proton_client.get("/api/accounts").json()] == [response.json()["account_id"]]
+
+
+def _offline_client(config, error: Exception) -> TestClient:
+    from fake_proton import BASE
+
+    from opencal.proton.api import ProtonApi
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise error
+
+    api = ProtonApi(httpx.AsyncClient(transport=httpx.MockTransport(refuse)), base=BASE)
+    return TestClient(create_app(config, proton_api=api))
+
+
+@pytest.mark.parametrize("error", [httpx.ConnectError("no route"), httpx.ReadError("reset")])
+def test_proton_out_of_reach_says_to_check_the_internet(config, error: Exception) -> None:
+    """Issue #84: after the installer's Wi-Fi check the computer was offline, and sign-in said
+    "Could not reach Proton (ConnectError)", which reads like a code, not a reason."""
+    with _offline_client(config, error) as client:
+        response = sign_in(client)
+    assert response.status_code == 502
+    detail = response.json()["detail"]
+    assert detail == "openCal couldn't reach Proton. Check that you're online, then try again."
+    assert "Error" not in detail
 
 
 def verify(client: TestClient, attempt_id: str, token: str | None = None):
