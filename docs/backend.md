@@ -66,7 +66,7 @@ The sequence is page 8 of `diagrams/opencal.drawio`, and Proton sign-in is page 
 `network.py` runs `nmcli` and `timedatectl` with `asyncio.create_subprocess_exec`, never through a shell, with `LC_ALL=C` so their output reads the same everywhere, and a 45 second limit. It reads `nmcli`'s terse output (`-t`), where `:` inside a value is written `\:`.
 
 - **Status** comes from `nmcli device status` (is a cable or Wi-Fi connected, and which network), `nmcli networking connectivity check` (`full` means the internet works) and `timedatectl show -p NTPSynchronized`.
-- **Scan** is `nmcli device wifi list --rescan yes`. Rows with the same name keep the strongest. Signal 0 to 100 becomes 1 to 4 bars.
+- **Scan** first reads `nmcli radio wifi`. If NetworkManager's Wi-Fi is off, as on a fresh Raspberry Pi OS with no Wi-Fi country, it runs `nmcli radio wifi on` and looks again every 2 seconds, up to 5 times, while the list is empty. If it can't switch the radio on, the scan answers 503 and says so. Then `nmcli device wifi list --rescan yes`, or `--rescan no` for NetworkManager's last scan when it won't scan again just now. Rows with the same name keep the strongest. Signal 0 to 100 becomes 1 to 4 bars.
 - **Connect** is `nmcli --ask device wifi connect <ssid>`, with the password written to `nmcli`'s stdin, so it never shows in the process list. If the password is refused, the profile `nmcli` half made is deleted, so the wall doesn't keep trying the wrong one. Only one connect or forget runs at a time.
 - **Forget** deletes the connection profile in use with `nmcli connection delete`.
 

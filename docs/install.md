@@ -43,7 +43,7 @@ chmod +x openCal-Installer-*.AppImage
 
 1. Welcome shows the newest openCal and its size. Continue.
 2. Put in the SD card and pick it. Only removable cards are listed, never your computer's own disks.
-3. Wi-Fi: pick your network and type its password, or Skip and set it up on the wall.
+3. Wi-Fi: pick your network and type its password, or Skip and set it up on the wall. The installer checks the password by joining the network for a few seconds, then your computer goes back to its own network. If the password is wrong it says so.
 4. Calendars: sign in to Proton, Outlook or iCloud, or paste share links, or Skip.
 5. Erase and write. Your computer asks for its password so the installer can write the card. Writing and checking takes 5 to 15 minutes.
 
@@ -60,6 +60,7 @@ Put the card in the Pi, with the touchscreen attached, and turn it on. The first
 | The installer says there's no internet | Check your connection. Or download `opencal-<version>.img.xz` from the release and choose Use a file I already have |
 | My card isn't listed | Take it out, put it back in, and click Look again. Cards under 8 GB are too small |
 | The check found differences | The card may be failing. Try another card |
+| The Wi-Fi list asks for Location | Your Mac or Windows 11 hides Wi-Fi names until the installer may use Location. Turn it on for openCal Installer in Privacy settings and click Look again, or type the name with Other network |
 | The wall asks for Wi-Fi | The password didn't work. Choose your network on the wall and type it again |
 
 More help is in [deployment.md](deployment.md) under Troubleshooting.

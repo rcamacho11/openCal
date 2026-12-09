@@ -39,7 +39,7 @@ export function steps(phase, ssid, failed = null) {
 }
 
 /**
- * What a failure says: `{ step, row, lead, retry }`. `kind` is 'password', 'gone', 'join',
+ * What a failure says: `{ step, row, lead, retry }`. `kind` is 'password', 'gone', 'back', 'join',
  * 'internet' or 'clock'. retry is the main button: type the password again, or try again.
  */
 export function failure(kind) {
@@ -57,6 +57,13 @@ export function failure(kind) {
         row: 'Couldn’t find the network',
         lead: 'That network isn’t in range anymore. Look again and pick it from the list.',
         retry: null
+      };
+    case 'back':
+      return {
+        step: 'join',
+        row: 'This computer is off its Wi-Fi',
+        lead: 'This computer didn’t get back on its own Wi-Fi after the check. Reconnect it from its Wi-Fi menu, then try again.',
+        retry: 'Try again'
       };
     case 'internet':
       return {
@@ -84,8 +91,10 @@ export function failure(kind) {
 
 /** Which failure an error from POST /api/wifi/connect is. */
 export function failureKind(error) {
-  if (error?.status === 401) return 'password';
-  if (error?.status === 404) return 'gone';
+  // The wall answers with a status; the installer's core with a kind (installer/core/src/lib.rs).
+  if (error?.status === 401 || error?.kind === 'wrong_password') return 'password';
+  if (error?.status === 404 || error?.kind === 'network_gone') return 'gone';
+  if (error?.kind === 'not_back') return 'back';
   return 'join';
 }
 

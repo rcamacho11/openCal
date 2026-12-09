@@ -25,14 +25,14 @@ export const getPeople = (fetcher) => getJSON('/api/people', fetcher);
 // written for people and never quote the value sent (docs/api.md, Errors).
 const FAILED = 'openCal could not save that. Try again.';
 
-async function failure(path, response) {
+async function failure(path, response, fallback = FAILED) {
   let detail = null;
   try {
     detail = (await response.json())?.detail;
   } catch {
     // No JSON body.
   }
-  const error = new Error(typeof detail === 'string' && detail ? detail : FAILED);
+  const error = new Error(typeof detail === 'string' && detail ? detail : fallback);
   error.status = response.status;
   error.path = path;
   return error;
@@ -103,7 +103,19 @@ export const putLocation = (body, fetcher) =>
 export const locateNow = (fetcher) => send('POST', '/api/location/auto', undefined, fetcher, LOCATE_TIMEOUT_MS);
 
 /** Networks nearby, the one in use first: `[{ssid, bars, secure, connected}]`. */
-export const getWifiNetworks = (fetcher) => getJSON('/api/wifi/networks', fetcher);
+// A scan can first switch the wall's radio on and wait for it (backend/opencal/network.py), so it
+// gets as long as the wall gives nmcli. A failed scan keeps the wall's own words.
+const SCAN_TIMEOUT_MS = 45_000;
+
+export async function getWifiNetworks(fetcher = fetch) {
+  const path = '/api/wifi/networks';
+  const response = await fetcher(path, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(SCAN_TIMEOUT_MS)
+  });
+  if (!response.ok) throw await failure(path, response, 'openCal couldn’t look for networks. Try again.');
+  return response.json();
+}
 
 /** Join a network. The password is sent once and never comes back. */
 export const connectWifi = (ssid, password, hidden = false, fetcher) =>

@@ -18,6 +18,9 @@ from zoneinfo import ZoneInfo
 TIMEOUT_S = 45
 # nmcli waits this long for the network to join before it gives up, inside TIMEOUT_S.
 WAIT_S = 40
+# After the radio is switched on, the chip takes a few seconds to find networks.
+RADIO_TRIES = 5
+RADIO_WAIT_S = 2
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,8 @@ NOT_FOUND = NetworkError(404, "That network isn't in range anymore. Look again a
 FAILED = NetworkError(502, "openCal couldn't join that network. Try again, or pick another one.")
 NOT_ON_WIFI = NetworkError(404, "openCal isn't on a Wi-Fi network")
 DASH = NetworkError(422, "openCal can't join a network whose name starts with -")
+RADIO_OFF = NetworkError(503, "Wi-Fi is switched off on openCal and couldn't be turned on. "
+                              "Restart openCal and look again, or plug in a network cable.")
 
 
 def split_terse(line: str) -> list[str]:
@@ -106,6 +111,7 @@ class NetworkService:
         self.nmcli = nmcli
         self.timedatectl = timedatectl
         self.run = run
+        self.sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
         self.lock = asyncio.Lock()
 
     @classmethod
@@ -172,16 +178,43 @@ class NetworkService:
             "clock_synced": clock,
         }
 
+    async def _radio_on(self) -> bool:
+        """Switches NetworkManager's Wi-Fi on if it is off. True if it was off.
+
+        Raspberry Pi OS keeps it off until a Wi-Fi country is set, and then every scan is
+        empty. The polkit rule in deploy/pi/50-opencal-network.rules allows this.
+        """
+        state = await self._nmcli("-t", "radio", "wifi")
+        if state.code != 0 or state.out.strip() != "disabled":
+            return False
+        if (await self._nmcli("radio", "wifi", "on")).code != 0:
+            raise RADIO_OFF
+        return True
+
+    async def _scan_lines(self) -> list[str]:
+        """A fresh scan, or NetworkManager's last one when it won't scan again just now."""
+        fields = ("-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list")
+        result = await self._nmcli(*fields, "--rescan", "yes")
+        if result.code != 0:
+            result = await self._nmcli(*fields, "--rescan", "no")
+        if result.code != 0:
+            raise FAILED
+        return [line for line in result.out.splitlines() if line]
+
     async def scan(self) -> list[dict]:
         """Networks nearby, one row per name with its strongest signal, the one in use first."""
         if not self.nmcli:
             raise NOT_HERE
-        result = await self._nmcli("-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list",
-                                   "--rescan", "yes")
-        if result.code != 0:
-            raise FAILED
+        turned_on = await self._radio_on()
+        lines = await self._scan_lines()
+        # A radio just switched on finds nothing at first: give it a few seconds.
+        for _ in range(RADIO_TRIES if turned_on else 0):
+            if lines:
+                break
+            await self.sleep(RADIO_WAIT_S)
+            lines = await self._scan_lines()
         best: dict[str, dict] = {}
-        for line in result.out.splitlines():
+        for line in lines:
             fields = split_terse(line)
             if len(fields) < 4 or not fields[1]:
                 continue  # a network that hides its name

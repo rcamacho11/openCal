@@ -7,6 +7,7 @@ import {
   getEvents,
   getJSON,
   getPlace,
+  getWifiNetworks,
   locateNow,
   putLocation,
   searchPlaces,
@@ -38,6 +39,32 @@ describe('getJSON', () => {
       throw new TypeError('Failed to fetch');
     };
     await expect(getJSON('/api/status', fetcher)).rejects.toThrow();
+  });
+});
+
+// Issue #84: a scan that couldn't run came back as "/api/wifi/networks answered 503", so the
+// screen showed its own vague words instead of the wall's, and gave up after 10 seconds while
+// the wall was still switching its radio on.
+describe('getWifiNetworks', () => {
+  it('returns the networks', async () => {
+    const fetcher = async () => ({ ok: true, json: async () => [{ ssid: 'Park home' }] });
+    await expect(getWifiNetworks(fetcher)).resolves.toEqual([{ ssid: 'Park home' }]);
+  });
+
+  it('passes on the wall’s own words when the scan fails', async () => {
+    const detail = 'Wi-Fi is switched off on openCal and couldn’t be turned on.';
+    const fetcher = async () => ({ ok: false, status: 503, json: async () => ({ detail }) });
+    const error = await getWifiNetworks(fetcher).catch((e) => e);
+    expect(error.message).toBe(detail);
+    expect(error.status).toBe(503);
+  });
+
+  it('waits longer than other reads, since a scan can switch the radio on first', async () => {
+    const fetcher = vi.fn(async () => ({ ok: true, json: async () => [] }));
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    await getWifiNetworks(fetcher);
+    expect(timeout.mock.calls.at(-1)[0]).toBeGreaterThanOrEqual(45_000);
+    timeout.mockRestore();
   });
 });
 

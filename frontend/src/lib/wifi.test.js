@@ -105,3 +105,24 @@ describe('device words', () => {
     );
   });
 });
+
+// Issue #84: the installer's core says why a password check failed with a kind, not a status.
+describe('failureKind from the installer', () => {
+  it('reads the core’s kinds', () => {
+    expect(failureKind({ kind: 'wrong_password' })).toBe('password');
+    expect(failureKind({ kind: 'network_gone' })).toBe('gone');
+    expect(failureKind({ kind: 'not_back' })).toBe('back');
+    expect(failureKind({ kind: 'failed' })).toBe('join');
+  });
+});
+
+// Issue #84: after the check the computer can be left off its own Wi-Fi, and then signing in to
+// Proton fails. The screen says to reconnect first.
+describe('a computer that didn’t get back on its Wi-Fi', () => {
+  it('says to reconnect it before going on', () => {
+    const f = failure('back');
+    expect(f.step).toBe('join');
+    expect(f.lead).toMatch(/reconnect/i);
+    expect(f.retry).toBe('Try again');
+  });
+});

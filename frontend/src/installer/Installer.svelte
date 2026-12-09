@@ -26,6 +26,14 @@
   // patchFetch: send the wall screens' /api calls to the helper (off in tests that pass a fetch).
   let { bridge, patchFetch = true } = $props();
 
+  // The Wi-Fi screen comes before the helper starts, so its scan is answered by this computer
+  // from the start (issue #84). The helper's address is added once it runs.
+  const pageFetch = globalThis.fetch;
+  const routeFetch = (helperBase) => {
+    if (patchFetch) globalThis.fetch = installerFetch({ helperBase, bridge, realFetch: pageFetch });
+  };
+  routeFetch(null);
+
   // 'welcome', 'card', 'wifi', 'calendars', 'link', 'erase', 'writing', 'done' or 'failed'.
   let screen = $state('welcome');
 
@@ -102,7 +110,7 @@
   async function startHelper() {
     if (helperReady) return;
     const { base } = await bridge.helper();
-    if (patchFetch) globalThis.fetch = installerFetch({ helperBase: base, bridge, realFetch: globalThis.fetch });
+    routeFetch(base);
     helperReady = true;
   }
 
@@ -273,7 +281,7 @@
     <WifiSetup mode="setup" save={bridge.setWifi} onskip={skipWifi} ondone={wifiSaved} />
   {:else if screen === 'calendars'}
     {#if helperReady}
-      <SignIn {people} {sources} onback={() => (screen = 'wifi')} onclose={toErase} onsharelink={() => (screen = 'link')} ondone={reloadCalendars} />
+      <SignIn {people} {sources} onback={() => (screen = 'wifi')} onclose={toErase} onsharelink={() => (screen = 'link')} ondone={toErase} />
     {:else}
       <Flow where="Make an SD card" onback={() => (screen = 'wifi')} step={stepLabel('calendars')} title="Add your calendars" lead="Getting sign-in ready…">
         {#snippet actions()}

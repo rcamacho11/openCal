@@ -5,15 +5,17 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from opencal.config import Config
 from opencal.main import create_app
-from opencal.network import CommandResult, NetworkService, bars, split_terse
+from opencal.network import CommandResult, NetworkError, NetworkService, bars, split_terse
 
 PASSWORD = "hunter2-Wifi-S3cret"
+ROOT = Path(__file__).resolve().parents[2]
 
 SCAN = "\n".join([
     " :Park home:62:WPA2",
@@ -29,8 +31,14 @@ class FakeNmcli:
     """Answers like nmcli on a Pi, and remembers every call with its stdin."""
 
     def __init__(self, devices: str = "wifi:disconnected:\nloopback:connected (externally):lo",
-                 connect: CommandResult | None = None) -> None:
+                 connect: CommandResult | None = None, radio: str = "enabled",
+                 radio_on: CommandResult | None = None, rescan: CommandResult | None = None) -> None:
         self.devices = devices
+        # Raspberry Pi OS ships with NetworkManager's Wi-Fi switched off until a country is set.
+        self.radio = radio
+        self.radio_on = radio_on or CommandResult(0, "", "")
+        # What `--rescan yes` answers, when it isn't the list (a scan NetworkManager refuses).
+        self.rescan = rescan
         self.connectivity = "none"
         self.clock = "no"
         self.connect_result = connect or CommandResult(0, "Device 'wlan0' successfully activated.", "")
@@ -46,9 +54,19 @@ class FakeNmcli:
             return CommandResult(0, self.devices, "")
         if "connectivity" in rest:
             return CommandResult(0, self.connectivity + "\n", "")
+        if rest[-3:] == ["radio", "wifi", "on"]:
+            if self.radio_on.code == 0:
+                self.radio = "enabled"
+            return self.radio_on
+        if rest[-2:] == ["radio", "wifi"]:
+            return CommandResult(0, self.radio + "\n", "")
         if "list" in rest and "ACTIVE,SSID" in rest:
             return CommandResult(0, "no:Library guest\nyes:Park home\n", "")
         if "list" in rest:
+            if self.radio != "enabled":
+                return CommandResult(0, "", "")  # the radio is off, so nothing is in range
+            if self.rescan and rest[-2:] == ["--rescan", "yes"]:
+                return self.rescan
             return CommandResult(0, SCAN, "")
         if "connect" in rest:
             if self.gate:
@@ -64,8 +82,14 @@ class FakeNmcli:
         return CommandResult(1, "", "unknown")
 
 
+async def _no_wait(_seconds: float) -> None:
+    return None
+
+
 def _service(fake: FakeNmcli) -> NetworkService:
-    return NetworkService("nmcli", "timedatectl", run=fake)
+    service = NetworkService("nmcli", "timedatectl", run=fake)
+    service.sleep = _no_wait  # waits for the radio to come up take no time in tests
+    return service
 
 
 def _run(coro):
@@ -127,6 +151,60 @@ def test_scan_merges_names_and_puts_the_one_in_use_first() -> None:
         {"ssid": "Library guest", "bars": 2, "secure": False, "connected": False},
         {"ssid": "Cafe: upstairs", "bars": 1, "secure": False, "connected": False},
     ]
+
+
+def test_fr_wifi_scan_turns_the_radio_on_when_it_is_off() -> None:
+    """Issue #84: a fresh card has NetworkManager's Wi-Fi off, so the list came back empty."""
+    fake = FakeNmcli(radio="disabled")
+    rows = _run(_service(fake).scan())
+    assert [r["ssid"] for r in rows] == ["Park home", "Park home 5G", "Library guest", "Cafe: upstairs"]
+    assert ["nmcli", "radio", "wifi", "on"] in [args for args, _ in fake.calls]
+
+
+def test_fr_wifi_scan_leaves_a_radio_that_is_on_alone() -> None:
+    fake = FakeNmcli()
+    _run(_service(fake).scan())
+    assert ["nmcli", "radio", "wifi", "on"] not in [args for args, _ in fake.calls]
+
+
+def test_fr_wifi_scan_says_so_when_the_radio_stays_off() -> None:
+    fake = FakeNmcli(radio="disabled", radio_on=CommandResult(1, "", "Error: not authorized"))
+    with pytest.raises(NetworkError) as caught:
+        _run(_service(fake).scan())
+    assert caught.value.status == 503
+    assert "Wi-Fi is switched off" in str(caught.value)
+    assert "not authorized" not in str(caught.value)
+
+
+def test_fr_wifi_scan_uses_the_last_scan_when_a_new_one_is_refused() -> None:
+    refused = CommandResult(1, "", "Error: Scanning not allowed immediately following previous scan.")
+    rows = _run(_service(FakeNmcli(rescan=refused)).scan())
+    assert rows[0]["ssid"] == "Park home"
+
+
+def test_fr_wifi_scan_fails_plainly_when_nmcli_fails() -> None:
+    class Broken(FakeNmcli):
+        async def __call__(self, args, stdin):
+            if "list" in args:
+                return CommandResult(8, "", "Error: NetworkManager is not running.")
+            return await super().__call__(args, stdin)
+
+    with pytest.raises(NetworkError) as caught:
+        _run(_service(Broken()).scan())
+    assert caught.value.status == 502
+    assert "NetworkManager" not in str(caught.value)
+
+
+def test_polkit_rule_lets_opencal_turn_the_wifi_radio_on() -> None:
+    rule = (ROOT / "deploy/pi/50-opencal-network.rules").read_text()
+    assert '"org.freedesktop.NetworkManager.enable-disable-wifi"' in rule
+
+
+def test_the_image_starts_with_networkmanager_wifi_on() -> None:
+    """pi-gen writes WirelessEnabled=false when no country is set. The image must undo it."""
+    stage = (ROOT / "deploy/pi/image/stage-opencal/00-opencal/00-run.sh").read_text()
+    assert "WirelessEnabled=true" in stage
+    assert "NetworkManager.state" in stage
 
 
 # ---------------------------------------------------------------- connect
@@ -249,6 +327,14 @@ def test_api_wrong_password_never_echoes_it(config: Config, caplog: pytest.LogCa
     assert bad.status_code == 422
     for text in (answer.text, bad.text, caplog.text):
         assert PASSWORD not in text
+
+
+def test_api_scan_with_the_radio_stuck_off_says_so(config: Config) -> None:
+    fake = FakeNmcli(radio="disabled", radio_on=CommandResult(1, "", "Error: not authorized"))
+    with TestClient(create_app(config, network=_service(fake))) as c:
+        answer = c.get("/api/wifi/networks")
+    assert answer.status_code == 503
+    assert answer.json()["detail"].startswith("Wi-Fi is switched off")
 
 
 def test_api_without_nmcli_is_503(config: Config) -> None:
